@@ -32,6 +32,9 @@ Kalite kapısı (birleştirmeden önce zorunlu):
 powershell -File scripts/check.ps1   # typecheck + test + build
 ```
 
+Demo duman testi (sunucu açıkken, ikinci terminalde):
+`npm run smoke -w backend` (isteğe bağlı: `BASE_URL`, `DEMO_PASSWORD`, `SCALE_DEVICE_KEY`).
+
 Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (veritabanını sıfırlar).
 
 Kurulum `npm ci` ile `package-lock.json`'daki sürümleri kurar. Temiz klonda `setup.ps1` yaklaşık 25 saniye sürer (2026-12-19 denemesi, N-6). Migration sonrası seed bir kez otomatik çalışır, ardından `db:seed` bir kez daha çalışır; bu zararsızdır.
