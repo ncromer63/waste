@@ -24,12 +24,12 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 ## V1 · Teslim zinciri (S2–S7)
 
 **A**
-- [ ] **T-10** Auth: register / login / logout / me; bcrypt; HttpOnly cookie; giriş rate limit.
-- [ ] **T-11** Rol ve sahiplik middleware'i.
-- [ ] **T-12** `GET /waste-types`, `GET /collection-points`.
-- [ ] **T-13** `POST /deposits`, `GET /deposits/me`, `GET /deposits/{id}`.
-- [~] **T-14** `GET /operator/deposits`, `POST .../verify` (şimdilik hesapsız), `POST .../reject` (gerekçe zorunlu). A/Codex, `a/T-14-dogrulama`: uygulandı; typecheck/build geçti. `npm run check`: seed hazırlığında `uv_os_get_passwd ENOMEM`, 13 geçti / 19 atlandı; canlı uç doğrulaması bekliyor.
-- [~] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409. A/Codex: koşullu yazma + audit tek transaction; statik bağımsız incelemede engelleyici bulgu yok. Eşzamanlı istek denemesi bekliyor.
+- [x] **T-10** Auth: register / login / logout / me; bcrypt; HttpOnly cookie; giriş rate limit.
+- [x] **T-11** Rol ve sahiplik middleware'i.
+- [x] **T-12** `GET /waste-types`, `GET /collection-points`.
+- [x] **T-13** `POST /deposits`, `GET /deposits/me`, `GET /deposits/{id}`.
+- [x] **T-14** `GET /operator/deposits`, `POST .../verify` (şimdilik hesapsız), `POST .../reject` (gerekçe zorunlu). Kanıt: a/V1-entegrasyon, `npm run check` yeşil; canlı: görevli doğrular, ikinci doğrulama 409.
+- [x] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409. Kanıt: a/V1-entegrasyon, `npm run check` yeşil; canlı: görevli doğrular, ikinci doğrulama 409.
 
 **B**
 - [ ] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme.
@@ -50,8 +50,8 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 ## V2 · WASTE Engine (S7–S12)
 
 **A**
-- [~] **T-40** Doğrulama transaction'ı: durum + `PointTransaction` (idempotencyKey) + CO₂e + metan + enerji + `coefficientVersion` + AuditLog. A/Codex, `a/T-40-transaction`: uygulandı. `npm run check` test hazırlığında `uv_os_get_passwd ENOMEM` nedeniyle tamamlanamadı; `npx tsc -p backend/tsconfig.json --noEmit` çıkış 0, hata yok. A-07/A-08 ve elle demo doğrulaması bekliyor; test dosyaları değiştirilmedi.
-- [ ] **T-41** `GET /me/summary`, `GET /rewards/transactions`.
+- [x] **T-40** Doğrulama transaction'ı: durum + `PointTransaction` (idempotencyKey) + CO₂e + metan + enerji + `coefficientVersion` + AuditLog. Kanıt: a/V2-entegrasyon, `npm run check` 105/105 yeşil; `verify-transaction.test.ts` (E-01..E-04, A-07, A-08).
+- [x] **T-41** `GET /me/summary`, `GET /rewards/transactions`.
 
 **B**
 - [ ] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı.
@@ -70,7 +70,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 ## V3 · Yönetim paneli (S12–S17)
 
 **A**
-- [ ] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
+- [x] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
 - [ ] **T-71** (P1) Toplama önceliği ucu.
 - [ ] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
 
