@@ -8,11 +8,13 @@ export function ipLimiter(
   message: string,
   skipSuccessfulRequests = false,
   keyGenerator?: Options['keyGenerator'],
+  skipFailedRequests = false,
 ) {
   return rateLimit({
     windowMs,
     limit,
     skipSuccessfulRequests,
+    skipFailedRequests,
     keyGenerator,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
