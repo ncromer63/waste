@@ -76,6 +76,17 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
+/** Alan hatasi: ilgili alanin hemen altinda. Alan aria-describedby ile bu id'ye baglanir. */
+export function FieldError({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger">
+      <Icon name="circle-x" className="mt-px h-3.5 w-3.5" />
+      {message}
+    </p>
+  );
+}
+
 export function UnauthorizedState({
   requiredRole,
   currentRole,

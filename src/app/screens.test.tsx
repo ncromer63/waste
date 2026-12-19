@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
+import { FieldError } from '../components/ui/Feedback.tsx';
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
 import { verifiedMessage } from '../features/operator/OperatorPage.tsx';
@@ -173,6 +174,25 @@ describe('yonetici paneli (T-80)', () => {
   it('bos tur dagiliminda bos durum gosterir', () => {
     const html = renderToStaticMarkup(<AdminDashboardContent dashboard={{ ...dash, byWasteType: [] }} />);
     expect(html).toContain('Henüz doğrulanmış dağılım verisi yok');
+  });
+});
+
+describe('erisilebilirlik', () => {
+  it('icerige gec baglantisi ilk baglantidir ve ana icerigi hedefler', () => {
+    const html = renderAt('/kvkk');
+    expect(/<a [^>]*href="([^"]*)"/.exec(html)?.[1]).toBe('#icerik');
+    expect(html).toContain('<main id="icerik"');
+  });
+
+  it('alan hatasi id ile baglanabilir, hata yoksa yer kaplamaz', () => {
+    expect(renderToStaticMarkup(<FieldError id="x-error" message="Ağırlığı girin." />)).toContain('id="x-error"');
+    expect(renderToStaticMarkup(<FieldError id="x-error" message={null} />)).toBe('');
+  });
+
+  it('parola varsayilan olarak gizlidir ve gosterme dugmesi vardir', () => {
+    const html = renderAt('/giris');
+    expect(html).toMatch(/id="auth-password"[^>]*type="password"/);
+    expect(html).toContain('aria-label="Parolayı göster"');
   });
 });
 

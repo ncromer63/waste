@@ -78,7 +78,7 @@ export function CitizenDashboardPage() {
             <section className="space-y-3 lg:col-span-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-deep">Son Teslimlerim</h2>
-                <Link to="/teslim" className="text-xs font-semibold text-brand underline hover:text-deep">
+                <Link to="/teslim" className="inline-block py-1.5 text-xs font-semibold text-brand underline hover:text-deep">
                   Tümünü gör / yeni oluştur
                 </Link>
               </div>

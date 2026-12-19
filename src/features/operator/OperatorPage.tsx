@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
@@ -47,7 +47,6 @@ export function OperatorPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [scaleNote, setScaleNote] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-  const actionError = formError ?? requestError;
 
   function closeForm() {
     setActiveId(null);
@@ -101,6 +100,7 @@ export function OperatorPage() {
   function changeWeight(weight: string) {
     const overridesScale = scaleNote !== null;
     setScaleNote(null);
+    setFormError(null);
     setDraft((p) => ({ ...p, weight, weightSource: overridesScale ? 'MANUAL' : p.weightSource }));
   }
 
@@ -125,7 +125,10 @@ export function OperatorPage() {
     const weight = parseWeight(draft.weight);
     setActionSuccess(null);
     setFormError(weight.ok ? null : weight.error);
-    if (!weight.ok) return;
+    if (!weight.ok) {
+      document.getElementById(`weight-${depositId}`)?.focus();
+      return;
+    }
     const input = {
       verifiedWeightKg: weight.value,
       quality: draft.quality,
@@ -139,7 +142,10 @@ export function OperatorPage() {
     const error = validateReason(draft.rejectReason);
     setActionSuccess(null);
     setFormError(error);
-    if (error) return;
+    if (error) {
+      document.getElementById(`reject-${depositId}`)?.focus();
+      return;
+    }
     const reason = draft.rejectReason.trim();
     settle(async () => {
       await api.rejectDeposit(depositId, { reason });
@@ -187,7 +193,8 @@ export function OperatorPage() {
           {actionSuccess}
         </div>
       ) : null}
-      {actionError ? <ErrorAlert message={actionError} /> : null}
+      {/* Form acikken istek hatasi formun icinde gosterilir. */}
+      {requestError && !activeId ? <ErrorAlert message={requestError} /> : null}
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (
@@ -275,8 +282,11 @@ export function OperatorPage() {
                           placeholder="Tartıda okunan"
                           value={draft.weight}
                           onChange={(e) => changeWeight(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          aria-invalid={formError !== null}
+                          aria-describedby={formError ? `weight-error-${d.id}` : undefined}
+                          className="mt-1 w-full rounded-lg border border-ink/20 aria-invalid:border-danger bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         />
+                        <FieldError id={`weight-error-${d.id}`} message={formError} />
                       </div>
 
                       <div>
@@ -327,6 +337,7 @@ export function OperatorPage() {
                       />
                     </div>
 
+                    {requestError ? <ErrorAlert message={requestError} /> : null}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -359,10 +370,17 @@ export function OperatorPage() {
                       rows={2}
                       maxLength={300}
                       value={draft.rejectReason}
-                      onChange={(e) => setDraft((p) => ({ ...p, rejectReason: e.target.value }))}
+                      onChange={(e) => {
+                        setFormError(null);
+                        setDraft((p) => ({ ...p, rejectReason: e.target.value }));
+                      }}
+                      aria-invalid={formError !== null}
+                      aria-describedby={formError ? `reject-error-${d.id}` : undefined}
                       placeholder="Örn. Ambalaj ve plastik karışımı bulunduğu için kabul edilmedi."
                       className="w-full rounded-lg border border-danger/30 bg-white px-3 py-2 text-sm text-ink focus:border-danger focus:outline-none"
                     />
+                    <FieldError id={`reject-error-${d.id}`} message={formError} />
+                    {requestError ? <ErrorAlert message={requestError} /> : null}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"

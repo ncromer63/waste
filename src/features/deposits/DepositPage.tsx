@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
@@ -28,7 +28,6 @@ export function DepositPage() {
   const [weightError, setWeightError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const { pending: submitting, error: requestError, run } = useSubmit();
-  const submitError = weightError ?? requestError;
 
   useEffect(() => {
     if (!data) return;
@@ -45,7 +44,10 @@ export function DepositPage() {
     e.preventDefault();
     setSubmitSuccess(null);
     setWeightError(weight.ok ? null : weight.error);
-    if (!weight.ok) return;
+    if (!weight.ok) {
+      document.getElementById('deposit-weight')?.focus();
+      return;
+    }
     const input = { wasteTypeId, collectionPointId, declaredWeightKg: weight.value };
     void run(async () => {
       const created = await api.createDeposit(input);
@@ -93,7 +95,7 @@ export function DepositPage() {
           >
             <h2 className="text-lg font-semibold text-deep">Yeni Teslim Talebi</h2>
 
-            {submitError ? <ErrorAlert message={submitError} /> : null}
+            {requestError ? <ErrorAlert message={requestError} /> : null}
             {submitSuccess ? (
               <div role="status" className="rounded-xl border border-brand/30 bg-support p-3 text-sm text-deep">
                 {submitSuccess}
@@ -148,11 +150,19 @@ export function DepositPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 value={declaredWeight}
-                onChange={(e) => setDeclaredWeight(e.target.value)}
+                onChange={(e) => {
+                  setDeclaredWeight(e.target.value);
+                  setWeightError(null);
+                }}
+                aria-invalid={weightError !== null}
+                aria-describedby={weightError ? 'deposit-weight-error deposit-weight-hint' : 'deposit-weight-hint'}
                 placeholder="Örn. 2,85"
-                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas aria-invalid:border-danger px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
               />
-              <p className="mt-1 text-xs text-ink/80">0 ile 50 kg arasında girin.</p>
+              <FieldError id="deposit-weight-error" message={weightError} />
+              <p id="deposit-weight-hint" className="mt-1 text-xs text-ink/80">
+                0 ile 50 kg arasında girin.
+              </p>
             </div>
 
             {/* T-51 Tahmini Puan Onizlemesi */}

@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
 import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
@@ -15,10 +16,21 @@ const NAV_LINKS: { to: string; label: string; end: boolean; icon: IconName }[] =
   { to: '/yonetim', label: 'Yönetim', end: false, icon: 'chart-column' },
 ];
 
+const PAGE_TITLES: Record<string, string> = {
+  ...Object.fromEntries(NAV_LINKS.map((l) => [l.to, l.label])),
+  '/giris': 'Giriş',
+  '/kvkk': 'KVKK Aydınlatma Metni',
+};
+
 export function AppLayout() {
   const { user, mode, logout, login, switchMode } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { pending: busy, error, run } = useSubmit();
+
+  useEffect(() => {
+    document.title = `${PAGE_TITLES[pathname] ?? 'Sayfa bulunamadı'} · WASTE`;
+  }, [pathname]);
 
   // Cikis basarisizsa kullanici oturumda kalir ve hatayi gorur.
   function handleLogout() {
@@ -37,6 +49,13 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+      <a
+        href="#icerik"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand"
+      >
+        İçeriğe geç
+      </a>
+
       {/* DEMO / Canli API mod cubugu */}
       <div className="border-b border-support bg-deep text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
@@ -110,7 +129,7 @@ export function AppLayout() {
                 end={l.end}
                 className={({ isActive }) =>
                   `flex flex-1 flex-col items-center gap-0.5 whitespace-nowrap rounded-lg px-1 py-1.5 text-xs font-medium transition sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    isActive ? 'bg-white/25 font-semibold text-white' : 'text-white/90 hover:bg-white/15 hover:text-white'
+                    isActive ? 'bg-white/15 font-semibold text-white ring-1 ring-inset ring-white/40' : 'text-white/90 hover:bg-white/10 hover:text-white'
                   }`
                 }
               >
@@ -147,7 +166,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 focus:outline-none">
         {error ? (
           <div className="mb-4">
             <ErrorAlert message={error} />
@@ -160,7 +179,7 @@ export function AppLayout() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4">
           <span>WASTE · Growtogether (KodRota 2026) — Bugünün atıkları, yarının enerjisi.</span>
           <div className="flex items-center gap-4">
-            <Link to="/kvkk" className="font-medium text-brand underline hover:text-deep">
+            <Link to="/kvkk" className="inline-block py-1.5 font-medium text-brand underline hover:text-deep">
               KVKK Aydınlatma Metni
             </Link>
             <span>Puanların parasal değeri yoktur.</span>

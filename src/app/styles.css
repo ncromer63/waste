@@ -45,3 +45,26 @@ body {
     }
   }
 }
+
+/* Telefon: iOS 16px alti alanlarda sayfayi yakinlastirir; dokunma hedefleri 44px (WCAG 2.5.5). */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  main :is(button, input, select) {
+    min-height: 44px;
+  }
+
+  :is(.bg-deep, .bg-brand) :is(button, a.rounded-lg) {
+    min-height: 36px;
+  }
+
+  header a.rounded-lg {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+  }
+}
