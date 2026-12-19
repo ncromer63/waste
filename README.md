@@ -3,6 +3,8 @@
 Organik atığın teslimi, görevli doğrulaması, tek seferlik puan ve doğrulanmış her kilogram için **önlenen emisyon (kg CO₂e)** ile teorik biyogaz enerjisi.
 KodRota 2026 · İklim Eylemi · 24 saat · 3 kişi. *Bugünün atıkları, yarının enerjisi.*
 
+**Claude Code ile başlamak için:** `docs/CLAUDE_CODE_BASLANGIC.md`.
+
 **Önce oku:** `WASTE.md` (her şey tek dosyada) veya sırasıyla `AGENTS.md` → `MIMARI.md` → `docs/TASKS.md` → `docs/UYGULANABILIRLIK.md`.
 
 ## Gereksinimler

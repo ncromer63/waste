@@ -12,8 +12,10 @@ Bu dosya projede çalışan **her** yapay zekâ aracı (Claude, Codex, Cursor vb
 2. `contracts/openapi.yaml`: API sözleşmesi
 3. `docs/TASKS.md`: saat saat görev listesi; sıradaki görevini buradan al
 4. `docs/UYGULANABILIRLIK.md`: hukuki ve ekonomik sınırlar (ürün metinlerini etkiler)
+5. `docs/sprints/<aktif sürüm>.md` ve ilgili görev kartı (`tasks/`)
+6. `docs/AGENT_WORKFLOW.md`: ajan rolleri, skill'ler, yazan/denetleyen ayrımı
 
-Bir kararı değiştirmek istiyorsan önce `MIMARI.md` §13'e karar satırı ekle ve ekibe söyle. Koda sessizce farklı bir karar gömme.
+Bir kararı değiştirmek istiyorsan önce `docs/decisions/` altına ADR yaz, `MIMARI.md` §14'e satır ekle ve ekibe söyle. Koda sessizce farklı bir karar gömme.
 
 ## Klasör sahipliği
 
@@ -22,7 +24,9 @@ Bir kararı değiştirmek istiyorsan önce `MIMARI.md` §13'e karar satırı ekl
 | `backend/` (engine hariç), `contracts/` | A |
 | `frontend/` | B |
 | `backend/src/engine/`, `config/`, `backend/prisma/seed.ts`, `device/`, `docs/SUNUM.md` | C |
-| `MIMARI.md`, `AGENTS.md`, `WASTE.md`, `docs/TASKS.md`, `README.md` | Ortak (değişiklik ekibe söylenerek) |
+| `MIMARI.md`, `docs/decisions/` | `mimari` ajanı, ekip onayıyla |
+| `uat/` | C (`uat-ajani`) |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/`, `WASTE.md`, `docs/`, `tasks/`, `README.md`, `VERSION`, `CHANGELOG.md` | Ortak (değişiklik ekibe söylenerek) |
 
 Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokunması gerekiyorsa durur ve sahibine sorar.
 
@@ -48,7 +52,7 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 - `main`'e birleştirme sürüm sonlarında (2., 7., 12., 17., 20. saat) birlikte yapılır. Birleştirmeden önce `npm run check` yeşil olmalı.
 - Commit örneği: `feat(waste): verify deposit`, `fix(rewards): prevent duplicate points`.
 - Birleştirmeden önce kodu **yazandan farklı biri** (başka ekip üyesi veya ayrı bir denetim ajanı) en az bir kez gözden geçirir.
-- Çalışan her sürüm etiketlenir: `v0.0`, `v0.1`, `v0.2`, `v0.3`, `v0.4-rc`, `v0.4-demo`.
+- Çalışan her sürüm etiketlenir ve `VERSION` + `CHANGELOG.md` güncellenir: `v0.0.0`, `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0-rc`, `v0.4.0` (`surum-kapisi` skill'i).
 
 ## Görev yürütme sırası
 

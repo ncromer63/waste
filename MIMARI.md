@@ -76,12 +76,12 @@ Harita ve rota, QR tek kullanımlık kod, ödül kataloğu ve harcama, bildirim,
 
 | Sürüm | Saat | Çıkış ölçütü (kapı) | Etiket |
 |---|---|---|---|
-| **V0 — İskelet** | 0–2 | `npm install` tamam, `npm run check` yeşil, `/api/v1/health` 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş | `v0.0` |
-| **V1 — Teslim zinciri** | 2–7 | Giriş → teslim oluştur → görevli doğrula/reddet; yanlış rol 403; veri yeniden başlatmada duruyor | `v0.1` |
-| **V2 — WASTE Engine** | 7–12 | Doğrulamada tek transaction ile puan + CO₂e + enerji; vatandaş ana sayfası gerçek veriyle; çift puan yok | `v0.2` |
-| **V3 — Yönetim paneli** | 12–17 | Yönetici paneli; demo akışı 1–6 eksiksiz; P1 sadece P0 sağlamsa. **17. saatte yeni özellik kapanır** | `v0.3` |
-| **V4 — Kararlı sürüm** | 17–20 | Sadece hata düzeltme, test listesinin tamamı, temiz kurulum denemesi, gerçek ekran görüntüleri. **20. saatte kod dondurma** | `v0.4-rc` |
-| **Teslim** | 20–24 | Kritik hata dışında değişiklik yok; 2 prova, yedek video | `v0.4-demo` |
+| **V0 — İskelet** | 0–2 | `npm install` tamam, `npm run check` yeşil, `/api/v1/health` 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş | `v0.0.0` |
+| **V1 — Teslim zinciri** | 2–7 | Giriş → teslim oluştur → görevli doğrula/reddet; yanlış rol 403; veri yeniden başlatmada duruyor | `v0.1.0` |
+| **V2 — WASTE Engine** | 7–12 | Doğrulamada tek transaction ile puan + CO₂e + enerji; vatandaş ana sayfası gerçek veriyle; çift puan yok | `v0.2.0` |
+| **V3 — Yönetim paneli** | 12–17 | Yönetici paneli; demo akışı 1–6 eksiksiz; P1 sadece P0 sağlamsa. **17. saatte yeni özellik kapanır** | `v0.3.0` |
+| **V4 — Kararlı sürüm** | 17–20 | Sadece hata düzeltme, test listesinin tamamı, temiz kurulum denemesi, gerçek ekran görüntüleri. **20. saatte kod dondurma** | `v0.4.0-rc` |
+| **Teslim** | 20–24 | Kritik hata dışında değişiklik yok; 2 prova, yedek video | `v0.4.0` |
 
 Kesinti kuralları:
 - Bir kapı geçilmeden sonraki sürümün işine başlanmaz.
@@ -128,7 +128,12 @@ ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında
 
 ```
 WASTE/
-├── AGENTS.md  CLAUDE.md  README.md  MIMARI.md  WASTE.md
+├── AGENTS.md  CLAUDE.md  README.md  MIMARI.md  WASTE.md  VERSION  CHANGELOG.md
+├── .claude/
+│   ├── agents/      # mimari, backend/engine/frontend/test geliştirici, güvenlik/tutarlılık denetçi, uat
+│   ├── skills/      # surum-baslat, gorev-karti, kalite-kapisi, surum-kapisi, sozlesme-degisikligi, katsayi-inceleme, demo-prova, devir
+│   ├── devir/       # oturum devir notları
+│   └── settings.json  # izinler: .env okunmaz; push/merge/kurulum sorulur
 ├── package.json                    # npm workspaces: backend, frontend · check/dev/db betikleri
 ├── .github/workflows/check.yml     # CI: install → typecheck → test → build
 ├── .github/pull_request_template.md
@@ -148,7 +153,13 @@ WASTE/
 ├── frontend/
 │   └── src/{app,layouts,components/ui,services,features}/   # Router, marka teması, API istemcisi
 ├── device/scale/                   # P1: ESP32 + HX711
-└── docs/{TASKS.md,SUNUM.md,UYGULANABILIRLIK.md}
+├── docs/
+│   ├── TASKS.md  SUNUM.md  UYGULANABILIRLIK.md  AGENT_WORKFLOW.md  CLAUDE_CODE_BASLANGIC.md
+│   ├── sprints/{V0..V4,TESLIM}.md   # hedef, sahip, kapı, durum
+│   ├── decisions/0001..0007         # ADR
+│   └── releases/                    # sürüm manifestleri
+├── tasks/                           # görev kartları (_SABLON.md)
+└── uat/{SENARYOLAR.md,reports/}
 ```
 
 ---

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm run typecheck)",
+      "Bash(npm test)",
+      "Bash(npm test -w backend)",
+      "Bash(npm test -w frontend)",
+      "Bash(npm run db:seed)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)"
+    ],
+    "ask": [
+      "Bash(npm install:*)",
+      "Bash(npm ci)",
+      "Bash(npm run db:reset)",
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(git tag:*)",
+      "Bash(git reset:*)"
+    ],
+    "deny": [
+      "Read(./backend/.env)",
+      "Read(./**/.env)",
+      "Read(./**/*.db)",
+      "Read(./device/scale/secrets.h)"
+    ]
+  }
+}

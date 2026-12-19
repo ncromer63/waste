@@ -1,5 +1,7 @@
 # TASKS.md — 24 saatlik görev listesi
 
+> Ana görev listesi. Sürüm hedefleri ve kapılar: `docs/sprints/`. Görev kartları: `tasks/`.
+
 S0 = yarışma başlangıcı. A backend, B arayüz, C engine + entegrasyon + sunum.
 Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu düşer. Planlanan sürenin iki katını aşan görev ekibe söylenir.
 
@@ -17,7 +19,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
 - [ ] **T-06** (hepsi, 15 dk) `contracts/openapi.yaml` gözden geçirilir ve **dondurulur**.
 
-**Kapı G0 (S2):** health 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş → `v0.0`.
+**Kapı G0 (S2):** health 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş → `v0.0.0`.
 
 ## V1 · Teslim zinciri (S2–S7)
 
@@ -43,7 +45,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **Dinlenme:** C, S5–S7 arası.
 
-**Kapı G1 (S7):** demo adım 1–2 çalışıyor; yanlış rol 403; veri yeniden başlatmada duruyor → `v0.1`.
+**Kapı G1 (S7):** demo adım 1–2 çalışıyor; yanlış rol 403; veri yeniden başlatmada duruyor → `v0.1.0`.
 
 ## V2 · WASTE Engine (S7–S12)
 
@@ -63,7 +65,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **Dinlenme:** B, S9–S11 arası.
 
-**Kapı G2 (S12):** demo adım 1–4 ve 6; 100 kg → 59,5 kg CO₂e ve 84,75 kWh testleri geçiyor → `v0.2`.
+**Kapı G2 (S12):** demo adım 1–4 ve 6; 100 kg → 59,5 kg CO₂e ve 84,75 kWh testleri geçiyor → `v0.2.0`.
 
 ## V3 · Yönetim paneli (S12–S17)
 
@@ -82,7 +84,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **Dinlenme:** A, S13–S15 arası.
 
-**Kapı G3 (S17) — YENİ ÖZELLİK KAPANIR:** demo adım 1–6 eksiksiz → `v0.3`.
+**Kapı G3 (S17) — YENİ ÖZELLİK KAPANIR:** demo adım 1–6 eksiksiz → `v0.3.0`.
 
 ## V4 · Kararlı sürüm (S17–S20)
 
@@ -91,13 +93,13 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-97** (C) README ile temiz klasörde sıfırdan kurulum.
 - [ ] **T-98** (C) Yedek: demo akışının ekran kaydı; gerçek ekran görüntüleri `WASTE.pptx` slayt 07 ve 08'e.
 
-**Kapı G4 (S20) — KOD DONDURMA:** test listesi yeşil, temiz kurulum çalışıyor → `v0.4-rc`.
+**Kapı G4 (S20) — KOD DONDURMA:** test listesi yeşil, temiz kurulum çalışıyor → `v0.4.0-rc`.
 
 ## Teslim (S20–S24)
 
 - [ ] **T-100** (A, B) Sadece kritik hata düzeltme.
 - [ ] **T-102** (hepsi) Prova 1 (S21), düzeltmeler, Prova 2 (S23).
-- [ ] **T-103** (hepsi) `v0.4-demo` etiketi; şarj, hotspot, yedek video hazır.
+- [ ] **T-103** (hepsi) `v0.4.0` etiketi; şarj, hotspot, yedek video hazır.
 
 **Dinlenme:** Sunumu yapacak kişi S19–S21 arası uyur.
 
