@@ -16,7 +16,7 @@ function cookiesOf(res: request.Response): string[] {
 function sessionCookie(res: request.Response): string {
   const c = cookiesOf(res).find((x) => x.startsWith(`${SESSION_COOKIE}=`));
   expect(c, 'oturum cookie').toBeDefined();
-  return (c as string).split(';')[0];
+  return (c as string).split(';')[0] ?? '';
 }
 
 async function register(app: ReturnType<typeof createApp>, email = uniqueEmail()) {

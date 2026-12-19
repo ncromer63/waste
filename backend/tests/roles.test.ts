@@ -18,7 +18,7 @@ describe('Roller (A-02)', () => {
     const list = Array.isArray(raw) ? (raw as string[]) : raw ? [String(raw)] : [];
     const c = list.find((x) => x.startsWith(`${SESSION_COOKIE}=`));
     expect(c, 'vatandas girisi cookie vermeli').toBeDefined();
-    return (c as string).split(';')[0];
+    return (c as string).split(';')[0] ?? '';
   }
 
   it('vatandas cookiesi ile verify -> 403 ve Error semasi', async () => {
