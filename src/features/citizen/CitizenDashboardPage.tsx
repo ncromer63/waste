@@ -12,6 +12,7 @@ export function CitizenDashboardPage() {
   const { user, loading: authLoading, mode } = useAuth();
 
   const [summary, setSummary] = useState<CitizenSummary | null>(null);
+  const [summaryUnavailable, setSummaryUnavailable] = useState(false);
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [transactions, setTransactions] = useState<PointTransaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -20,20 +21,39 @@ export function CitizenDashboardPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const [sumRes, depRes, txRes] = await Promise.all([
-        api.citizenSummary(),
-        api.myDeposits(5),
-        api.pointTransactions(),
-      ]);
-      setSummary(sumRes);
-      setDeposits(depRes);
-      setTransactions(txRes);
-    } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : 'Vatandaş özeti yüklenemedi.');
-    } finally {
-      setLoading(false);
+    setSummaryUnavailable(false);
+    const [sumRes, depRes, txRes] = await Promise.allSettled([
+      api.citizenSummary(),
+      api.myDeposits(5),
+      api.pointTransactions(),
+    ]);
+
+    if (depRes.status === 'fulfilled') {
+      setDeposits(depRes.value);
+    } else {
+      const err: unknown = depRes.reason;
+      setError(err instanceof ApiError ? err.message : 'Teslim geçmişi yüklenemedi.');
     }
+
+    if (sumRes.status === 'fulfilled') {
+      setSummary(sumRes.value);
+    } else {
+      setSummary(null);
+      const err: unknown = sumRes.reason;
+      if (err instanceof ApiError && err.status === 404) {
+        setSummaryUnavailable(true);
+      } else if (depRes.status === 'fulfilled') {
+        setError(err instanceof ApiError ? err.message : 'Vatandaş özeti yüklenemedi.');
+      }
+    }
+
+    if (txRes.status === 'fulfilled') {
+      setTransactions(txRes.value);
+    } else {
+      setTransactions([]);
+    }
+
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -70,52 +90,59 @@ export function CitizenDashboardPage() {
 
       {error ? <ErrorAlert message={error} onRetry={() => void loadData()} /> : null}
 
-      {loading || !summary ? (
+      {loading ? (
         <LoadingState label="Etki özetiniz hazırlanıyor…" />
       ) : (
         <>
-          {/* Ana Metrik (en buyuk sayi: onlenen CO2e) ve destekleyici kartlar */}
-          <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              emphasis
-              label="Önlenen Emisyon (Tahmini Potansiyel)"
-              value={formatCo2e(summary.co2eAvoidedKg)}
-              badge={
-                <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
-                  ANA İKLİM METRİĞİ
-                </span>
-              }
-              hint={`Kaynak: ${summary.methodology.climateSource} · Katsayı sürümü: ${summary.methodology.coefficientVersion}`}
-            />
+          {summary ? (
+            /* Ana Metrik (en buyuk sayi: onlenen CO2e) ve destekleyici kartlar */
+            <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                emphasis
+                label="Önlenen Emisyon (Tahmini Potansiyel)"
+                value={formatCo2e(summary.co2eAvoidedKg)}
+                badge={
+                  <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+                    ANA İKLİM METRİĞİ
+                  </span>
+                }
+                hint={`Kaynak: ${summary.methodology.climateSource} · Katsayı sürümü: ${summary.methodology.coefficientVersion}`}
+              />
 
-            <StatCard
-              label="WASTE Puanı"
-              value={formatPoints(summary.pointsBalance)}
-              hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
-            />
+              <StatCard
+                label="WASTE Puanı"
+                value={formatPoints(summary.pointsBalance)}
+                hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
+              />
 
-            <StatCard
-              label="Doğrulanmış Atık"
-              value={formatKg(summary.verifiedKg)}
-              hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
-            />
+              <StatCard
+                label="Doğrulanmış Atık"
+                value={formatKg(summary.verifiedKg)}
+                hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
+              />
 
-            <StatCard
-              label="Teorik Biyogaz Enerjisi"
-              value={formatKwh(summary.energyKwh)}
-              badge={
-                <span className="rounded-md bg-support px-2 py-0.5 text-[11px] font-semibold text-deep">
-                  Örnek katsayı
-                </span>
-              }
-              hint="Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir."
-            />
+              <StatCard
+                label="Teorik Biyogaz Enerjisi"
+                value={formatKwh(summary.energyKwh)}
+                badge={
+                  <span className="rounded-md bg-support px-2 py-0.5 text-[11px] font-semibold text-deep">
+                    Örnek katsayı
+                  </span>
+                }
+                hint="Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir."
+              />
 
-            <div className="rounded-2xl border border-support bg-support/50 p-4 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-3">
-              <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
-              {summary.methodology.note}
+              <div className="rounded-2xl border border-support bg-support/50 p-4 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-3">
+                <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
+                {summary.methodology.note}
+              </div>
+            </section>
+          ) : summaryUnavailable ? (
+            <div role="note" className="rounded-2xl border border-dashed border-accent bg-support/60 p-4 text-sm text-deep">
+              <strong>V1 Modu:</strong> Puan, önlenen CO₂e ve enerji özet uçları backend tarafında V2 sürümünde
+              etkinleştirilecektir. Teslim oluşturma ve geçmişinizi aşağıdan takip edebilirsiniz.
             </div>
-          </section>
+          ) : null}
 
           {/* Son Teslimler + Puan Defteri */}
           <div className="grid gap-6 lg:grid-cols-3">

@@ -127,11 +127,12 @@ export function OperatorPage() {
         weightSource: draft.weightSource,
         notes: draft.notes.trim() || undefined,
       });
-      setActionSuccess(
-        `Teslim doğrulandı: ${formatKg(updated.verifiedWeightKg ?? parsedWeight)} · ${
-          updated.points !== null ? formatPoints(updated.points) : ''
-        } · ${updated.co2eAvoidedKg !== null ? formatCo2e(updated.co2eAvoidedKg) : ''}`,
-      );
+      const summaryParts = [
+        formatKg(updated.verifiedWeightKg ?? parsedWeight),
+        updated.points !== null ? formatPoints(updated.points) : null,
+        updated.co2eAvoidedKg !== null ? formatCo2e(updated.co2eAvoidedKg) : null,
+      ].filter((part): part is string => part !== null);
+      setActionSuccess(`Teslim doğrulandı: ${summaryParts.join(' · ')}`);
       setActiveId(null);
       setActiveAction(null);
       await loadDeposits();

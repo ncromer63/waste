@@ -34,8 +34,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsub = subscribeApiMode((next) => setMode(next));
-    void refreshUser();
-    return unsub;
+    let cancelled = false;
+
+    async function bootstrap() {
+      setLoading(true);
+      try {
+        await api.healthLive();
+        if (!cancelled) {
+          setApiMode('live');
+          setMode('live');
+        }
+      } catch {
+        if (!cancelled) {
+          setApiMode('demo');
+          setMode('demo');
+        }
+      }
+      if (!cancelled) {
+        await refreshUser();
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+      unsub();
+    };
   }, [refreshUser]);
 
   const login = useCallback(async (input: LoginIn) => {
