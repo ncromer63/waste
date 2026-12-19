@@ -16,7 +16,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [x] **T-02** (A) `npm run db:migrate` ile ilk migration; şema hazır (`backend/prisma/schema.prisma`). Kanıt: temiz klonda migration 2/2 uygulandı (`init`, `scale_reading`), seed çalıştı, giriş 200.
 - [ ] **T-03** (B) `npm run dev:frontend` açılıyor; marka renkleri ve proxy hazır; logolar `frontend/public/brand/` içine kopyalanır.
 - [ ] **T-04** (C) Engine testleri (`npm test -w backend`) yeşil; katsayılar gözden geçirilir.
-- [ ] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
+- [x] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
 - [ ] **T-06** (hepsi, 15 dk) `contracts/openapi.yaml` gözden geçirilir ve **dondurulur**.
 
 **Kapı G0 (S2):** health 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş → `v0.0.0`.
@@ -71,7 +71,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **A**
 - [x] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
-- [x] **T-71** (P1) Toplama önceliği ucu. Kanıt (2026-12-20): ADR-0009 kabul; engine + uç + sözleşme 0.1.0; `npm run check` ve canlı `npm run smoke` (öncelik 200).
+- [x] **T-71** (P1) Toplama önceliği ucu. Kanıt (2026-12-20): ADR-0009 kabul; engine + uç + sözleşme 0.1.0; `npm run check` ve canlı `npm run smoke -w backend` (öncelik 200).
 - [x] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
 
 **B**

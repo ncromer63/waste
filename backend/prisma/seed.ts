@@ -129,10 +129,18 @@ async function seedUsers(staffPassword: StaffPasswordConfig): Promise<SeedUserId
 
   for (const u of users) {
     const passwordHash = u.role === 'CITIZEN' ? citizenHash : staffHash;
-    const row = await prisma.user.upsert({
-      where: { email: u.email },
-      update: { name: u.name, role: u.role, passwordHash, isDemo: true },
-      create: { ...u, passwordHash, isDemo: true },
+    // Parola/rol yeniden yazilirken eski oturumlar ayni islemde iptal edilir (eski parolayla acilmis cookie gecersiz kalir).
+    const row = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.upsert({
+        where: { email: u.email },
+        update: { name: u.name, role: u.role, passwordHash, isDemo: true },
+        create: { ...u, passwordHash, isDemo: true },
+      });
+      await tx.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return user;
     });
     ids[u.role] = row.id;
   }
