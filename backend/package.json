@@ -9,6 +9,7 @@
     "typecheck": "prisma generate && tsc -p tsconfig.json",
     "build": "npm run typecheck",
     "test": "vitest run",
+    "smoke": "node scripts/demo-smoke.mjs",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force"
