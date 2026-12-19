@@ -3,9 +3,16 @@
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { loadCoefficients } from '../src/config/coefficients.ts';
+import { estimateDeposit } from '../src/engine/index.ts';
+import type { Coefficients, Quality } from '../src/engine/index.ts';
+import { gToKg, kgToG, kwhToWh, m3ToL } from '../src/shared/units.ts';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'Demo1234!';
+const MIN_STAFF_PASSWORD_LEN = 12;
+const MS_PER_MINUTE = 60_000;
+const MS_PER_HOUR = 3_600_000;
+const VERIFY_DELAY_MS = 20 * MS_PER_MINUTE;
 
 const users = [
   { email: 'vatandas@demo.waste', name: 'Demo Vatandas', role: 'CITIZEN' },
@@ -13,9 +20,88 @@ const users = [
   { email: 'yonetici@demo.waste', name: 'Demo Yonetici', role: 'ADMIN' },
 ] as const;
 
-async function seedWasteTypes(): Promise<void> {
-  const c = loadCoefficients();
-  for (const t of c.waste_types) {
+const SEED_POINTS = [
+  { id: 'point-kampus-yemekhane', name: 'Kampus Yemekhane', address: 'Demo kampus', capacityKg: 200 },
+  { id: 'point-kafeterya', name: 'Merkez Kafeterya', address: 'Demo kampus', capacityKg: 80 },
+] as const;
+
+type VerifiedQuality = Exclude<Quality, 'rejected'>;
+
+interface SeededWasteType {
+  id: string;
+  code: string;
+}
+
+interface SeedUserIds {
+  citizenId: string;
+  operatorId: string;
+  adminId: string;
+}
+
+interface StaffPasswordConfig {
+  password: string;
+  fromEnv: boolean;
+}
+
+interface VerifiedDemoSpec {
+  id: string;
+  daysAgo: number;
+  hour: number;
+  minute: number;
+  weightKg: number;
+  quality: VerifiedQuality;
+}
+
+interface PendingDemoSpec {
+  id: string;
+  pointId: (typeof SEED_POINTS)[number]['id'];
+  wasteTypeCode: string;
+  weightKg: number;
+  hoursAgo: number;
+}
+
+interface VerifiedSeedSummary {
+  verifiedCount: number;
+  earnCount: number;
+  totalPoints: number;
+}
+
+// T-61: Son 7 gunde 09:00-18:00 arasi sabit 10 dogrulanmis demo teslimi.
+const VERIFIED_DEMO_DEPOSITS: readonly VerifiedDemoSpec[] = [
+  { id: 'demo-dep-v01', daysAgo: 7, hour: 10, minute: 15, weightKg: 2.4, quality: 'good' },
+  { id: 'demo-dep-v02', daysAgo: 6, hour: 11, minute: 30, weightKg: 3.1, quality: 'normal' },
+  { id: 'demo-dep-v03', daysAgo: 6, hour: 16, minute: 0, weightKg: 1.8, quality: 'good' },
+  { id: 'demo-dep-v04', daysAgo: 5, hour: 9, minute: 45, weightKg: 4.2, quality: 'low' },
+  { id: 'demo-dep-v05', daysAgo: 4, hour: 13, minute: 20, weightKg: 2.9, quality: 'normal' },
+  { id: 'demo-dep-v06', daysAgo: 4, hour: 17, minute: 10, weightKg: 5.0, quality: 'good' },
+  { id: 'demo-dep-v07', daysAgo: 3, hour: 10, minute: 40, weightKg: 1.2, quality: 'normal' },
+  { id: 'demo-dep-v08', daysAgo: 2, hour: 14, minute: 15, weightKg: 3.7, quality: 'good' },
+  { id: 'demo-dep-v09', daysAgo: 2, hour: 17, minute: 30, weightKg: 6.5, quality: 'low' },
+  { id: 'demo-dep-v10', daysAgo: 1, hour: 11, minute: 0, weightKg: 2.2, quality: 'normal' },
+];
+
+// T-90: Toplama onceligi demosu icin eski tarihli PENDING teslimler.
+const PENDING_DEMO_DEPOSITS: readonly PendingDemoSpec[] = [
+  { id: 'demo-dep-p01', pointId: 'point-kafeterya', wasteTypeCode: 'FRUIT_VEG', weightKg: 50, hoursAgo: 30 },
+  { id: 'demo-dep-p02', pointId: 'point-kafeterya', wasteTypeCode: 'COFFEE', weightKg: 30, hoursAgo: 6 },
+  { id: 'demo-dep-p03', pointId: 'point-kampus-yemekhane', wasteTypeCode: 'FRUIT_VEG', weightKg: 3, hoursAgo: 50 },
+];
+
+function resolveStaffPassword(): StaffPasswordConfig {
+  const candidate = process.env.SEED_STAFF_PASSWORD?.trim() ?? '';
+  if (candidate.length >= MIN_STAFF_PASSWORD_LEN) {
+    return { password: candidate, fromEnv: true };
+  }
+  return { password: DEMO_PASSWORD, fromEnv: false };
+}
+
+function buildDemoTimestamp(now: Date, daysAgo: number, hour: number, minute: number): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute, 0, 0);
+}
+
+async function seedWasteTypes(coefficients: Coefficients): Promise<SeededWasteType[]> {
+  const activeTypes: SeededWasteType[] = [];
+  for (const t of coefficients.waste_types) {
     const data = {
       name: t.name,
       pointFactor: t.point_factor,
@@ -24,30 +110,41 @@ async function seedWasteTypes(): Promise<void> {
       bmp: t.bmp,
       climateFactorKey: t.climate_factor_key,
     };
-    await prisma.wasteType.upsert({ where: { code: t.code }, update: data, create: { code: t.code, ...data } });
+    const row = await prisma.wasteType.upsert({
+      where: { code: t.code },
+      update: data,
+      create: { code: t.code, ...data },
+    });
+    if (row.active) {
+      activeTypes.push({ id: row.id, code: row.code });
+    }
   }
+  return activeTypes;
 }
 
-async function seedUsers(): Promise<Record<string, string>> {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  const ids: Record<string, string> = {};
+async function seedUsers(staffPassword: StaffPasswordConfig): Promise<SeedUserIds> {
+  const citizenHash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const staffHash = staffPassword.fromEnv ? await bcrypt.hash(staffPassword.password, 10) : citizenHash;
+  const ids: Partial<Record<(typeof users)[number]['role'], string>> = {};
+
   for (const u of users) {
+    const passwordHash = u.role === 'CITIZEN' ? citizenHash : staffHash;
     const row = await prisma.user.upsert({
       where: { email: u.email },
-      update: { name: u.name, role: u.role, isDemo: true },
+      update: { name: u.name, role: u.role, passwordHash, isDemo: true },
       create: { ...u, passwordHash, isDemo: true },
     });
     ids[u.role] = row.id;
   }
-  return ids;
+
+  if (!ids.CITIZEN || !ids.OPERATOR || !ids.ADMIN) {
+    throw new Error('Demo kullanicilari olusturulamadi.');
+  }
+  return { citizenId: ids.CITIZEN, operatorId: ids.OPERATOR, adminId: ids.ADMIN };
 }
 
-async function seedPoints(operatorId: string | undefined): Promise<void> {
-  const points = [
-    { id: 'point-kampus-yemekhane', name: 'Kampus Yemekhane', address: 'Demo kampus', capacityKg: 200 },
-    { id: 'point-kafeterya', name: 'Merkez Kafeterya', address: 'Demo kampus', capacityKg: 80 },
-  ];
-  for (const p of points) {
+async function seedPoints(operatorId: string): Promise<void> {
+  for (const p of SEED_POINTS) {
     await prisma.collectionPoint.upsert({
       where: { id: p.id },
       update: { ...p, operatorId },
@@ -56,11 +153,163 @@ async function seedPoints(operatorId: string | undefined): Promise<void> {
   }
 }
 
+async function seedVerifiedDeposits(
+  coefficients: Coefficients,
+  activeWasteTypes: readonly SeededWasteType[],
+  citizenId: string,
+  operatorId: string,
+  now: Date,
+): Promise<VerifiedSeedSummary> {
+  const fallbackType = activeWasteTypes[0];
+  if (!fallbackType) {
+    throw new Error('Aktif atik turu bulunamadi.');
+  }
+
+  let totalPoints = 0;
+  for (const [index, item] of VERIFIED_DEMO_DEPOSITS.entries()) {
+    const wasteType = activeWasteTypes[index % activeWasteTypes.length] ?? fallbackType;
+    const point = SEED_POINTS[index % SEED_POINTS.length] ?? SEED_POINTS[0];
+    const weightG = kgToG(item.weightKg);
+    const savedWeightKg = gToKg(weightG);
+    const estimate = estimateDeposit(coefficients, wasteType.code, savedWeightKg, item.quality);
+    const createdAt = buildDemoTimestamp(now, item.daysAgo, item.hour, item.minute);
+    const verifiedAt = new Date(createdAt.getTime() + VERIFY_DELAY_MS);
+
+    const depositData = {
+      userId: citizenId,
+      wasteTypeId: wasteType.id,
+      pointId: point.id,
+      declaredWeightG: weightG,
+      verifiedWeightG: weightG,
+      quality: item.quality,
+      weightSource: 'SIMULATED',
+      status: 'VERIFIED',
+      rejectReason: null,
+      points: estimate.points,
+      co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
+      methaneL: m3ToL(estimate.methaneM3),
+      energyWh: kwhToWh(estimate.energyKwh),
+      coefficientVersion: estimate.coefficientVersion,
+      verifiedById: operatorId,
+      isDemo: true,
+      createdAt,
+      verifiedAt,
+    };
+
+    const idempotencyKey = `deposit:${item.id}:earn`;
+    const earnData = {
+      userId: citizenId,
+      depositId: item.id,
+      amount: estimate.points,
+      type: 'EARN',
+      createdAt: verifiedAt,
+    };
+
+    await prisma.$transaction([
+      prisma.deposit.upsert({
+        where: { id: item.id },
+        update: depositData,
+        create: { id: item.id, ...depositData },
+      }),
+      prisma.pointTransaction.upsert({
+        where: { idempotencyKey },
+        update: earnData,
+        create: { ...earnData, idempotencyKey },
+      }),
+    ]);
+
+    totalPoints += estimate.points;
+  }
+
+  return {
+    verifiedCount: VERIFIED_DEMO_DEPOSITS.length,
+    earnCount: VERIFIED_DEMO_DEPOSITS.length,
+    totalPoints,
+  };
+}
+
+async function seedPendingDeposits(
+  activeWasteTypes: readonly SeededWasteType[],
+  citizenId: string,
+  now: Date,
+): Promise<number> {
+  const fallbackType = activeWasteTypes[0];
+  if (!fallbackType) {
+    throw new Error('Aktif atik turu bulunamadi.');
+  }
+  const wasteTypeByCode = new Map(activeWasteTypes.map((t) => [t.code, t]));
+
+  for (const item of PENDING_DEMO_DEPOSITS) {
+    const wasteType = wasteTypeByCode.get(item.wasteTypeCode) ?? fallbackType;
+    const createdAt = new Date(now.getTime() - item.hoursAgo * MS_PER_HOUR);
+    const depositData = {
+      userId: citizenId,
+      wasteTypeId: wasteType.id,
+      pointId: item.pointId,
+      declaredWeightG: kgToG(item.weightKg),
+      verifiedWeightG: null,
+      quality: null,
+      weightSource: null,
+      status: 'PENDING',
+      rejectReason: null,
+      points: null,
+      co2eAvoidedG: null,
+      methaneL: null,
+      energyWh: null,
+      coefficientVersion: null,
+      verifiedById: null,
+      isDemo: true,
+      createdAt,
+      verifiedAt: null,
+    };
+
+    // Demo sirasinda dogrulanmis olabilir: PENDING'e donerken defter kaydi da silinir (bakiye tutarli kalir).
+    await prisma.$transaction([
+      prisma.pointTransaction.deleteMany({ where: { depositId: item.id } }),
+      prisma.deposit.upsert({
+        where: { id: item.id },
+        update: depositData,
+        create: { id: item.id, ...depositData },
+      }),
+    ]);
+  }
+
+  return PENDING_DEMO_DEPOSITS.length;
+}
+
 async function main(): Promise<void> {
-  await seedWasteTypes();
-  const ids = await seedUsers();
-  await seedPoints(ids.OPERATOR);
-  console.log(`Seed tamam. Demo hesaplar: ${users.map((u) => u.email).join(', ')} / parola: ${DEMO_PASSWORD}`);
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed uretimde calismaz.');
+  }
+
+  const now = new Date();
+  const coefficients = loadCoefficients();
+  const staffPassword = resolveStaffPassword();
+
+  const activeWasteTypes = await seedWasteTypes(coefficients);
+  const { citizenId, operatorId } = await seedUsers(staffPassword);
+  await seedPoints(operatorId);
+
+  const verifiedSummary = await seedVerifiedDeposits(
+    coefficients,
+    activeWasteTypes,
+    citizenId,
+    operatorId,
+    now,
+  );
+  const pendingCount = await seedPendingDeposits(activeWasteTypes, citizenId, now);
+
+  const emails = users.map((u) => u.email).join(', ');
+  if (staffPassword.fromEnv) {
+    console.log(
+      `Seed tamam. Demo hesaplar: ${emails} / vatandas parolasi: README (yazdirilmadi) / gorevli/yonetici parolasi: SEED_STAFF_PASSWORD (yazdirilmadi)`,
+    );
+  } else {
+    console.log(`Seed tamam. Demo hesaplar: ${emails} / parola: README (yazdirilmadi)`);
+  }
+  console.log(
+    `Demo ozet: ${verifiedSummary.verifiedCount} VERIFIED, ${pendingCount} PENDING, ${verifiedSummary.earnCount} EARN, toplam puan: ${verifiedSummary.totalPoints}`,
+  );
 }
 
 main()
