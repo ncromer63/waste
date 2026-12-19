@@ -8,15 +8,10 @@ import {
   type PendingPointWasteGroupRow,
   type PriorityPointRow,
 } from './repository.ts';
+import { parseOutput } from '../../shared/output.ts';
 import { collectionPriorityOutSchema, type CollectionPriorityOut } from './schemas.ts';
 import type { CollectionPriorityCalculator, PendingTypeLoad } from './types.ts';
 
-/** Cikis semasi sunucu tarafli bir sozlesmedir: ihlal istemci hatasi (422) degil, 500 olur. */
-function toCollectionPriorityOut(value: unknown, pointId: string): CollectionPriorityOut {
-  const parsed = collectionPriorityOutSchema.safeParse(value);
-  if (!parsed.success) throw new Error(`collection-priority output invalid: pointId=${pointId}`);
-  return parsed.data;
-}
 
 function operatorIdFor(user: AuthUser): string | undefined {
   if (user.role === 'ADMIN') return undefined;
@@ -121,41 +116,35 @@ function evaluatePointPriority(
   try {
     const loads = buildPendingLoads(groups, wasteTypeCodeById);
     const result = calculate(point.capacityKg, loads, now);
-    return toCollectionPriorityOut(
-      {
-        ...common,
-        score: result.score,
-        level: result.level,
-        levelReason: result.levelReason,
-        components: {
-          fill: roundTenths(result.components.fill),
-          wait: roundTenths(result.components.wait),
-          energy: roundTenths(result.components.energy),
-        },
-        coefficientVersion: result.coefficientVersion,
-        error: null,
+    return parseOutput(collectionPriorityOutSchema, {
+      ...common,
+      score: result.score,
+      level: result.level,
+      levelReason: result.levelReason,
+      components: {
+        fill: roundTenths(result.components.fill),
+        wait: roundTenths(result.components.wait),
+        energy: roundTenths(result.components.energy),
       },
-      point.id,
-    );
+      coefficientVersion: result.coefficientVersion,
+      error: null,
+    });
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
     // Yalniz pointId ve code loglanir; kisisel veri yazilmaz.
     console.error(`collection-priority error: pointId=${point.id} code=${error.code}`);
-    return toCollectionPriorityOut(
-      {
-        ...common,
-        score: null,
-        level: 'UNKNOWN',
-        levelReason: null,
-        components: null,
-        coefficientVersion: loadCoefficients().version,
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+    return parseOutput(collectionPriorityOutSchema, {
+      ...common,
+      score: null,
+      level: 'UNKNOWN',
+      levelReason: null,
+      components: null,
+      coefficientVersion: loadCoefficients().version,
+      error: {
+        code: error.code,
+        message: error.message,
       },
-      point.id,
-    );
+    });
   }
 }
 
