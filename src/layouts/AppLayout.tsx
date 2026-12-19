@@ -62,7 +62,7 @@ export function AppLayout() {
                       type="button"
                       disabled={busy}
                       onClick={() => handleDemoRoleSwitch(acc.email, acc.password)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                      className={`rounded-md px-2 py-1 text-xs font-semibold transition ${
                         active
                           ? 'bg-accent text-deep'
                           : 'bg-white/10 text-white hover:bg-white/20'
@@ -79,7 +79,7 @@ export function AppLayout() {
               type="button"
               disabled={busy}
               onClick={() => void run(() => switchMode(mode === 'demo' ? 'live' : 'demo'))}
-              className="rounded-md border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/10"
+              className="rounded-md border border-white/25 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/10"
             >
               {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
             </button>

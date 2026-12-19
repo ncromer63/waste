@@ -11,5 +11,14 @@ export default defineConfig({
     port: 5173,
     proxy: { '/api': 'http://127.0.0.1:3000' },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          recharts: ['recharts'],
+        },
+      },
+    },
+  },
   test: { include: ['src/**/*.test.{ts,tsx}'], environment: 'node' },
 });
