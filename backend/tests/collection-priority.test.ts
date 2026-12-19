@@ -405,9 +405,29 @@ describe('A-14 hata yalitimi', () => {
       expect(byId(rows, ids.dolu!)).toMatchObject({ score: 90, level: 'HIGH', error: null });
       expect(rows.filter((r) => r.level === 'UNKNOWN')).toHaveLength(1);
       // Log yalniz pointId ve kod icerir.
-      const logged = errSpy.mock.calls.map((c) => JSON.stringify(c)).join('\n');
-      expect(logged).toContain(ids.bozuk!);
-      expect(logged).toContain('INVALID_CAPACITY');
+      // Tam olarak tek satir: pointId ve kod; hata mesaji ya da kisisel veri yok.
+      expect(errSpy.mock.calls).toEqual([[`collection-priority error: pointId=${ids.bozuk!} code=INVALID_CAPACITY`]]);
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it('hesap gecersiz sonuc donerse (score 150) 500, 422 degil', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      app = createApp({
+        collectionPriorityCalculator: () => ({
+          score: 150,
+          level: 'HIGH',
+          levelReason: 'SCORE',
+          components: { fill: 0, wait: 0, energy: 0 },
+          coefficientVersion: 'test-v',
+        }),
+        clock: () => NOW,
+      });
+      const res = await get(opACookie);
+      expect(res.status).toBe(500);
+      expect(res.body.error.code).toBe('INTERNAL_ERROR');
     } finally {
       errSpy.mockRestore();
     }

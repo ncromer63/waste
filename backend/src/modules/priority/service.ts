@@ -11,6 +11,13 @@ import {
 import { collectionPriorityOutSchema, type CollectionPriorityOut } from './schemas.ts';
 import type { CollectionPriorityCalculator, PendingTypeLoad } from './types.ts';
 
+/** Cikis semasi sunucu tarafli bir sozlesmedir: ihlal istemci hatasi (422) degil, 500 olur. */
+function toCollectionPriorityOut(value: unknown, pointId: string): CollectionPriorityOut {
+  const parsed = collectionPriorityOutSchema.safeParse(value);
+  if (!parsed.success) throw new Error(`collection-priority output invalid: pointId=${pointId}`);
+  return parsed.data;
+}
+
 function operatorIdFor(user: AuthUser): string | undefined {
   if (user.role === 'ADMIN') return undefined;
   if (user.role === 'OPERATOR') return user.id;
@@ -114,35 +121,41 @@ function evaluatePointPriority(
   try {
     const loads = buildPendingLoads(groups, wasteTypeCodeById);
     const result = calculate(point.capacityKg, loads, now);
-    return collectionPriorityOutSchema.parse({
-      ...common,
-      score: result.score,
-      level: result.level,
-      levelReason: result.levelReason,
-      components: {
-        fill: roundTenths(result.components.fill),
-        wait: roundTenths(result.components.wait),
-        energy: roundTenths(result.components.energy),
+    return toCollectionPriorityOut(
+      {
+        ...common,
+        score: result.score,
+        level: result.level,
+        levelReason: result.levelReason,
+        components: {
+          fill: roundTenths(result.components.fill),
+          wait: roundTenths(result.components.wait),
+          energy: roundTenths(result.components.energy),
+        },
+        coefficientVersion: result.coefficientVersion,
+        error: null,
       },
-      coefficientVersion: result.coefficientVersion,
-      error: null,
-    });
+      point.id,
+    );
   } catch (error) {
     if (!(error instanceof EngineError)) throw error;
     // Yalniz pointId ve code loglanir; kisisel veri yazilmaz.
     console.error(`collection-priority error: pointId=${point.id} code=${error.code}`);
-    return collectionPriorityOutSchema.parse({
-      ...common,
-      score: null,
-      level: 'UNKNOWN',
-      levelReason: null,
-      components: null,
-      coefficientVersion: loadCoefficients().version,
-      error: {
-        code: error.code,
-        message: error.message,
+    return toCollectionPriorityOut(
+      {
+        ...common,
+        score: null,
+        level: 'UNKNOWN',
+        levelReason: null,
+        components: null,
+        coefficientVersion: loadCoefficients().version,
+        error: {
+          code: error.code,
+          message: error.message,
+        },
       },
-    });
+      point.id,
+    );
   }
 }
 
