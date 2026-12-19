@@ -3,6 +3,7 @@ import { prisma } from '../../shared/db.ts';
 import { AppError } from '../../shared/errors.ts';
 
 const publicUserSelect = { id: true, name: true, email: true, role: true } as const;
+export const MAX_SESSIONS_PER_USER = 10;
 
 export function findUserByEmail(email: string) {
   return prisma.user.findUnique({
@@ -41,18 +42,35 @@ export async function rotateSession(input: {
   previousTokenHash?: string;
   revokedAt: Date;
 }) {
-  const create = prisma.session.create({
-    data: { userId: input.userId, tokenHash: input.tokenHash, expiresAt: input.expiresAt },
+  await prisma.$transaction(async (tx) => {
+    await tx.session.deleteMany({
+      // Suresi gecmis ve daha once iptal edilmis oturumlar tabloda birikmez.
+      where: { userId: input.userId, OR: [{ expiresAt: { lte: input.revokedAt } }, { revokedAt: { not: null } }] },
+    });
+    if (input.previousTokenHash) {
+      await tx.session.updateMany({
+        where: { tokenHash: input.previousTokenHash, revokedAt: null },
+        data: { revokedAt: input.revokedAt },
+      });
+    }
+    // Yeni oturuma yer ac: en yeni dokuz aktif oturum korunur.
+    const oldestSessions = await tx.session.findMany({
+      where: {
+        userId: input.userId,
+        revokedAt: null,
+        expiresAt: { gt: input.revokedAt },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: MAX_SESSIONS_PER_USER - 1,
+      select: { id: true },
+    });
+    if (oldestSessions.length > 0) {
+      await tx.session.deleteMany({
+        where: { id: { in: oldestSessions.map((session) => session.id) } },
+      });
+    }
+    await tx.session.create({
+      data: { userId: input.userId, tokenHash: input.tokenHash, expiresAt: input.expiresAt },
+    });
   });
-  if (!input.previousTokenHash) {
-    await create;
-    return;
-  }
-  await prisma.$transaction([
-    prisma.session.updateMany({
-      where: { tokenHash: input.previousTokenHash, revokedAt: null },
-      data: { revokedAt: input.revokedAt },
-    }),
-    create,
-  ]);
 }
