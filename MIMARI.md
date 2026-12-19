@@ -159,7 +159,7 @@ waste-backend/
 ├── docs/
 │   ├── TASKS.md  SUNUM.md  UYGULANABILIRLIK.md  AGENT_WORKFLOW.md  CLAUDE_CODE_BASLANGIC.md
 │   ├── sprints/{V0..V4,TESLIM}.md   # hedef, sahip, kapı, durum
-│   ├── decisions/0001..0007         # ADR
+│   ├── decisions/0001..0009         # ADR
 │   └── releases/                    # sürüm manifestleri
 ├── tasks/                           # görev kartları (_SABLON.md)
 └── uat/{SENARYOLAR.md,reports/}
@@ -247,6 +247,7 @@ Tam tanım `contracts/openapi.yaml`. Taban yol `/api/v1`. v0.0'dan sonra değiş
 | `GET /me/summary` | CITIZEN | V2 |
 | `GET /rewards/transactions` | CITIZEN | V2 |
 | `GET /admin/dashboard` | ADMIN | V3 |
+| `GET /operator/collection-priority` | OPERATOR, ADMIN | V3 (P1, ADR-0009) |
 | `POST /scale/readings` · `GET /scale/latest?pointId=` | cihaz anahtarı / OPERATOR | P1 |
 
 **Hata formatı (tek tip):**
