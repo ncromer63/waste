@@ -34,6 +34,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri).
 - [ ] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe).
 - [ ] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli.
+- [ ] **T-24** `/kvkk` aydınlatma metni sayfası ve kayıt ekranında bağlantı; teslim formunda "yenilebilir gıdayı atık olarak teslim etmeyin" uyarısı.
 
 **C**
 - [ ] **T-30** Engine: `reward.engine.ts`, `climate.engine.ts`, `energy.engine.ts` + birim testleri (E-01…E-05).
@@ -53,12 +54,12 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 **B**
 - [ ] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı.
 - [ ] **T-51** Teslim formunda tahmini puan gösterimi (sunucudan gelen katsayıyla).
-- [ ] **T-52** DEMO / SIMULATED etiketleri.
+- [ ] **T-52** DEMO / SIMULATED etiketleri; "puanın parasal değeri yoktur" notu.
 
 **C**
 - [ ] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08).
 - [ ] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`).
-- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) taslağı.
+- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı.
 
 **Dinlenme:** B, S9–S11 arası.
 

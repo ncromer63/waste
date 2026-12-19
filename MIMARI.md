@@ -6,7 +6,8 @@
 > **Dayanaklar:**
 > 1. Ekibin kendi planı: `WASTE_Teknik_Mimari_Raporu.pdf` (7 Aralık 2026) ve konuşmacı notları. Ürün, roller, puan ve enerji motoru buradan gelir.
 > 2. Veri doğruluğu kuralları: ağırlık kaynağı etiketi, çift kayıt koruması, "tahmini" dili, tek hata formatı, test listesi.
-> 3. `haci` çalışma düzeni: AGENTS.md, önce sözleşme, görev listesi, yazan ile denetleyenin ayrı olması. 24 saate göre hafifletildi.
+> 3. Hukuk, ekonomi ve sürdürülebilirlik çerçevesi: `docs/UYGULANABILIRLIK.md`. WASTE atığı taşımaz ve işlemez; kayıt ve raporlama platformudur.
+> 4. `haci` çalışma düzeni: AGENTS.md, önce sözleşme, görev listesi, yazan ile denetleyenin ayrı olması. 24 saate göre hafifletildi.
 
 ---
 
@@ -147,7 +148,7 @@ WASTE/
 ├── frontend/
 │   └── src/{app,layouts,components/ui,services,features}/   # Router, marka teması, API istemcisi
 ├── device/scale/                   # P1: ESP32 + HX711
-└── docs/{TASKS.md,SUNUM.md}
+└── docs/{TASKS.md,SUNUM.md,UYGULANABILIRLIK.md}
 ```
 
 ---
@@ -287,6 +288,7 @@ Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
 | K-03 | V1'de ağırlık görevli tartımıyla (MANUAL) girilir. ESP32 tartı P1; 12. saatte çalışmıyorsa bırakılır | Ekip raporu ile uyumlu |
 | K-04 | PostgreSQL yerine SQLite (Prisma) | Raporla fark; gerekçe kurulum riski |
 | K-05 | Yeni özellik 17. saatte kapanır, kod dondurma 20. saat (raporda 21) | V0–V4 düzeni; son 7 saat stabilizasyon ve prova |
+| K-07 | WASTE yazılım ve kayıt platformudur; taşıma ve işleme lisanslı belediye/tesislerde kalır. CO₂e karbon kredisi olarak sunulmaz (7552 sayılı İklim Kanunu) | `docs/UYGULANABILIRLIK.md` |
 | K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
 
 ## 15. Riskler

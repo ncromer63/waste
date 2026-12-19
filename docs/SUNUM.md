@@ -11,6 +11,8 @@ Sahip: C. Temel: mevcut `WASTE_Growtogether_Final/WASTE.pptx` ve `WASTE_Konusmac
 | 08 — WASTE Engine | Gerçek yönetici paneli görüntüsü; puan, CO₂e, enerji formülleri tek satır |
 | **Yeni: İklim etkisi** (08'den sonra) | Çöp sahası metan üretir → biyogaz yolu → EPA WARM v16: 0,50 − (−0,04) = 0,54 t CO₂e/short ton → **0,60 kg CO₂e/kg**. "Tahmini potansiyel, ABD ortalaması" notu. |
 | 11 — 24 saatlik geliştirme | Yarışma sonunda gerçekten tamamlananlarla güncelle (TASKS.md'den) |
+| 10 — Uygulanabilirlik | "WASTE atığı taşımaz ve işlemez; lisanslı belediye ve tesislerle çalışır" cümlesi; Sıfır Atık Yönetmeliği yükümlülüğü = müşteri ihtiyacı (`docs/UYGULANABILIRLIK.md`) |
+| 09 — Ticarileşme | Gelir modeli: sıfır atık yükümlüsü kurumlara abonelik; vatandaş ücretsiz. Hipotez olduğu söylenir |
 | 13 — Başarı ölçütleri | "Önlenen kg CO₂e (tahmini)" ölçütünü ekle |
 
 ## Canlı demo (2 dakika)
@@ -39,6 +41,8 @@ Rakamlar (2,8 kg için, sebze-meyve Kt 10, iyi 1,2): puan floor(2,8 × 10 × 1,2
 | Puan israfı teşvik etmez mi? | Puan sadece doğrulanmış, kaçınılmaz organik atığa verilir; yenilebilir gıda bağış ve azaltım önceliğindedir. Günlük sınır pilotta belirlenecek. |
 | Sahte teslim? | Görevli tartar ve doğrular; teslim başına tek puan; her işlem denetim kaydında. |
 | Ölçeklenir mi? | Modüler backend; SQLite'tan PostgreSQL'e geçiş Prisma ile tek ayar. |
+
+Hukuk ve ekonomi soruları için kısa cevaplar: `docs/UYGULANABILIRLIK.md` §7.
 
 ## Söylenmeyecekler
 

@@ -1,6 +1,6 @@
 # WASTE · Growtogether — Tek Belge (KodRota 2026)
 
-> Projenin gerekli her şeyi tek yerde: kurallar, mimari, görevler, API sözleşmesi, katsayılar, kurulum, sunum. Ekip ve AI ajanları için başlangıç noktasıdır. Ayrı dosyalar bunun parçalarıdır; çelişkide `MIMARI.md` §14 karar kaydı esastır.
+> Projenin gerekli her şeyi tek yerde: kurallar, mimari, görevler, uygulanabilirlik, API sözleşmesi, katsayılar, kurulum, sunum. Ekip ve AI ajanları için başlangıç noktasıdır. Ayrı dosyalar bunun parçalarıdır; çelişkide `MIMARI.md` karar kaydı esastır.
 
 ## İçindekiler
 
@@ -8,10 +8,11 @@
 2. Claude notları
 3. Mimari ve kapsam
 4. 24 saatlik görev listesi ve testler
-5. API sözleşmesi
-6. Katsayılar
-7. Kurulum ve çalıştırma
-8. Sunum ve demo
+5. Hukuk, ekonomi, sürdürülebilirlik
+6. API sözleşmesi
+7. Katsayılar
+8. Kurulum ve çalıştırma
+9. Sunum ve demo
 
 ---
 
@@ -28,6 +29,7 @@ Bu dosya projede çalışan **her** yapay zekâ aracı (Claude, Codex, Cursor vb
 1. `MIMARI.md`: tek geçerli mimari tanım, kapsam, kararlar
 2. `contracts/openapi.yaml`: API sözleşmesi
 3. `docs/TASKS.md`: saat saat görev listesi; sıradaki görevini buradan al
+4. `docs/UYGULANABILIRLIK.md`: hukuki ve ekonomik sınırlar (ürün metinlerini etkiler)
 
 Bir kararı değiştirmek istiyorsan önce `MIMARI.md` §13'e karar satırı ekle ve ekibe söyle. Koda sessizce farklı bir karar gömme.
 
@@ -51,6 +53,8 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 - Katsayılar koda sabit yazılmaz; `config/coefficients.json` dosyasından okunur ve her sonuca `coefficientVersion` yazılır.
 - Sadece VERIFIED teslimler puana, toplamlara ve iklim hesabına girer. Bir teslim iki kez doğrulanamaz.
 - Demo/simüle veri arayüzde metinle "DEMO" olarak işaretlenir. Tahmini değerler gerçekleşmiş sonuç gibi yazılmaz.
+- Arayüzde ve sunumda "karbon kredisi", "sertifikalı" veya "kesin azaltım" ifadesi kullanılmaz (`docs/UYGULANABILIRLIK.md`).
+- Ad, e-posta ve parola özeti dışında kişisel veri toplanmaz (konum, T.C. kimlik no, fotoğraf yok).
 - Sır (AUTH_SECRET, cihaz anahtarı, Wi-Fi şifresi) koda, commit'e veya loga girmez. `.env`, `*.db`, `device/secrets.h` `.gitignore`'dadır.
 - Yeni bağımlılık eklemeden önce sahibine sorulur. Hackathonda az bağımlılık, az risk demektir.
 - İki ajan aynı dosyaya aynı anda yazmaz.
@@ -114,7 +118,8 @@ Yukarıdaki `AGENTS.md` bu proje için bağlayıcı kuralların tamamıdır; mim
 > **Dayanaklar:**
 > 1. Ekibin kendi planı: `WASTE_Teknik_Mimari_Raporu.pdf` (7 Aralık 2026) ve konuşmacı notları. Ürün, roller, puan ve enerji motoru buradan gelir.
 > 2. Veri doğruluğu kuralları: ağırlık kaynağı etiketi, çift kayıt koruması, "tahmini" dili, tek hata formatı, test listesi.
-> 3. `haci` çalışma düzeni: AGENTS.md, önce sözleşme, görev listesi, yazan ile denetleyenin ayrı olması. 24 saate göre hafifletildi.
+> 3. Hukuk, ekonomi ve sürdürülebilirlik çerçevesi: `docs/UYGULANABILIRLIK.md`. WASTE atığı taşımaz ve işlemez; kayıt ve raporlama platformudur.
+> 4. `haci` çalışma düzeni: AGENTS.md, önce sözleşme, görev listesi, yazan ile denetleyenin ayrı olması. 24 saate göre hafifletildi.
 
 ---
 
@@ -255,7 +260,7 @@ WASTE/
 ├── frontend/
 │   └── src/{app,layouts,components/ui,services,features}/   # Router, marka teması, API istemcisi
 ├── device/scale/                   # P1: ESP32 + HX711
-└── docs/{TASKS.md,SUNUM.md}
+└── docs/{TASKS.md,SUNUM.md,UYGULANABILIRLIK.md}
 ```
 
 ---
@@ -395,6 +400,7 @@ Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
 | K-03 | V1'de ağırlık görevli tartımıyla (MANUAL) girilir. ESP32 tartı P1; 12. saatte çalışmıyorsa bırakılır | Ekip raporu ile uyumlu |
 | K-04 | PostgreSQL yerine SQLite (Prisma) | Raporla fark; gerekçe kurulum riski |
 | K-05 | Yeni özellik 17. saatte kapanır, kod dondurma 20. saat (raporda 21) | V0–V4 düzeni; son 7 saat stabilizasyon ve prova |
+| K-07 | WASTE yazılım ve kayıt platformudur; taşıma ve işleme lisanslı belediye/tesislerde kalır. CO₂e karbon kredisi olarak sunulmaz (7552 sayılı İklim Kanunu) | `docs/UYGULANABILIRLIK.md` |
 | K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
 
 ### 15. Riskler
@@ -462,6 +468,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri).
 - [ ] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe).
 - [ ] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli.
+- [ ] **T-24** `/kvkk` aydınlatma metni sayfası ve kayıt ekranında bağlantı; teslim formunda "yenilebilir gıdayı atık olarak teslim etmeyin" uyarısı.
 
 **C**
 - [ ] **T-30** Engine: `reward.engine.ts`, `climate.engine.ts`, `energy.engine.ts` + birim testleri (E-01…E-05).
@@ -481,12 +488,12 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 **B**
 - [ ] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı.
 - [ ] **T-51** Teslim formunda tahmini puan gösterimi (sunucudan gelen katsayıyla).
-- [ ] **T-52** DEMO / SIMULATED etiketleri.
+- [ ] **T-52** DEMO / SIMULATED etiketleri; "puanın parasal değeri yoktur" notu.
 
 **C**
 - [ ] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08).
 - [ ] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`).
-- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) taslağı.
+- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı.
 
 **Dinlenme:** B, S9–S11 arası.
 
@@ -555,7 +562,104 @@ P1 listesi (`MIMARI.md` §4). Yetişmeyecekler listesi kesinlikle kodlanmaz.
 
 ---
 
-## 5. API sözleşmesi
+## 5. Hukuk, ekonomi, sürdürülebilirlik
+
+> Bu belge ürün kararlarına dönüşen çerçeveyi verir. **Hukuki görüş değildir.** Pilot öncesinde bir avukat ve çevre mühendisiyle doğrulanmalıdır. Mevzuat bilgileri 19 Aralık 2026 itibarıyla kontrol edilmiştir.
+
+### 1. WASTE'in konumu (en önemli karar)
+
+**WASTE bir yazılım ve kayıt platformudur. Atığı kendisi taşımaz, işlemez, satmaz.**
+
+- Toplama ve taşıma: belediye veya lisanslı firma.
+- İşleme (kompost, biyogaz): çevre izni ve lisansı olan tesis.
+- WASTE'in işi: ayrıştırmayı teşvik etmek, tartımı ve teslimi kayıt altına almak, kuruma rapor ve iklim tahmini sunmak.
+
+Bu konum, lisans gerektiren faaliyetleri ekibin dışında tutar ve ürünü yasal olarak hafif kılar. Sunumda da bu şekilde anlatılır.
+
+### 2. Mevzuat ve ürüne etkisi
+
+| Mevzuat | Ne söylüyor (özet) | WASTE'e etkisi |
+|---|---|---|
+| **2872 sayılı Çevre Kanunu** | Atık yönetiminin temel kanunu | Diğer düzenlemelerin dayanağı |
+| **Sıfır Atık Yönetmeliği** (RG 12.07.2019, 30829) | EK-1 listesindeki bina ve yerleşkeler (kamu kurum ve kuruluşları dahil) sıfır atık yönetim sistemi kurmak ve belge almakla yükümlü. Biriktirilen atıklar lisanslı tesislerde işlenir. 2024/4 sayılı Cumhurbaşkanlığı Genelgesi denetimi sıkılaştırdı | **Ana iş fırsatı:** yükümlü kurumların atığı ölçme ve raporlama ihtiyacı var. Ayrıca teslim edilen atığın lisanslı tesise gittiği kayıtta görünmeli |
+| **Kompost Tebliği** ve **Mekanik Ayırma, Biyokurutma ve Biyometanizasyon Tesisleri ile Fermente Ürün Yönetimi Tebliği** | Biyobozunur atığı işleyen tesisler çevre izni ve lisansı alır | WASTE tesis değildir; işleme ortağı lisanslı olmalı. Uygulamada "işlendi" bilgisi sadece tesisten gelen belgeyle gösterilir |
+| **İnsan Tüketimi Amacıyla Kullanılmayan Hayvansal Yan Ürünler Yönetmeliği** (RG 24.12.2011, 28152) | Biyogaz ve kompostta kullanılacak yemek artıkları bu yönetmeliğin kapsamına girebilir; işleme yöntemi kurallara bağlı | Et ve süt içeren yemek atığı ile sebze-meyve atığı **ayrı atık türü** olarak tutulur. Tesis hangi türü kabul ediyorsa ona yönlendirilir |
+| **7552 sayılı İklim Kanunu** (RG 09.07.2025) | Emisyon Ticaret Sistemi ve karbon kredisi düzenlendi. Karbon kredisi, bağımsız kuruluşlarca doğrulanmış ve belgelenmiş azaltımdır | WASTE'in CO₂e değeri **karbon kredisi değildir ve öyle sunulamaz.** Arayüzde "tahmini potansiyel" yazar. Gelecekte doğrulanmış proje olarak kredilendirme ayrı bir süreçtir |
+| **6698 sayılı KVKK** ve 2024 değişikliği | Aydınlatma yükümlülüğü; işleme şartları; yurt dışına aktarım yeni kurallara bağlandı. Kurul 2026'da aydınlatma ve açık rıza metinlerinin ayrı düzenlenmesi gerektiğine dair ilke kararı yayımladı | Kayıt ekranında aydınlatma metni bağlantısı (V1). Açık rıza gerekirse ayrı metin. Veri minimizasyonu: ad, e-posta, parola özeti. Konum, T.C. kimlik no ve fotoğraf yok. Sunucu yurt dışındaysa aktarım kuralları geçerli; pilotta yurt içi barındırma tercih edilir |
+| **Gıda güvenliği** | Yenilebilir gıdanın bağışı ayrı kurallara tabidir (doğrulanmadı) | WASTE yenilebilir gıdayı atık olarak puanlamaz. Bağış yönlendirmesi P2; hukuki inceleme olmadan yapılmaz |
+| **Ödül / puan** | Puanın para veya hediyeye dönüşmesi tüketici ve vergi mevzuatına girebilir (doğrulanmadı) | Puan şimdilik sadece gösterge; paraya dönüşmez, harcanamaz. Ödül ortaklıkları sözleşme ve hukuki inceleme sonrası |
+
+### 3. Kodda ve tasarımda karşılığı (hackathon içinde)
+
+| Kural | Nerede | Sürüm |
+|---|---|---|
+| CO₂e her yerde "tahmini potansiyel" etiketiyle; "karbon kredisi" ve "kesin azaltım" ifadesi yasak | Frontend metinleri, sunum | V2 |
+| Kayıt ekranında KVKK aydınlatma metni bağlantısı (`/kvkk` sayfası) | Frontend | V1 |
+| Sadece ad, e-posta, parola özeti toplanır | Şema (zaten öyle) | V0 |
+| Atık türleri en az "sebze-meyve" ve "pişmiş yemek" olarak ayrı | `coefficients.json` | V0 |
+| Yenilebilir gıda uyarısı: "Yenilebilir durumdaki gıdayı atık olarak teslim etmeyin" | Teslim formu | V1 |
+| Puanın parasal değeri olmadığı yazılır | Vatandaş ana sayfası | V2 |
+| "İşlendi" durumu yok; sadece "doğrulandı" var | Durum makinesi (zaten öyle) | V0 |
+
+### 4. Ekonomi
+
+#### 4.1 Kim ödüyor? (gelir modeli hipotezleri)
+
+| Müşteri | Neden öder | Model |
+|---|---|---|
+| **Sıfır atık yükümlüsü kurumlar** (kamu kurumları, kampüsler ve EK-1'deki diğer yerleşkeler) | Organik atığı ölçüp raporlamaları ve sistemi etkin uygulamaları gerekiyor | Yıllık kurumsal abonelik (nokta veya kullanıcı başına) |
+| **Belediyeler** | Organik atığın düzenli depolamaya gitmesi maliyetli; ayrı toplama verisi planlama sağlar | Proje bazlı lisans, pilot |
+| **Restoran ve yemek şirketleri** | Sürdürülebilirlik raporu, israfın azaltılması | Düşük ücretli paket |
+| **Biyogaz / kompost tesisleri** | Daha temiz ve öngörülebilir hammadde | İleride: aracılık veya veri hizmeti |
+
+Bunlar **hipotezdir.** Ödeme isteği pilot görüşmeleriyle doğrulanmalıdır. Vatandaştan ücret alınmaz.
+
+#### 4.2 Maliyet kalemleri
+
+- Yazılım: barındırma, bakım, destek (düşük; SQLite'tan PostgreSQL'e geçişle bile küçük ölçekte sınırlı).
+- Donanım (opsiyonel): toplama noktası başına tartı. Kurumun mevcut tartısı ve manuel giriş ile başlanabilir; donanım zorunlu değildir.
+- Operasyon: görevli zamanı (doğrulama birkaç saniye; mevcut sıfır atık sorumlusu yapabilir).
+- Puan bütçesi: puan paraya dönüşmediği sürece maliyeti yok.
+
+Rakam vermiyoruz; gerçek fiyatlar ve maliyetler pilotta toplanacak.
+
+#### 4.3 Birim ekonomisi göstergeleri (pilotta ölçülecek)
+
+- Kilogram başına toplama maliyeti
+- Aktif kullanıcı ve tekrar teslim oranı
+- Doğrulanan / beyan edilen ağırlık oranı (sahte veya hatalı kayıt göstergesi)
+- Nokta başına aylık doğrulanmış kg ve tahmini CO₂e
+
+### 5. Sürdürülebilirlik
+
+| Boyut | WASTE'in katkısı | Dürüstlük sınırı |
+|---|---|---|
+| Çevresel | Organik atığı düzenli depolamadan ayırıp biyogaza yönlendirmek metan salımını azaltır | Gerçek azaltım tesis verisi ile doğrulanana kadar tahmindir |
+| Sosyal | Kullanıcı katkısını somut sayıyla görür; kampüste farkındalık | Puan israfı teşvik etmemeli: yenilebilir gıda atık sayılmaz; günlük üst sınır pilotta |
+| Ekonomik | Atık bir bertaraf maliyetinden hammaddeye döner | Gelir modeli hipotez |
+| Proje sürdürülebilirliği | Modüler yapı, sözleşme, testler; ekip değişse de devam edebilir | Bakım için pilot sonrası sorumlu kişi gerekir |
+
+### 6. Uygulama yol haritası (hackathon sonrası)
+
+| Aşama | Süre (hedef) | Çıktı | Başarı ölçütü |
+|---|---|---|---|
+| 1. Doğrulama | 1–2 ay | 3–5 kurumla görüşme, lisanslı bir tesisle ön görüşme | En az bir kurumun pilot niyeti |
+| 2. Kampüs pilotu | 1 dönem | 1–2 toplama noktası, manuel tartım, gerçek kullanıcılar | Doğrulanmış kg, tekrar katılım, görevli memnuniyeti |
+| 3. Hukuki ve teknik sağlamlaştırma | Pilotla paralel | KVKK metinleri, sözleşmeler, PostgreSQL, yurt içi barındırma | Avukat ve çevre mühendisi onayı |
+| 4. Genişleme | Pilot sonrası | Belediye veya ikinci kurum, tartı donanımı, tesis entegrasyonu | Ücretli ilk müşteri |
+
+Başvurulabilecek destekler (uygunluk ve güncel çağrılar ayrıca kontrol edilmeli): üniversite teknoloji transfer ofisi ve kuluçka programları, TÜBİTAK girişimcilik programları, kalkınma ajansı çağrıları.
+
+### 7. Jüri için kısa cevaplar
+
+- **"Atık taşıma ve işleme lisansınız var mı?"** Gerekmiyor; WASTE bir kayıt ve raporlama platformu. Taşıma ve işleme lisanslı belediye ve tesislerde kalıyor.
+- **"Bu karbon kredisi mi?"** Hayır. İklim Kanunu'na göre karbon kredisi bağımsız doğrulama ister. Biz tahmini potansiyel gösteriyoruz.
+- **"Kişisel veri?"** Sadece ad, e-posta ve parola özeti. Konum ve kimlik numarası yok. Aydınlatma metni kayıt ekranında.
+- **"Kim para öder?"** Sıfır atık yükümlüsü kurumlar. Ölçme ve raporlama ihtiyaçları zaten var. Vatandaş ücretsiz kullanır.
+
+---
+
+## 6. API sözleşmesi
 
 Dosya karşılığı: `contracts/openapi.yaml`. v0.0'da donar.
 
@@ -822,7 +926,7 @@ components:
 
 ---
 
-## 6. Katsayılar
+## 7. Katsayılar
 
 Dosya karşılığı: `config/coefficients.json`.
 
@@ -857,12 +961,12 @@ Dosya karşılığı: `config/coefficients.json`.
 
 ---
 
-## 7. Kurulum ve çalıştırma
+## 8. Kurulum ve çalıştırma
 
 Organik atığın teslimi, görevli doğrulaması, tek seferlik puan ve doğrulanmış her kilogram için **önlenen emisyon (kg CO₂e)** ile teorik biyogaz enerjisi.
 KodRota 2026 · İklim Eylemi · 24 saat · 3 kişi. *Bugünün atıkları, yarının enerjisi.*
 
-**Önce oku:** `WASTE.md` (her şey tek dosyada) veya sırasıyla `AGENTS.md` → `MIMARI.md` → `docs/TASKS.md`.
+**Önce oku:** `WASTE.md` (her şey tek dosyada) veya sırasıyla `AGENTS.md` → `MIMARI.md` → `docs/TASKS.md` → `docs/UYGULANABILIRLIK.md`.
 
 ### Gereksinimler
 
@@ -914,7 +1018,7 @@ Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (ve
 
 ---
 
-## 8. Sunum ve demo
+## 9. Sunum ve demo
 
 Sahip: C. Temel: mevcut `WASTE_Growtogether_Final/WASTE.pptx` ve `WASTE_Konusmaci_Notlari.md` (14 slayt). Bu dosya onları değiştirmez; iklim temasına göre **eklenecekleri** ve demo senaryosunu tanımlar.
 
@@ -927,6 +1031,8 @@ Sahip: C. Temel: mevcut `WASTE_Growtogether_Final/WASTE.pptx` ve `WASTE_Konusmac
 | 08 — WASTE Engine | Gerçek yönetici paneli görüntüsü; puan, CO₂e, enerji formülleri tek satır |
 | **Yeni: İklim etkisi** (08'den sonra) | Çöp sahası metan üretir → biyogaz yolu → EPA WARM v16: 0,50 − (−0,04) = 0,54 t CO₂e/short ton → **0,60 kg CO₂e/kg**. "Tahmini potansiyel, ABD ortalaması" notu. |
 | 11 — 24 saatlik geliştirme | Yarışma sonunda gerçekten tamamlananlarla güncelle (TASKS.md'den) |
+| 10 — Uygulanabilirlik | "WASTE atığı taşımaz ve işlemez; lisanslı belediye ve tesislerle çalışır" cümlesi; Sıfır Atık Yönetmeliği yükümlülüğü = müşteri ihtiyacı (`docs/UYGULANABILIRLIK.md`) |
+| 09 — Ticarileşme | Gelir modeli: sıfır atık yükümlüsü kurumlara abonelik; vatandaş ücretsiz. Hipotez olduğu söylenir |
 | 13 — Başarı ölçütleri | "Önlenen kg CO₂e (tahmini)" ölçütünü ekle |
 
 ### Canlı demo (2 dakika)
@@ -955,6 +1061,8 @@ Rakamlar (2,8 kg için, sebze-meyve Kt 10, iyi 1,2): puan floor(2,8 × 10 × 1,2
 | Puan israfı teşvik etmez mi? | Puan sadece doğrulanmış, kaçınılmaz organik atığa verilir; yenilebilir gıda bağış ve azaltım önceliğindedir. Günlük sınır pilotta belirlenecek. |
 | Sahte teslim? | Görevli tartar ve doğrular; teslim başına tek puan; her işlem denetim kaydında. |
 | Ölçeklenir mi? | Modüler backend; SQLite'tan PostgreSQL'e geçiş Prisma ile tek ayar. |
+
+Hukuk ve ekonomi soruları için kısa cevaplar: `docs/UYGULANABILIRLIK.md` §7.
 
 ### Söylenmeyecekler
 

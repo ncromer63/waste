@@ -11,6 +11,7 @@ Bu dosya projede çalışan **her** yapay zekâ aracı (Claude, Codex, Cursor vb
 1. `MIMARI.md`: tek geçerli mimari tanım, kapsam, kararlar
 2. `contracts/openapi.yaml`: API sözleşmesi
 3. `docs/TASKS.md`: saat saat görev listesi; sıradaki görevini buradan al
+4. `docs/UYGULANABILIRLIK.md`: hukuki ve ekonomik sınırlar (ürün metinlerini etkiler)
 
 Bir kararı değiştirmek istiyorsan önce `MIMARI.md` §13'e karar satırı ekle ve ekibe söyle. Koda sessizce farklı bir karar gömme.
 
@@ -34,6 +35,8 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 - Katsayılar koda sabit yazılmaz; `config/coefficients.json` dosyasından okunur ve her sonuca `coefficientVersion` yazılır.
 - Sadece VERIFIED teslimler puana, toplamlara ve iklim hesabına girer. Bir teslim iki kez doğrulanamaz.
 - Demo/simüle veri arayüzde metinle "DEMO" olarak işaretlenir. Tahmini değerler gerçekleşmiş sonuç gibi yazılmaz.
+- Arayüzde ve sunumda "karbon kredisi", "sertifikalı" veya "kesin azaltım" ifadesi kullanılmaz (`docs/UYGULANABILIRLIK.md`).
+- Ad, e-posta ve parola özeti dışında kişisel veri toplanmaz (konum, T.C. kimlik no, fotoğraf yok).
 - Sır (AUTH_SECRET, cihaz anahtarı, Wi-Fi şifresi) koda, commit'e veya loga girmez. `.env`, `*.db`, `device/secrets.h` `.gitignore`'dadır.
 - Yeni bağımlılık eklemeden önce sahibine sorulur. Hackathonda az bağımlılık, az risk demektir.
 - İki ajan aynı dosyaya aynı anda yazmaz.
