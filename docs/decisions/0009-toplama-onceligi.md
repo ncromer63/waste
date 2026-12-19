@@ -1,6 +1,6 @@
 # ADR-0009: Toplama önceliği skoru ve ucu (T-71, P1)
 
-- **Durum:** Önerildi
+- **Durum:** Kabul edildi (2026-12-20, A, B, C; kullanıcı bildirdi)
 - **Tarih:** 2026-12-19 (revizyon 2: iki bağımsız incelemenin bulguları işlendi, bkz. "İnceleme notları")
 - **Karar verenler:** A, B, C (onay bekliyor)
 - **Karşılığı:** `MIMARI.md` §14 K-09 · §4 P1 "Toplama önceliği skoru" · §9.4

@@ -71,7 +71,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **A**
 - [x] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
-- [ ] **T-71** (P1) Toplama önceliği ucu.
+- [x] **T-71** (P1) Toplama önceliği ucu. Kanıt (2026-12-20): ADR-0009 kabul; engine + uç + sözleşme 0.1.0; `npm run check` ve canlı `npm run smoke` (öncelik 200).
 - [x] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
 
 **B**

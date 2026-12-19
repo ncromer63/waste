@@ -1,21 +1,8 @@
-export type PriorityLevel = 'HIGH' | 'MEDIUM' | 'LOW';
-export type PriorityLevelReason = 'SCORE' | 'FULL' | 'WAIT_CAP';
+import type { PendingTypeLoad, PriorityResult } from '../../engine/index.ts';
 
-export interface PendingTypeLoad {
-  wasteTypeCode: string;
-  declaredWeightG: number;
-  oldestCreatedAt: Date;
-}
+export type { PendingTypeLoad, PriorityLevel, PriorityLevelReason, PriorityResult } from '../../engine/index.ts';
 
-export interface PriorityResult {
-  score: number;
-  level: PriorityLevel;
-  levelReason: PriorityLevelReason;
-  components: { fill: number; wait: number; energy: number };
-  coefficientVersion: string;
-}
-
-/** C'nin engine'i gelince: (cap, loads, now) => calculateCollectionPriority(coefficients, cap, loads, now) */
+/** Uca enjekte edilen hesap: server.ts engine'in calculateCollectionPriority fonksiyonunu katsayilarla baglar. */
 export type CollectionPriorityCalculator = (
   capacityKg: number,
   loads: PendingTypeLoad[],

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WASTE API (Growtogether)
-  version: 0.0.0
+  version: 0.1.0
   description: >
     KodRota 2026 hackathon sozlesmesi. v0.0'da donar; degisiklik icin uc kisinin onayi gerekir.
     Agirliklar istek/yanitta kg (number), veritabaninda tamsayi gram. Emisyon kg CO2e, enerji kWh.
@@ -107,6 +107,14 @@ paths:
         "200": { description: Reddedildi, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /operator/collection-priority:
+    get:
+      summary: "P1 - Toplama onceligi (ADR-0009). Tahmini; yalniz PENDING beyan agirligi. Toplamlara ve iklim hesabina girmez. OPERATOR kendi noktalari, ADMIN tum aktif noktalar. Hesaplanamayan nokta listeden dusmez, level UNKNOWN ve error ile doner."
+      responses:
+        "200": { description: "score azalan (null sonda), oldestPendingAt artan (null sonda), name artan", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CollectionPriority" } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
   /me/summary:
     get:
       summary: Vatandas ozeti (yalniz VERIFIED)
@@ -256,3 +264,33 @@ components:
           items: { type: object, properties: { code: { type: string }, name: { type: string }, verifiedKg: { type: number } } }
         includesDemoData: { type: boolean }
         methodology: { $ref: "#/components/schemas/Methodology" }
+    PriorityLevel: { type: string, enum: [HIGH, MEDIUM, LOW, UNKNOWN] }
+    PriorityLevelReason: { type: string, enum: [SCORE, FULL, WAIT_CAP] }
+    CollectionPriority:
+      type: object
+      required: [pointId, name, score, level, levelReason, pendingCount, pendingDeclaredKg, oldestPendingAt, components, includesDemoData, coefficientVersion, basis, error]
+      properties:
+        pointId: { type: string }
+        name: { type: string }
+        score: { type: [integer, "null"], minimum: 0, maximum: 100, description: "S.9.4 formulu. level UNKNOWN ise null." }
+        level: { $ref: "#/components/schemas/PriorityLevel" }
+        levelReason: { oneOf: [{ $ref: "#/components/schemas/PriorityLevelReason" }, { type: "null" }], description: "FULL/WAIT_CAP: taban kurali seviyeyi skorun ustune cikardi. UNKNOWN ise null." }
+        pendingCount: { type: integer, minimum: 0 }
+        pendingDeclaredKg: { type: number, minimum: 0, description: "Beyan edilen, dogrulanmamis agirlik. Toplam veya sonuc degildir." }
+        oldestPendingAt: { type: [string, "null"], format: date-time }
+        components:
+          type: [object, "null"]
+          required: [fill, wait, energy]
+          description: "Her biri 0-100, 1 ondalik. energy normalize bir sayidir, kWh degildir. UNKNOWN ise null."
+          properties:
+            fill: { type: number, minimum: 0, maximum: 100 }
+            wait: { type: number, minimum: 0, maximum: 100 }
+            energy: { type: number, minimum: 0, maximum: 100 }
+        includesDemoData: { type: boolean }
+        coefficientVersion: { type: string }
+        basis: { type: string, const: DECLARED_PENDING }
+        error:
+          type: [object, "null"]
+          required: [code, message]
+          description: "Yalniz level UNKNOWN iken dolu (INVALID_CAPACITY, UNKNOWN_WASTE_TYPE, INVALID_WEIGHT, INVALID_DATE, MISSING_COEFFICIENT)."
+          properties: { code: { type: string }, message: { type: string } }
