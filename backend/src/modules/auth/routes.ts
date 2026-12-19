@@ -1,8 +1,7 @@
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/auth.ts';
-import { AppError } from '../../shared/errors.ts';
+import { ipLimiter } from '../../shared/rate-limit.ts';
 import * as controller from './controller.ts';
 
 export const AUTH_LOGIN_LIMIT = 10;
@@ -22,19 +21,6 @@ const limitFromEnv = (value: string | undefined): number | undefined =>
   z.coerce.number().int().positive().optional().parse(value || undefined);
 const loginLimitFromEnv = (): number | undefined => limitFromEnv(process.env.AUTH_LOGIN_LIMIT);
 const registerLimitFromEnv = (): number | undefined => limitFromEnv(process.env.AUTH_REGISTER_LIMIT);
-
-function ipLimiter(windowMs: number, limit: number, message: string, skipSuccessfulRequests = false) {
-  return rateLimit({
-    windowMs,
-    limit,
-    skipSuccessfulRequests,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    handler: (_req, _res, next) => {
-      next(new AppError(429, 'RATE_LIMITED', message));
-    },
-  });
-}
 
 export function createAuthRouter(options: AuthRouterOptions = {}): Router {
   const router = Router();
