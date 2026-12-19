@@ -12,9 +12,10 @@ import {
   type CitizenSummaryOut,
   type PointTransactionOut,
 } from './schemas.ts';
+import { parseOutput } from '../../shared/output.ts';
 
 function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
-  return pointTransactionOutSchema.parse({
+  return parseOutput(pointTransactionOutSchema, {
     id: row.id,
     depositId: row.depositId,
     amount: row.amount,
@@ -27,7 +28,7 @@ function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
 export async function getCitizenSummary(user: AuthUser): Promise<CitizenSummaryOut> {
   const snapshot = await readCitizenSummarySnapshot(user.id);
 
-  return citizenSummaryOutSchema.parse({
+  return parseOutput(citizenSummaryOutSchema, {
     pointsBalance: snapshot.pointsBalance,
     verifiedKg: gToKg(snapshot.verifiedWeightG),
     co2eAvoidedKg: gToKg(snapshot.co2eAvoidedG),

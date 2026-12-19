@@ -11,9 +11,10 @@ import {
   type ScaleReadingIn,
   type ScaleReadingOut,
 } from './schemas.ts';
+import { parseOutput } from '../../shared/output.ts';
 
 function toReadingOut(row: ScaleReading): ScaleReadingOut {
-  return scaleReadingOutSchema.parse({
+  return parseOutput(scaleReadingOutSchema, {
     id: row.id,
     pointId: row.pointId,
     weightKg: gToKg(row.weightG),
@@ -50,5 +51,5 @@ export async function createReading(input: ScaleReadingIn): Promise<ScaleReading
 export async function getLatestReading(pointId: string, operatorId: string): Promise<ScaleLatestOut> {
   const row = await findLatestReading(pointId, operatorId);
   if (!row) throw Errors.notFound();
-  return scaleLatestOutSchema.parse(toReadingOut(row));
+  return parseOutput(scaleLatestOutSchema, toReadingOut(row));
 }
