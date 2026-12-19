@@ -72,7 +72,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 **A**
 - [x] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
 - [ ] **T-71** (P1) Toplama önceliği ucu.
-- [ ] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
+- [x] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
 
 **B**
 - [ ] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı.
