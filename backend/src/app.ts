@@ -13,6 +13,7 @@ import { createScaleRouter } from './modules/scale/routes.ts';
 
 export interface AppOptions extends AuthRouterOptions {
   scaleDeviceKey?: string;
+  scaleReadingLimit?: number;
 }
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
@@ -49,7 +50,12 @@ export function createApp(options: AppOptions = {}): Express {
   api.use(wasteRouter);
   api.use(rewardsRouter);
   api.use(adminRouter);
-  api.use(createScaleRouter({ deviceKey: options.scaleDeviceKey ?? process.env.SCALE_DEVICE_KEY }));
+  api.use(
+    createScaleRouter({
+      deviceKey: options.scaleDeviceKey ?? process.env.SCALE_DEVICE_KEY,
+      readingLimit: options.scaleReadingLimit,
+    }),
+  );
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);

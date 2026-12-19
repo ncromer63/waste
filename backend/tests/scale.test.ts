@@ -374,3 +374,22 @@ describe('denetim sonrasi sertlestirme (T-72 security-auditor)', () => {
     expect(loadEnv({ ...base, SCALE_DEVICE_KEY: ` ${KEY}\r` }).SCALE_DEVICE_KEY).toBe(KEY);
   });
 });
+
+describe('POST /scale/readings hiz limiti (N-3)', () => {
+  it('limit anahtar kontrolunden once: yanlis anahtarlar sayilir, sonra dogru anahtar da 429', async () => {
+    const limited = (await import('../src/app.ts')).createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 3 });
+    for (let i = 0; i < 3; i++) {
+      const res = await post(validBody(), WRONG_SAME_LEN, limited);
+      expect(res.status).toBe(401);
+    }
+    const blocked = await post(validBody(), KEY, limited);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    expect(JSON.stringify(blocked.body)).not.toContain(KEY);
+  });
+
+  it('limit uygulama ornegine ozel: varsayilan uygulama etkilenmez', async () => {
+    const res = await post(validBody({ eventId: nextEvent() }));
+    expect(res.status).toBe(201);
+  });
+});
