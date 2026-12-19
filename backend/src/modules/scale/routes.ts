@@ -19,11 +19,20 @@ function requireDeviceKey(deviceKey: string | undefined): RequestHandler {
   };
 }
 
-export function createScaleRouter({ deviceKey }: { deviceKey?: string } = {}): Router {
+export const SCALE_READING_LIMIT = 600;
+export const SCALE_READING_WINDOW_MS = 15 * 60 * 1000;
+
+export interface ScaleRouterOptions {
+  deviceKey?: string;
+  /** Test icin; varsayilan SCALE_READING_LIMIT. */
+  readingLimit?: number;
+}
+
+export function createScaleRouter({ deviceKey, readingLimit = SCALE_READING_LIMIT }: ScaleRouterOptions = {}): Router {
   const router = Router();
   const readingLimiter = ipLimiter(
-    15 * 60 * 1000,
-    600,
+    SCALE_READING_WINDOW_MS,
+    readingLimit,
     'Cok fazla tarti istegi. Lutfen daha sonra tekrar deneyin.',
   );
   // Limit anahtar kontrolunden once: yanlis anahtar denemeleri de sayilir (kaba kuvvet onlemi).
