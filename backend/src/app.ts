@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { ErrorRequestHandler, Express } from 'express';
 import { loadSession } from './middleware/auth.ts';
-import { wasteRouter } from './modules/waste/routes.ts';
+import { createWasteRouter, type WasteRouterOptions } from './modules/waste/routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error.ts';
 import { createAuthRouter } from './modules/auth/routes.ts';
 import type { AuthRouterOptions } from './modules/auth/routes.ts';
@@ -11,7 +11,7 @@ import { rewardsRouter } from './modules/rewards/routes.ts';
 import { adminRouter } from './modules/admin/routes.ts';
 import { createScaleRouter } from './modules/scale/routes.ts';
 
-export interface AppOptions extends AuthRouterOptions {
+export interface AppOptions extends AuthRouterOptions, WasteRouterOptions {
   scaleDeviceKey?: string;
   scaleReadingLimit?: number;
 }
@@ -49,7 +49,7 @@ export function createApp(options: AppOptions = {}): Express {
   });
   api.use(loadSession);
   api.use('/auth', createAuthRouter(options));
-  api.use(wasteRouter);
+  api.use(createWasteRouter(options));
   api.use(rewardsRouter);
   api.use(adminRouter);
   api.use(
