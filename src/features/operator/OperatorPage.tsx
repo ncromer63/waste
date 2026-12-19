@@ -60,6 +60,7 @@ export function OperatorPage() {
     setActiveAction('verify');
     setFormError(null);
     clearError();
+    setScaleNote(null);
     setActionSuccess(null);
     setDraft({
       weight: '',
@@ -75,6 +76,7 @@ export function OperatorPage() {
     setActiveAction('reject');
     setFormError(null);
     clearError();
+    setScaleNote(null);
     setActionSuccess(null);
     setDraft({
       weight: '',
