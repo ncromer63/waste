@@ -52,3 +52,15 @@ export const requireRole =
     if (!roles.includes(req.user.role)) return next(Errors.forbidden());
     next();
   };
+
+/** Kaydi sadece sahibi veya acikca izin verilen roller okuyabilir. */
+export function assertOwnerOrRole(
+  resourceOwnerId: string,
+  user: AuthUser | undefined,
+  ...roles: Role[]
+): asserts user is AuthUser {
+  if (!user) throw Errors.unauthorized();
+  if (resourceOwnerId !== user.id && !roles.includes(user.role)) {
+    throw Errors.notFound();
+  }
+}

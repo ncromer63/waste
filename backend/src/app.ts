@@ -1,17 +1,35 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
-import type { Express } from 'express';
+import type { ErrorRequestHandler, Express } from 'express';
 import { loadSession } from './middleware/auth.ts';
 import { errorHandler, notFoundHandler } from './middleware/error.ts';
+import { createAuthRouter } from './modules/auth/routes.ts';
+import type { AuthRouterOptions } from './modules/auth/routes.ts';
+import { AppError } from './shared/errors.ts';
+
+// JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
+const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) => {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    error.type === 'entity.parse.failed'
+  ) {
+    next(new AppError(400, 'VALIDATION_ERROR', 'Geçerli bir JSON gövdesi gönderin.'));
+    return;
+  }
+  next(error);
+};
 
 /**
  * Uygulama fabrikasi. Moduller V1'den itibaren buraya baglanir:
  *   api.use('/auth', authRouter); api.use('/deposits', depositsRouter); ...
  */
-export function createApp(): Express {
+export function createApp(options: AuthRouterOptions = {}): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
+  app.use(handleJsonError);
   app.use(cookieParser());
 
   const api = express.Router();
@@ -19,7 +37,8 @@ export function createApp(): Express {
     res.json({ status: 'ok' });
   });
   api.use(loadSession);
-  // V1: modul router'lari buraya.
+  const authRouter = createAuthRouter(options);
+  api.use('/auth', authRouter);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
