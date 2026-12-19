@@ -23,7 +23,7 @@ Geliştirme (iki terminal):
 
 ```powershell
 npm run dev:backend    # http://127.0.0.1:3000/api/v1/health
-npm run dev:frontend   # http://127.0.0.1:5173  (/api istekleri backend'e proxy)
+# Frontend: ../waste-frontend klasöründe npm run dev  (http://127.0.0.1:5173, /api istekleri buraya proxy)
 ```
 
 Kalite kapısı (birleştirmeden önce zorunlu):
@@ -47,7 +47,7 @@ Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (ve
 | `backend/` | Express + Prisma (SQLite) | A |
 | `backend/src/engine/`, `config/` | Puan, CO₂e, enerji motoru ve katsayılar | C |
 | `contracts/` | API sözleşmesi | A |
-| `frontend/` | React + Vite + Tailwind | B |
+| `waste-frontend` (ayrı repo) | React + Vite + Tailwind | B |
 | `device/` | ESP32 + HX711 tartı (P1) | C |
 | `docs/` | Görevler, sunum | Ortak / C |
 

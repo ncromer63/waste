@@ -1,6 +1,6 @@
 # ADR-0001: Tek repo ve teknoloji yığını
 
-- **Durum:** Kabul edildi (ekip V0/T-00 onayı bekliyor)
+- **Durum:** Kısmen yerini aldı: repo kararı ADR-0008 ile değişti; yığın kararı geçerli
 - **Tarih:** 2026-12-19
 - **Karşılığı:** `MIMARI.md` §14 K-01
 

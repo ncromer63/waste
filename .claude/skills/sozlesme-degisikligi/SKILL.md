@@ -11,7 +11,7 @@ description: WASTE API sözleşmesinde (contracts/openapi.yaml) değişiklik ger
 4. Onaydan sonra sırayla:
    - `contracts/openapi.yaml` güncelle; `info.version` küçük sürümünü artır.
    - YAML ve `$ref` geçerliliğini kontrol et.
-   - Backend Zod şemaları (A) ve frontend tipleri/istemcisi (B) aynı birleştirmede güncellenir.
+   - Backend Zod şemaları (A) güncellenir, sözleşme `contract-vX.Y` etiketiyle yayınlanır; B `waste-frontend/contracts/openapi.yaml` kopyasını aynı sürümde günceller.
    - `test-gelistirici` ilgili testleri günceller.
 5. `tutarlilik-denetci` ile yol/metot uyumunu doğrula.
 6. `MIMARI.md` §10 tablosunu güncelle.

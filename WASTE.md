@@ -43,7 +43,7 @@ Bir kararı değiştirmek istiyorsan önce `docs/decisions/` altına ADR yaz, `M
 | Klasör | Sahip |
 |---|---|
 | `backend/` (engine hariç), `contracts/` | A |
-| `frontend/` | B |
+| `waste-frontend` reposu (ayrı repo) | B |
 | `backend/src/engine/`, `config/`, `backend/prisma/seed.ts`, `device/`, `docs/SUNUM.md` | C |
 | `MIMARI.md`, `docs/decisions/` | `mimari` ajanı, ekip onayıyla |
 | `uat/` | C (`uat-ajani`) |
@@ -69,7 +69,7 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 
 ### Dal ve birleştirme
 
-- Dallar: `a/backend`, `b/frontend`, `c/engine` kişinin ana dalıdır. Her görev kartı kendi kısa dalında yapılır: kişi dalından `a/T-11-verify` gibi açılır, PR ile kişi dalına döner ve silinir. PR hedefi en fazla 400 satır (test ve lockfile hariç), tavan 1000.
+- Repolar (ADR-0008): `waste-backend` (A, C), `waste-frontend` (B), `waste-management` (ortak). Dallar: `waste-backend` içinde `a/backend` ve `c/engine`, `waste-frontend` içinde `b/frontend`; bunlar kişinin ana dalıdır. Her görev kartı kendi kısa dalında yapılır: kişi dalından `a/T-11-verify` gibi açılır, PR ile kişi dalına döner ve silinir. PR hedefi en fazla 400 satır (test ve lockfile hariç), tavan 1000.
 - Sürüm dosyalarını (`VERSION`, `CHANGELOG.md`, `docs/sprints/*.md` durum satırı) yalnızca `main` üzerinde ve sürüm başında/sonunda tek kişi günceller: `surum-baslat` ve `surum-kapisi` skill'lerini A çalıştırır. B ve C bu dosyaları kendi dallarında değiştirmez; `main`'i çeker.
 - Kişi dalı her sürüm birleştirmesinden sonra `main` ile güncellenir (`git merge main`); force-push yapılmaz.
 - `main`'e birleştirme sürüm sonlarında (2., 7., 12., 17., 20. saat) birlikte yapılır. Birleştirmeden önce `npm run check` yeşil olmalı.
@@ -151,7 +151,7 @@ Her kişi kendi Claude Code oturumunda, kendi dalında çalışır. Ana oturum o
 | `mimari` | Opus | ADR, sözleşme, sürüm başı tasarım | `MIMARI.md`, `docs/decisions/`, `contracts/` | Ortak |
 | `backend-gelistirici` | Sonnet | Express/Prisma modülleri, transaction | `backend/src/` (engine hariç), `prisma/schema.prisma` | A |
 | `engine-gelistirici` | Sonnet | Puan, CO₂e, enerji, katsayı, seed | `backend/src/engine/`, `config/`, `prisma/seed.ts` | C |
-| `frontend-gelistirici` | Sonnet | Ekranlar, API istemcisi | `frontend/` | B |
+| `frontend-gelistirici` | Sonnet | Ekranlar, API istemcisi | `waste-frontend` reposu (ayrı repo) | B |
 | `test-gelistirici` | Sonnet | Sözleşmeden test, kodu görmeden | `backend/tests/`, `frontend/**/*.test.ts` | A, B, C |
 | `guvenlik-denetci` | Opus | Yetki, transaction, sır, KVKK, iklim iddiası | – (sadece rapor) | Birleştirme öncesi |
 | `tutarlilik-denetci` | Haiku | Belge çelişkisi, sözleşme-kod yol uyumu | – (sadece rapor) | Sürüm sonu |
@@ -316,7 +316,7 @@ ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında
 
 | Konu | Karar | Gerekçe |
 |---|---|---|
-| Repo | Tek repo (monorepo): `frontend/`, `backend/`, `docs/` | Ekip raporu da monorepo diyor; 3 kişiye 3 repo gereksiz yük |
+| Repo | Üç repo (ADR-0008): `waste-backend` (backend, engine, sözleşme, belgeler), `waste-frontend`, `waste-management` | Her kişi kendi reposunda; sözleşme backend'de tek kaynak, frontend etiketli kopyayı kullanır |
 | Backend | Node.js + Express + TypeScript + Zod | Ekip raporundaki seçim |
 | Veri | **Prisma + SQLite** | Rapor PostgreSQL diyordu; 24 saatte kurulum riskini sıfırlar. Prisma ile sonradan PostgreSQL'e geçiş tek satır (K-04) |
 | Frontend | React + TypeScript + Vite + Tailwind, React Router | Ekip raporundaki seçim; tek web uygulaması, mobil öncelikli |
@@ -335,14 +335,19 @@ ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında
 ### 7. Repo yapısı
 
 ```
-WASTE/
+Desktop\WASTE\
+├── waste-backend\   → bu repo (aşağıda)
+├── waste-frontend\  → React + Vite + Tailwind; contracts/openapi.yaml etiketli kopya
+└── waste-management\ → plan, kararlar, dersler, değerlendirmeler
+
+waste-backend/
 ├── AGENTS.md  CLAUDE.md  README.md  MIMARI.md  WASTE.md  VERSION  CHANGELOG.md
 ├── .claude/
 │   ├── agents/      # mimari, backend/engine/frontend/test geliştirici, güvenlik/tutarlılık denetçi, uat
 │   ├── skills/      # surum-baslat, gorev-karti, kalite-kapisi, surum-kapisi, sozlesme-degisikligi, katsayi-inceleme, demo-prova, devir
 │   ├── devir/       # oturum devir notları
 │   └── settings.json  # izinler: .env okunmaz; push/merge/kurulum sorulur
-├── package.json                    # npm workspaces: backend, frontend · check/dev/db betikleri
+├── package.json                    # npm workspaces: backend · check/dev/db betikleri
 ├── .github/workflows/check.yml     # CI: install → typecheck → test → build
 ├── .github/pull_request_template.md
 ├── scripts/{setup.ps1,check.ps1}   # Windows kurulum ve kalite kapısı (ASCII)
@@ -358,8 +363,6 @@ WASTE/
 │   │   └── modules/                             # V1'den itibaren (modules/README.md)
 │   ├── prisma/{schema.prisma,seed.ts}           # HAZIR
 │   └── tests/                                   # engine, katsayı, health testleri
-├── frontend/
-│   └── src/{app,layouts,components/ui,services,features}/   # Router, marka teması, API istemcisi
 ├── device/scale/                   # P1: ESP32 + HX711
 ├── docs/
 │   ├── TASKS.md  SUNUM.md  UYGULANABILIRLIK.md  AGENT_WORKFLOW.md  CLAUDE_CODE_BASLANGIC.md
@@ -507,6 +510,7 @@ Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
 | K-03 | V1'de ağırlık görevli tartımıyla (MANUAL) girilir. ESP32 tartı P1; 12. saatte çalışmıyorsa bırakılır | Ekip raporu ile uyumlu |
 | K-04 | PostgreSQL yerine SQLite (Prisma) | Raporla fark; gerekçe kurulum riski |
 | K-05 | Yeni özellik 17. saatte kapanır, kod dondurma 20. saat (raporda 21) | V0–V4 düzeni; son 7 saat stabilizasyon ve prova |
+| K-08 | Tek repo yerine üç repo: `waste-backend`, `waste-frontend`, `waste-management` (K-01'in repo kısmının yerine geçer) | ADR-0008 |
 | K-07 | WASTE yazılım ve kayıt platformudur; taşıma ve işleme lisanslı belediye/tesislerde kalır. CO₂e karbon kredisi olarak sunulmaz (7552 sayılı İklim Kanunu) | `docs/UYGULANABILIRLIK.md` |
 | K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
 

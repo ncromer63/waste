@@ -11,3 +11,4 @@ Mimari karar değişikliği önce burada yeni bir ADR ile yapılır (`0000-sablo
 | 0005 | Sürüm planı ve dondurma saatleri |
 | 0006 | Yarışma öncesi hazırlanan altyapı |
 | 0007 | Ürünün hukuki konumu |
+| 0008 | Üç repo: waste-backend, waste-frontend, waste-management (0001'in repo kısmının yerine) |

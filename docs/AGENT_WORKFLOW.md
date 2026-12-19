@@ -9,7 +9,7 @@ Her kişi kendi Claude Code oturumunda, kendi dalında çalışır. Ana oturum o
 | `mimari` | Opus | ADR, sözleşme, sürüm başı tasarım | `MIMARI.md`, `docs/decisions/`, `contracts/` | Ortak |
 | `backend-gelistirici` | Sonnet | Express/Prisma modülleri, transaction | `backend/src/` (engine hariç), `prisma/schema.prisma` | A |
 | `engine-gelistirici` | Sonnet | Puan, CO₂e, enerji, katsayı, seed | `backend/src/engine/`, `config/`, `prisma/seed.ts` | C |
-| `frontend-gelistirici` | Sonnet | Ekranlar, API istemcisi | `frontend/` | B |
+| `frontend-gelistirici` | Sonnet | Ekranlar, API istemcisi | `waste-frontend` reposu | B |
 | `test-gelistirici` | Sonnet | Sözleşmeden test, kodu görmeden | `backend/tests/`, `frontend/**/*.test.ts` | A, B, C |
 | `guvenlik-denetci` | Opus | Yetki, transaction, sır, KVKK, iklim iddiası | – (sadece rapor) | Birleştirme öncesi |
 | `tutarlilik-denetci` | Haiku | Belge çelişkisi, sözleşme-kod yol uyumu | – (sadece rapor) | Sürüm sonu |

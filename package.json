@@ -1,18 +1,21 @@
 {
-  "name": "waste",
+  "name": "waste-backend",
   "private": true,
   "description": "WASTE - Growtogether, KodRota 2026",
-  "workspaces": ["backend", "frontend"],
-  "engines": { "node": ">=20" },
+  "workspaces": [
+    "backend"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev:backend": "npm run dev -w backend",
-    "dev:frontend": "npm run dev -w frontend",
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
     "db:reset": "npm run db:reset -w backend",
-    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
-    "test": "npm test -w backend && npm test -w frontend",
-    "build": "npm run build -w backend && npm run build -w frontend",
+    "typecheck": "npm run typecheck -w backend",
+    "test": "npm test -w backend",
+    "build": "npm run build -w backend",
     "check": "npm run typecheck && npm test && npm run build"
   }
 }
