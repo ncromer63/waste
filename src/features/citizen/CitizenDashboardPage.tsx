@@ -95,7 +95,7 @@ export function CitizenDashboardPage() {
                   {data.deposits.slice(0, RECENT_COUNT).map((d) => (
                     <article
                       key={d.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-support bg-white p-4 shadow-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-support bg-white p-4 shadow-sm transition hover:border-accent/60 hover:shadow-md"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -165,6 +165,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
     <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         emphasis
+        icon="leaf"
         label="Önlenen Emisyon (Tahmini Potansiyel)"
         value={formatCo2e(summary.co2eAvoidedKg)}
         badge={
@@ -176,18 +177,21 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
       />
 
       <StatCard
+        icon="award"
         label="WASTE Puanı"
         value={formatPoints(summary.pointsBalance)}
         hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
       />
 
       <StatCard
+        icon="scale"
         label="Doğrulanmış Atık"
         value={formatKg(summary.verifiedKg)}
         hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
       />
 
       <StatCard
+        icon="zap"
         label="Teorik Biyogaz Enerjisi"
         value={formatKwh(summary.energyKwh)}
         badge={

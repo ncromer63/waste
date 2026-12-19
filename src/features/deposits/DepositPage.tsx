@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api } from '../../services/api.ts';
@@ -68,11 +69,14 @@ export function DepositPage() {
       {/* T-24 zorunlu gida israfi uyarisi */}
       <div
         role="note"
-        className="rounded-xl border border-brand/30 bg-support p-4 text-sm text-deep"
+        className="flex items-start gap-3 rounded-xl border border-brand/30 bg-support p-4 text-sm text-deep"
       >
-        <strong className="font-semibold">Önemli Hatırlatma: </strong>
-        Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
-        uygun yemek artığı) kabul edilir.
+        <Icon name="info" className="mt-0.5 h-5 w-5 text-brand" />
+        <p>
+          <strong className="font-semibold">Önemli Hatırlatma: </strong>
+          Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
+          uygun yemek artığı) kabul edilir.
+        </p>
       </div>
 
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
@@ -182,8 +186,9 @@ export function DepositPage() {
               <button
                 type="button"
                 onClick={refresh}
-                className="rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-support"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-support"
               >
+                <Icon name="refresh-cw" className="h-3.5 w-3.5" />
                 Yenile
               </button>
             </div>
@@ -198,7 +203,7 @@ export function DepositPage() {
                 {deposits.map((d) => (
                   <article
                     key={d.id}
-                    className="rounded-2xl border border-support bg-white p-4 shadow-sm"
+                    className="rounded-2xl border border-support bg-white p-4 shadow-sm transition hover:border-accent/60 hover:shadow-md"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>

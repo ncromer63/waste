@@ -202,7 +202,7 @@ export function OperatorPage() {
           {deposits.map((d) => {
             const isEditing = activeId === d.id;
             return (
-              <article key={d.id} className="rounded-2xl border border-support bg-white p-5 shadow-sm">
+              <article key={d.id} className="rounded-2xl border border-support bg-white p-5 shadow-sm transition hover:border-accent/60 hover:shadow-md">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">

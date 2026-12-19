@@ -3,15 +3,16 @@ import { useAuth } from '../app/AuthContext.tsx';
 import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
+import { Icon, type IconName } from '../components/ui/Icon.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
 import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 
-const NAV_LINKS = [
-  { to: '/', label: 'Durum', end: true },
-  { to: '/vatandas', label: 'Vatandaş', end: false },
-  { to: '/teslim', label: 'Teslim', end: false },
-  { to: '/gorevli', label: 'Görevli', end: false },
-  { to: '/yonetim', label: 'Yönetim', end: false },
+const NAV_LINKS: { to: string; label: string; end: boolean; icon: IconName }[] = [
+  { to: '/', label: 'Durum', end: true, icon: 'house' },
+  { to: '/vatandas', label: 'Vatandaş', end: false, icon: 'leaf' },
+  { to: '/teslim', label: 'Teslim', end: false, icon: 'package-plus' },
+  { to: '/gorevli', label: 'Görevli', end: false, icon: 'clipboard-check' },
+  { to: '/yonetim', label: 'Yönetim', end: false, icon: 'chart-column' },
 ];
 
 export function AppLayout() {
@@ -100,7 +101,7 @@ export function AppLayout() {
 
           <nav
             aria-label="Ana gezinme"
-            className="order-3 flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:gap-2 sm:pb-0"
+            className="order-3 flex w-full items-center gap-1 sm:order-none sm:w-auto sm:gap-1.5"
           >
             {NAV_LINKS.map((l) => (
               <NavLink
@@ -108,11 +109,12 @@ export function AppLayout() {
                 to={l.to}
                 end={l.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  `flex flex-1 flex-col items-center gap-0.5 whitespace-nowrap rounded-lg px-1 py-1.5 text-xs font-medium transition sm:flex-none sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isActive ? 'bg-white/25 font-semibold text-white' : 'text-white/90 hover:bg-white/15 hover:text-white'
                   }`
                 }
               >
+                <Icon name={l.icon} className="h-5 w-5 sm:hidden lg:block lg:h-4 lg:w-4" />
                 {l.label}
               </NavLink>
             ))}
@@ -127,8 +129,9 @@ export function AppLayout() {
                   type="button"
                   disabled={busy}
                   onClick={handleLogout}
-                  className="rounded-lg border border-white/30 px-2.5 py-1 font-semibold text-white hover:bg-white/15"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/30 px-2.5 py-1 font-semibold text-white hover:bg-white/15"
                 >
+                  <Icon name="log-out" className="h-3.5 w-3.5" />
                   Çıkış
                 </button>
               </>

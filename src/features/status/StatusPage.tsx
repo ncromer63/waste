@@ -65,7 +65,8 @@ export function StatusPage() {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <StatCard
-          label="Canlı Backend Durumu (/api/v1/health)"
+          icon="activity"
+        label="Canlı Backend Durumu (/api/v1/health)"
           value={healthValue}
           hint={
             liveState.kind === 'error'
@@ -75,7 +76,8 @@ export function StatusPage() {
           emphasis
         />
         <StatCard
-          label="Aktif Veri Modu"
+          icon="info"
+        label="Aktif Veri Modu"
           value={mode === 'demo' ? 'DEMO' : 'Canlı API'}
           badge={mode === 'demo' ? <DemoBadge /> : undefined}
           hint={
@@ -85,7 +87,8 @@ export function StatusPage() {
           }
         />
         <StatCard
-          label="Aktif Oturum"
+          icon="users"
+        label="Aktif Oturum"
           value={user ? user.name : 'Oturum yok'}
           hint={user ? `Rol: ${user.role} (${user.email})` : 'Devam etmek için giriş yapın.'}
         />
