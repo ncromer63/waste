@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { ErrorRequestHandler, Express } from 'express';
 import { loadSession } from './middleware/auth.ts';
+import { wasteRouter } from './modules/waste/routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error.ts';
 import { createAuthRouter } from './modules/auth/routes.ts';
 import type { AuthRouterOptions } from './modules/auth/routes.ts';
@@ -37,8 +38,8 @@ export function createApp(options: AuthRouterOptions = {}): Express {
     res.json({ status: 'ok' });
   });
   api.use(loadSession);
-  const authRouter = createAuthRouter(options);
-  api.use('/auth', authRouter);
+  api.use('/auth', createAuthRouter(options));
+  api.use(wasteRouter);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);

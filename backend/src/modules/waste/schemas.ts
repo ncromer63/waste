@@ -1,0 +1,74 @@
+import { z } from 'zod';
+
+/** contracts/openapi.yaml: WasteType. Motor katsayilari (ts/vs/bmp) bilerek yok. */
+export const wasteTypeOutSchema = z.object({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  pointFactor: z.number(),
+});
+export type WasteTypeOut = z.infer<typeof wasteTypeOutSchema>;
+
+/** contracts/openapi.yaml: CollectionPoint. address bos ise alan hic donmez. */
+export const collectionPointOutSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  address: z.string().optional(),
+  capacityKg: z.number(),
+});
+export type CollectionPointOut = z.infer<typeof collectionPointOutSchema>;
+
+/** contracts/openapi.yaml: DepositIn. Bilinmeyen alanlar (userId, status...) yok sayilir. */
+export const depositInSchema = z.object({
+  wasteTypeId: z.string().min(1),
+  collectionPointId: z.string().min(1),
+  declaredWeightKg: z.number().finite().positive().max(50),
+});
+export type DepositIn = z.infer<typeof depositInSchema>;
+
+/** GET /deposits/me?limit= : 1..100, varsayilan 20. */
+export const depositListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const depositStatusSchema = z.enum(['PENDING', 'VERIFIED', 'REJECTED']);
+export type DepositStatus = z.infer<typeof depositStatusSchema>;
+
+export const operatorDepositListQuerySchema = z.object({
+  status: depositStatusSchema.optional(),
+});
+
+export const verifyInSchema = z.object({
+  verifiedWeightKg: z.number().finite().positive().max(50),
+  quality: z.enum(['good', 'normal', 'low']),
+  weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']),
+  // Sozlesmede var; mevcut Deposit semasinda saklanacak notes alani yok.
+  notes: z.string().max(300).optional(),
+});
+export type VerifyIn = z.infer<typeof verifyInSchema>;
+
+export const rejectInSchema = z.object({
+  reason: z.string().min(3).max(300),
+});
+export type RejectIn = z.infer<typeof rejectInSchema>;
+
+/** contracts/openapi.yaml: Deposit. Puan/co2e/enerji V2'ye kadar null. */
+export const depositOutSchema = z.object({
+  id: z.string(),
+  wasteType: wasteTypeOutSchema,
+  collectionPoint: collectionPointOutSchema,
+  declaredWeightKg: z.number(),
+  verifiedWeightKg: z.number().nullable(),
+  quality: z.enum(['good', 'normal', 'low']).nullable(),
+  weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']).nullable(),
+  status: depositStatusSchema,
+  rejectReason: z.string().nullable(),
+  points: z.number().int().nullable(),
+  co2eAvoidedKg: z.number().nullable(),
+  energyKwh: z.number().nullable(),
+  coefficientVersion: z.string().nullable(),
+  isDemo: z.boolean(),
+  createdAt: z.string(),
+  verifiedAt: z.string().nullable(),
+});
+export type DepositOut = z.infer<typeof depositOutSchema>;
