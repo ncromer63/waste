@@ -72,6 +72,16 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
   });
 });
 
+describe('gram hassasiyeti', () => {
+  it('2,855 kg yuvarlanmadan dogrulanir, kayan nokta puan kaybettirmez', async () => {
+    setApiMode('demo');
+    resetMockStore('u-operator');
+    const d = await api.verifyDeposit('dep-1004', { verifiedWeightKg: 2.855, quality: 'normal', weightSource: 'MANUAL' });
+    expect(d.verifiedWeightKg).toBe(2.855);
+    expect(d.points).toBe(28);
+  });
+});
+
 describe('Kayit ve oturum (sozlesme: cookie yalniz /auth/login ile)', () => {
   beforeEach(() => {
     setApiMode('demo');

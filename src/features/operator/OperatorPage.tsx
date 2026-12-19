@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../../app/AuthContext.tsx';
-import { DemoBadge, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState, UnauthorizedState } from '../../components/ui/Feedback.tsx';
+import { useCallback, useState } from 'react';
+import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
+import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { useResource } from '../../hooks/useResource.ts';
+import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatPoints } from '../../services/format.ts';
 import type { Deposit, DepositStatus, Quality, WeightSource } from '../../services/types.ts';
+import { parseWeight, validateReason } from '../../services/validation.ts';
+
+const POLL_MS = 3000;
 
 type FilterStatus = DepositStatus | 'ALL';
 
@@ -16,13 +20,19 @@ interface VerifyDraft {
   rejectReason: string;
 }
 
-export function OperatorPage() {
-  const { user, loading: authLoading } = useAuth();
+/** Sunucunun dondurdugu sonucu ozetler; burada hesap yapilmaz. */
+export function verifiedMessage(d: Deposit): string {
+  const parts = [`Teslim doğrulandı: ${formatKg(d.verifiedWeightKg ?? d.declaredWeightKg)}`];
+  if (d.points != null) parts.push(formatPoints(d.points));
+  if (d.co2eAvoidedKg != null) parts.push(`önlenen emisyon tahmini ${formatCo2e(d.co2eAvoidedKg)}`);
+  return parts.join(' · ');
+}
 
+export function OperatorPage() {
   const [filter, setFilter] = useState<FilterStatus>('PENDING');
-  const [deposits, setDeposits] = useState<Deposit[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const load = useCallback(() => api.operatorDeposits(filter === 'ALL' ? undefined : filter), [filter]);
+  const { data, error: loadError, loading, refresh } = useResource(load, POLL_MS);
+  const deposits = data ?? [];
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<'verify' | 'reject' | null>(null);
@@ -33,42 +43,24 @@ export function OperatorPage() {
     notes: '',
     rejectReason: '',
   });
-  const [actionBusy, setActionBusy] = useState(false);
-  const [scaleBusy, setScaleBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { pending: actionBusy, error: requestError, run, clearError } = useSubmit();
+  const [formError, setFormError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const actionError = formError ?? requestError;
 
-  const loadDeposits = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const list = await api.operatorDeposits(filter === 'ALL' ? undefined : filter);
-      setDeposits(list);
-    } catch (err: unknown) {
-      setLoadError(err instanceof ApiError ? err.message : 'Görevli teslim listesi alınamadı.');
-    } finally {
-      setLoading(false);
-    }
-  }, [filter]);
-
-  useEffect(() => {
-    if (!authLoading && (user?.role === 'OPERATOR' || user?.role === 'ADMIN')) {
-      void loadDeposits();
-    }
-  }, [authLoading, user, loadDeposits]);
-
-  if (authLoading) return <LoadingState label="Oturum kontrol ediliyor…" />;
-  if (!user || (user.role !== 'OPERATOR' && user.role !== 'ADMIN')) {
-    return <UnauthorizedState requiredRole="Görevli (OPERATOR) veya Yönetici (ADMIN)" currentRole={user?.role ?? null} />;
+  function closeForm() {
+    setActiveId(null);
+    setActiveAction(null);
   }
 
   function openVerify(deposit: Deposit) {
     setActiveId(deposit.id);
     setActiveAction('verify');
-    setActionError(null);
+    setFormError(null);
+    clearError();
     setActionSuccess(null);
     setDraft({
-      weight: String(deposit.declaredWeightKg),
+      weight: '',
       quality: 'good',
       weightSource: 'MANUAL',
       notes: '',
@@ -79,10 +71,11 @@ export function OperatorPage() {
   function openReject(deposit: Deposit) {
     setActiveId(deposit.id);
     setActiveAction('reject');
-    setActionError(null);
+    setFormError(null);
+    clearError();
     setActionSuccess(null);
     setDraft({
-      weight: String(deposit.declaredWeightKg),
+      weight: '',
       quality: 'normal',
       weightSource: 'MANUAL',
       notes: '',
@@ -90,81 +83,55 @@ export function OperatorPage() {
     });
   }
 
-  async function handleReadScale(pointId: string) {
-    if (scaleBusy) return;
-    setScaleBusy(true);
-    setActionError(null);
-    try {
+  function handleReadScale(pointId: string) {
+    setFormError(null);
+    void run(async () => {
       const reading = await api.latestScaleReading(pointId);
-      setDraft((prev) => ({
-        ...prev,
-        weight: String(reading.weightKg),
-        weightSource: 'SCALE',
-      }));
-    } catch (err: unknown) {
-      setActionError(err instanceof ApiError ? err.message : 'Tartı okuması alınamadı.');
-    } finally {
-      setScaleBusy(false);
-    }
+      setDraft((prev) => ({ ...prev, weight: String(reading.weightKg), weightSource: 'SCALE' }));
+    });
   }
 
-  async function submitVerify(depositId: string) {
-    if (actionBusy) return;
-    setActionError(null);
-    setActionSuccess(null);
-
-    const parsedWeight = Number(draft.weight.replace(',', '.'));
-    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0 || parsedWeight > 50) {
-      setActionError('Gerçek ağırlık 0 ile 50 kg arasında olmalıdır.');
-      return;
-    }
-
-    setActionBusy(true);
-    try {
-      const updated = await api.verifyDeposit(depositId, {
-        verifiedWeightKg: parsedWeight,
-        quality: draft.quality,
-        weightSource: draft.weightSource,
-        notes: draft.notes.trim() || undefined,
-      });
-      setActionSuccess(
-        `Teslim doğrulandı: ${formatKg(updated.verifiedWeightKg ?? parsedWeight)} · ${
-          updated.points !== null ? formatPoints(updated.points) : ''
-        } · ${updated.co2eAvoidedKg !== null ? formatCo2e(updated.co2eAvoidedKg) : ''}`,
-      );
-      setActiveId(null);
-      setActiveAction(null);
-      await loadDeposits();
-    } catch (err: unknown) {
-      setActionError(err instanceof ApiError ? err.message : 'Doğrulama işlemi başarısız.');
-    } finally {
-      setActionBusy(false);
-    }
+  /** 409: kayit baska yerde sonuclanmis. Form kapanir, liste yenilenir, sunucunun mesaji gosterilir. */
+  function settle(action: () => Promise<string>) {
+    void run(async () => {
+      try {
+        setActionSuccess(await action());
+      } catch (e: unknown) {
+        if (e instanceof ApiError && e.status === 409) {
+          closeForm();
+          refresh();
+        }
+        throw e;
+      }
+      closeForm();
+      refresh();
+    });
   }
 
-  async function submitReject(depositId: string) {
-    if (actionBusy) return;
-    setActionError(null);
+  function submitVerify(depositId: string) {
+    const weight = parseWeight(draft.weight);
     setActionSuccess(null);
+    setFormError(weight.ok ? null : weight.error);
+    if (!weight.ok) return;
+    const input = {
+      verifiedWeightKg: weight.value,
+      quality: draft.quality,
+      weightSource: draft.weightSource,
+      notes: draft.notes.trim() || undefined,
+    };
+    settle(async () => verifiedMessage(await api.verifyDeposit(depositId, input)));
+  }
 
+  function submitReject(depositId: string) {
+    const error = validateReason(draft.rejectReason);
+    setActionSuccess(null);
+    setFormError(error);
+    if (error) return;
     const reason = draft.rejectReason.trim();
-    if (reason.length < 3) {
-      setActionError('Ret gerekçesi en az 3 karakter olmalıdır.');
-      return;
-    }
-
-    setActionBusy(true);
-    try {
+    settle(async () => {
       await api.rejectDeposit(depositId, { reason });
-      setActionSuccess('Teslim gerekçeli olarak reddedildi (puan: 0 WP).');
-      setActiveId(null);
-      setActiveAction(null);
-      await loadDeposits();
-    } catch (err: unknown) {
-      setActionError(err instanceof ApiError ? err.message : 'Reddetme işlemi başarısız.');
-    } finally {
-      setActionBusy(false);
-    }
+      return 'Teslim gerekçeli olarak reddedildi (puan: 0 WP).';
+    });
   }
 
   return (
@@ -172,7 +139,7 @@ export function OperatorPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-deep">Görevli Doğrulama Paneli</h1>
-          <p className="mt-1 text-sm text-ink/75">
+          <p className="mt-1 text-sm text-ink/80">
             Toplama noktasındaki bekleyen atık teslimlerini tartın, kalite seçin ve doğrulayın veya gerekçeyle reddedin.
           </p>
         </div>
@@ -208,11 +175,11 @@ export function OperatorPage() {
         </div>
       ) : null}
       {actionError ? <ErrorAlert message={actionError} /> : null}
-      {loadError ? <ErrorAlert message={loadError} onRetry={() => void loadDeposits()} /> : null}
+      {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (
         <LoadingState label="Teslim kayıtları yükleniyor…" />
-      ) : deposits.length === 0 ? (
+      ) : !data ? null : deposits.length === 0 ? (
         <EmptyState
           title="Bu filtrede teslim kaydı yok"
           description="Yeni vatandaş teslimleri geldiğinde burada görünecektir."
@@ -228,16 +195,16 @@ export function OperatorPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-bold text-deep">{d.wasteType.name}</h2>
                       <StatusBadge status={d.status} />
-                      {d.isDemo ? <DemoBadge /> : null}
+                      {isDemoDeposit(d) ? <DemoBadge /> : null}
                     </div>
-                    <p className="mt-1 text-xs text-ink/70">
+                    <p className="mt-1 text-xs text-ink/80">
                       Kayıt: <code>{d.id}</code> · {d.collectionPoint.name} · {formatDateTime(d.createdAt)}
                     </p>
                   </div>
 
                   <div className="text-right text-sm">
                     <div className="font-medium text-ink">Beyan: {formatKg(d.declaredWeightKg)}</div>
-                    {d.verifiedWeightKg !== null ? (
+                    {d.verifiedWeightKg != null ? (
                       <div className="font-bold text-brand">Tartım: {formatKg(d.verifiedWeightKg)}</div>
                     ) : null}
                   </div>
@@ -269,11 +236,11 @@ export function OperatorPage() {
                       <h3 className="text-sm font-bold text-deep">Doğrulama Bilgileri</h3>
                       <button
                         type="button"
-                        disabled={scaleBusy || actionBusy}
-                        onClick={() => void handleReadScale(d.collectionPoint.id)}
+                        disabled={actionBusy}
+                        onClick={() => handleReadScale(d.collectionPoint.id)}
                         className="rounded-lg border border-brand/30 bg-white px-3 py-1.5 text-xs font-semibold text-brand hover:bg-support disabled:opacity-60"
                       >
-                        {scaleBusy ? 'Tartı okunuyor…' : 'Tartıdan al (ESP32)'}
+                        Tartıdan al (ESP32)
                       </button>
                     </div>
 
@@ -284,10 +251,10 @@ export function OperatorPage() {
                         </label>
                         <input
                           id={`weight-${d.id}`}
-                          type="number"
-                          step="0.1"
-                          min="0.1"
-                          max="50"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          placeholder="Tartıda okunan"
                           value={draft.weight}
                           onChange={(e) => setDraft((p) => ({ ...p, weight: e.target.value }))}
                           className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
@@ -346,7 +313,7 @@ export function OperatorPage() {
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => void submitVerify(d.id)}
+                        onClick={() => submitVerify(d.id)}
                         className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
                       >
                         {actionBusy ? 'Doğrulanıyor…' : 'Onayla ve Doğrula'}
@@ -354,10 +321,7 @@ export function OperatorPage() {
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => {
-                          setActiveId(null);
-                          setActiveAction(null);
-                        }}
+                        onClick={closeForm}
                         className="rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
@@ -385,7 +349,7 @@ export function OperatorPage() {
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => void submitReject(d.id)}
+                        onClick={() => submitReject(d.id)}
                         className="rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                       >
                         {actionBusy ? 'Reddediliyor…' : 'Reddi Onayla (0 WP)'}
@@ -393,10 +357,7 @@ export function OperatorPage() {
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={() => {
-                          setActiveId(null);
-                          setActiveAction(null);
-                        }}
+                        onClick={closeForm}
                         className="rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
@@ -408,17 +369,17 @@ export function OperatorPage() {
                 {/* Tamamlanmis kayit ozeti */}
                 {d.status === 'VERIFIED' ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-support pt-3 text-xs">
-                    {d.co2eAvoidedKg !== null ? (
+                    {d.co2eAvoidedKg != null ? (
                       <span className="rounded-md bg-support px-2 py-1 font-semibold text-brand">
                         {formatCo2e(d.co2eAvoidedKg)} (tahmini)
                       </span>
                     ) : null}
-                    {d.points !== null ? (
+                    {d.points != null ? (
                       <span className="rounded-md bg-canvas px-2 py-1 font-semibold text-deep">
                         {formatPoints(d.points)}
                       </span>
                     ) : null}
-                    {d.quality ? <span className="text-ink/70">{qualityLabel(d.quality)}</span> : null}
+                    {d.quality ? <span className="text-ink/80">{qualityLabel(d.quality)}</span> : null}
                     {d.weightSource ? <WeightSourceBadge source={d.weightSource} /> : null}
                   </div>
                 ) : null}

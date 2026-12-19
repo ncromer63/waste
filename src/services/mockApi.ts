@@ -201,6 +201,9 @@ function requireAuth(): MockUserRecord {
   return user;
 }
 
+// Agirlik gercek backend'deki gibi gram hassasiyetinde tutulur.
+const toGrams = (kg: number): number => Math.round(kg * 1000) / 1000;
+
 function validateWeight(weightKg: number): void {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 50) {
     throw new ApiError(422, 'INVALID_WEIGHT', 'Ağırlık 0 ile 50 kg arasında olmalıdır.');
@@ -296,7 +299,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       ownerId: user.id,
       wasteType,
       collectionPoint,
-      declaredWeightKg: round2(input.declaredWeightKg),
+      declaredWeightKg: toGrams(input.declaredWeightKg),
       verifiedWeightKg: null,
       quality: null,
       weightSource: null,
@@ -361,8 +364,8 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       throw new ApiError(422, 'VALIDATION_ERROR', 'Geçerli bir ağırlık kaynağı seçin.');
     }
 
-    const verifiedKg = round2(input.verifiedWeightKg);
-    const points = Math.floor(verifiedKg * target.wasteType.pointFactor * QUALITY_MULTIPLIER[input.quality]);
+    const verifiedKg = toGrams(input.verifiedWeightKg);
+    const points = Math.floor(verifiedKg * target.wasteType.pointFactor * QUALITY_MULTIPLIER[input.quality] + 1e-9);
     const co2eAvoidedKg = round2(verifiedKg * CO2E_FACTOR_PER_KG);
     const energyKwh = round2(verifiedKg * ENERGY_KWH_PER_KG);
     const now = new Date().toISOString();
@@ -426,7 +429,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const verified = mine.filter((d) => d.status === 'VERIFIED');
     const summary: CitizenSummary = {
       pointsBalance: verified.reduce((acc, d) => acc + (d.points ?? 0), 0),
-      verifiedKg: round2(verified.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0)),
+      verifiedKg: toGrams(verified.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0)),
       co2eAvoidedKg: round2(verified.reduce((acc, d) => acc + (d.co2eAvoidedKg ?? 0), 0)),
       energyKwh: round2(verified.reduce((acc, d) => acc + (d.energyKwh ?? 0), 0)),
       pendingCount: mine.filter((d) => d.status === 'PENDING').length,
@@ -450,7 +453,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const byWasteType = WASTE_TYPES.map((wt) => ({
       code: wt.code,
       name: wt.name,
-      verifiedKg: round2(
+      verifiedKg: toGrams(
         verified
           .filter((d) => d.wasteType.id === wt.id)
           .reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0),
@@ -458,7 +461,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     }));
 
     const dashboard: AdminDashboard = {
-      verifiedKg: round2(verified.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0)),
+      verifiedKg: toGrams(verified.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0)),
       co2eAvoidedKg: round2(verified.reduce((acc, d) => acc + (d.co2eAvoidedKg ?? 0), 0)),
       energyKwh: round2(verified.reduce((acc, d) => acc + (d.energyKwh ?? 0), 0)),
       userCount: users.length,

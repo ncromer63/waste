@@ -1,7 +1,9 @@
-import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
+import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
+import { ErrorAlert } from '../components/ui/Feedback.tsx';
+import { useSubmit } from '../hooks/useSubmit.ts';
 import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 
 const NAV_LINKS = [
@@ -15,30 +17,21 @@ const NAV_LINKS = [
 export function AppLayout() {
   const { user, mode, logout, login, switchMode } = useAuth();
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
+  const { pending: busy, error, run } = useSubmit();
 
-  async function handleLogout() {
-    if (busy) return;
-    setBusy(true);
-    try {
+  // Cikis basarisizsa kullanici oturumda kalir ve hatayi gorur.
+  function handleLogout() {
+    void run(async () => {
       await logout();
       navigate('/giris');
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
-  async function handleDemoRoleSwitch(email: string, password: string, role: 'CITIZEN' | 'OPERATOR' | 'ADMIN') {
-    if (busy) return;
-    setBusy(true);
-    try {
-      await login({ email, password });
-      if (role === 'CITIZEN') navigate('/vatandas');
-      if (role === 'OPERATOR') navigate('/gorevli');
-      if (role === 'ADMIN') navigate('/yonetim');
-    } finally {
-      setBusy(false);
-    }
+  function handleDemoRoleSwitch(email: string, password: string) {
+    void run(async () => {
+      const next = await login({ email, password });
+      navigate(ROLE_HOME[next.role]);
+    });
   }
 
   return (
@@ -68,7 +61,7 @@ export function AppLayout() {
                       key={acc.email}
                       type="button"
                       disabled={busy}
-                      onClick={() => void handleDemoRoleSwitch(acc.email, acc.password, acc.role)}
+                      onClick={() => handleDemoRoleSwitch(acc.email, acc.password)}
                       className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                         active
                           ? 'bg-accent text-deep'
@@ -85,7 +78,7 @@ export function AppLayout() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void switchMode(mode === 'demo' ? 'live' : 'demo')}
+              onClick={() => void run(() => switchMode(mode === 'demo' ? 'live' : 'demo'))}
               className="rounded-md border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/10"
             >
               {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
@@ -130,7 +123,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void handleLogout()}
+                  onClick={handleLogout}
                   className="rounded-lg border border-white/30 px-2.5 py-1 font-semibold text-white hover:bg-white/15"
                 >
                   Çıkış
@@ -149,10 +142,15 @@ export function AppLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+        {error ? (
+          <div className="mb-4">
+            <ErrorAlert message={error} />
+          </div>
+        ) : null}
         <Outlet />
       </main>
 
-      <footer className="border-t border-support bg-white/80 py-4 text-xs text-ink/70">
+      <footer className="border-t border-support bg-white/80 py-4 text-xs text-ink/80">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4">
           <span>WASTE · Growtogether (KodRota 2026) — Bugünün atıkları, yarının enerjisi.</span>
           <div className="flex items-center gap-4">

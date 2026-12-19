@@ -5,7 +5,7 @@ export function KvkkPage() {
     <article className="mx-auto max-w-3xl space-y-5 rounded-2xl border border-support bg-white p-6 shadow-sm sm:p-8">
       <div>
         <h1 className="text-2xl font-bold text-deep">KVKK Aydınlatma Metni</h1>
-        <p className="mt-1 text-xs text-ink/65">WASTE · Growtogether (KodRota 2026 Prototip)</p>
+        <p className="mt-1 text-xs text-ink/80">WASTE · Growtogether (KodRota 2026 Prototip)</p>
       </div>
 
       <section className="space-y-2 text-sm leading-relaxed text-ink/85">
@@ -14,6 +14,10 @@ export function KvkkPage() {
           WASTE platformunda yalnızca hizmetin yürütülmesi için zorunlu olan <strong>ad-soyad</strong>,{' '}
           <strong>e-posta adresi</strong> ve tek yönlü şifrelenmiş <strong>parola özeti</strong> işlenir. T.C. kimlik
           numarası, telefon numarası, açık ev adresi veya anlık konum verisi toplanmaz.
+        </p>
+        <p>
+          Teslim kayıtlarınız, puanlarınız ve bunların zamanları hesabınıza bağlı tutulur. Bu kayıtları siz, teslim
+          noktasının görevlisi ve yönetici görebilir.
         </p>
       </section>
 
@@ -41,6 +45,18 @@ export function KvkkPage() {
           <code>HttpOnly</code> çerez (cookie) ile tutulur.
         </p>
       </section>
+
+      <section className="space-y-2 text-sm leading-relaxed text-ink/85">
+        <h2 className="text-base font-semibold text-deep">5. Haklarınız</h2>
+        <p>
+          6698 sayılı Kanun’un 11. maddesi uyarınca verilerinize erişmeyi, düzeltilmesini veya silinmesini Growtogether
+          ekibinden isteyebilirsiniz.
+        </p>
+      </section>
+
+      <p className="rounded-xl bg-support p-3 text-xs text-ink">
+        Bu metin yarışma demosu için hazırlanmış bir taslaktır ve hukuki incelemeden geçmemiştir.
+      </p>
 
       <div className="pt-2">
         <Link

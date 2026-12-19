@@ -1,7 +1,7 @@
 // API istemcisi: contracts/openapi.yaml ile uyumlu. Tum istekler /api/v1 altinda, cookie ile.
 // DEMO modu acikken sahte API (mockApi.ts) kullanilir; Canli modda gercek /api/v1 cagirilir.
 
-import { ApiError, toApiError } from './apiError.ts';
+import { ApiError, errorMessage, toApiError, UNREACHABLE_MESSAGE } from './apiError.ts';
 import { mockRequest } from './mockApi.ts';
 import type {
   AdminDashboard,
@@ -20,7 +20,7 @@ import type {
   WasteType,
 } from './types.ts';
 
-export { ApiError, toApiError };
+export { ApiError, errorMessage, toApiError };
 
 export type ApiMode = 'demo' | 'live';
 
@@ -45,24 +45,41 @@ export function subscribeApiMode(listener: (mode: ApiMode) => void): () => void 
   return () => modeListeners.delete(listener);
 }
 
+let onUnauthorized: () => void = () => {};
+
+/** Oturum dustugunde (401) cagrilir; AuthProvider kaydeder. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
 async function liveRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(BASE + path, {
-    method,
-    credentials: 'include',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      credentials: 'include',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', UNREACHABLE_MESSAGE);
+  }
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) throw toApiError(res.status, data);
+  if (data === null) throw new ApiError(res.status, 'INVALID_RESPONSE', 'Sunucudan geçersiz yanıt geldi.');
   return data as T;
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  if (apiMode === 'demo') {
-    return mockRequest<T>(method, path, body);
+  const mode = apiMode;
+  try {
+    return await (mode === 'demo' ? mockRequest<T>(method, path, body) : liveRequest<T>(method, path, body));
+  } catch (e) {
+    // Mod degistiyse eski moddan gec gelen 401 yeni oturumu dusurmez.
+    if (e instanceof ApiError && e.status === 401 && mode === apiMode) onUnauthorized();
+    throw e;
   }
-  return liveRequest<T>(method, path, body);
 }
 
 export const api = {
@@ -86,8 +103,8 @@ export const api = {
 
   operatorDeposits: (status?: DepositStatus) =>
     request<Deposit[]>('GET', status ? `/operator/deposits?status=${status}` : '/operator/deposits'),
-  verifyDeposit: (id: string, body: VerifyIn) => request<Deposit>('POST', `/operator/deposits/${id}/verify`, body),
-  rejectDeposit: (id: string, body: RejectIn) => request<Deposit>('POST', `/operator/deposits/${id}/reject`, body),
+  verifyDeposit: (id: string, body: VerifyIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/verify`, body),
+  rejectDeposit: (id: string, body: RejectIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/reject`, body),
 
   citizenSummary: () => request<CitizenSummary>('GET', '/me/summary'),
   pointTransactions: () => request<PointTransaction[]>('GET', '/rewards/transactions'),

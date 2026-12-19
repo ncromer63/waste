@@ -1,17 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
+import { ROLE_HOME } from '../../app/RequireRole.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
 import { ErrorAlert } from '../../components/ui/Feedback.tsx';
 import { ApiError } from '../../services/api.ts';
 import { DEMO_ACCOUNTS } from '../../services/mockApi.ts';
-import type { Role } from '../../services/types.ts';
-
-function homePathForRole(role: Role): string {
-  if (role === 'OPERATOR') return '/gorevli';
-  if (role === 'ADMIN') return '/yonetim';
-  return '/vatandas';
-}
 
 export function AuthPage() {
   const { login, register, mode } = useAuth();
@@ -35,7 +29,7 @@ export function AuthPage() {
         tab === 'login'
           ? await login({ email: email.trim(), password })
           : await register({ name: name.trim(), email: email.trim(), password });
-      navigate(homePathForRole(user.role));
+      navigate(ROLE_HOME[user.role]);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'İşlem sırasında beklenmeyen bir hata oluştu.');
     } finally {
@@ -49,7 +43,7 @@ export function AuthPage() {
     setSubmitting(true);
     try {
       const user = await login({ email: demoEmail, password: demoPassword });
-      navigate(homePathForRole(user.role));
+      navigate(ROLE_HOME[user.role]);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'Demo girişi yapılamadı.');
     } finally {
@@ -61,7 +55,7 @@ export function AuthPage() {
     <section className="mx-auto max-w-md space-y-6">
       <div className="flex flex-col items-center text-center">
         <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-16 w-auto object-contain" />
-        <p className="mt-2 text-sm text-ink/75">Bugünün atıkları, yarının enerjisi.</p>
+        <p className="mt-2 text-sm text-ink/80">Bugünün atıkları, yarının enerjisi.</p>
       </div>
 
       <div className="rounded-2xl border border-support bg-white p-6 shadow-sm">
@@ -181,7 +175,7 @@ export function AuthPage() {
             <h2 className="text-sm font-semibold text-deep">Hızlı Demo Hesapları</h2>
             <DemoBadge />
           </div>
-          <p className="mt-1 text-xs text-ink/75">
+          <p className="mt-1 text-xs text-ink/80">
             Demo akışını test etmek için tek tıkla farklı rollerle giriş yapabilirsiniz.
           </p>
           <div className="mt-3 grid gap-2">
@@ -194,7 +188,7 @@ export function AuthPage() {
                 className="flex items-center justify-between rounded-xl border border-brand/15 bg-white px-3.5 py-2 text-left text-xs transition hover:border-brand hover:bg-canvas disabled:opacity-60"
               >
                 <span className="font-semibold text-deep">{acc.label}</span>
-                <span className="text-ink/70">{acc.email}</span>
+                <span className="text-ink/80">{acc.email}</span>
               </button>
             ))}
           </div>

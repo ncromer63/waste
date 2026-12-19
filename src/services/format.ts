@@ -10,7 +10,8 @@ const dtf = new Intl.DateTimeFormat('tr-TR', {
   minute: '2-digit',
 });
 
-export const formatKg = (kg: number): string => `${nf(1).format(kg)} kg`;
+// Agirlik sunucuda tamsayi gramdir; 3 basamak hicbir grami gizlemez.
+export const formatKg = (kg: number): string => `${nf(3).format(kg)} kg`;
 export const formatCo2e = (kg: number): string => `${nf(2).format(kg)} kg CO₂e`;
 export const formatKwh = (kwh: number): string => `${nf(1).format(kwh)} kWh`;
 export const formatPoints = (p: number): string => `${nf(0).format(p)} WP`;

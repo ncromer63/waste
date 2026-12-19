@@ -1,10 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, getApiMode, setApiMode, subscribeApiMode, type ApiMode } from '../services/api.ts';
+import {
+  ApiError,
+  api,
+  errorMessage,
+  getApiMode,
+  setApiMode,
+  setUnauthorizedHandler,
+  subscribeApiMode,
+  type ApiMode,
+} from '../services/api.ts';
 import type { LoginIn, RegisterIn, User } from '../services/types.ts';
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  /** Oturum durumu ogrenilemedi (or. sunucu kapali). Cikis yapilmis demek degildir. */
+  error: string | null;
   mode: ApiMode;
   login: (input: LoginIn) => Promise<User>;
   register: (input: RegisterIn) => Promise<User>;
@@ -13,20 +24,23 @@ interface AuthContextValue {
   switchMode: (next: ApiMode) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ApiMode>(() => getApiMode());
 
   const refreshUser = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const me = await api.me();
       setUser(me);
-    } catch {
+    } catch (e: unknown) {
       setUser(null);
+      if (!(e instanceof ApiError && e.status === 401)) setError(errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -34,13 +48,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsub = subscribeApiMode((next) => setMode(next));
+    setUnauthorizedHandler(() => setUser(null));
     void refreshUser();
-    return unsub;
+    return () => {
+      unsub();
+      setUnauthorizedHandler(() => {});
+    };
   }, [refreshUser]);
 
   const login = useCallback(async (input: LoginIn) => {
     const loggedIn = await api.login(input);
     setUser(loggedIn);
+    setError(null);
     return loggedIn;
   }, []);
 
@@ -49,15 +68,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await api.register(input);
     const loggedIn = await api.login({ email: input.email, password: input.password });
     setUser(loggedIn);
+    setError(null);
     return loggedIn;
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await api.logout();
-    } finally {
-      setUser(null);
+    } catch (e: unknown) {
+      // Oturum zaten dusmusse cikis tamamdir; baska hatada cookie hala gecerli olabilir.
+      if (!(e instanceof ApiError && e.status === 401)) throw e;
     }
+    setUser(null);
   }, []);
 
   const switchMode = useCallback(
@@ -70,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, loading, mode, login, register, logout, refreshUser, switchMode }}>
+    <AuthContext.Provider value={{ user, loading, error, mode, login, register, logout, refreshUser, switchMode }}>
       {children}
     </AuthContext.Provider>
   );

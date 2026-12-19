@@ -1,43 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState, UnauthorizedState } from '../../components/ui/Feedback.tsx';
+import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
-import { ApiError, api } from '../../services/api.ts';
+import { useResource } from '../../hooks/useResource.ts';
+import { api } from '../../services/api.ts';
 import { formatCo2e, formatKg, formatKwh } from '../../services/format.ts';
-import type { AdminDashboard } from '../../services/types.ts';
 
 export function AdminDashboardPage() {
-  const { user, loading: authLoading } = useAuth();
-
-  const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await api.adminDashboard();
-      setDashboard(data);
-    } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.message : 'Yönetici paneli verileri alınamadı.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!authLoading && user?.role === 'ADMIN') {
-      void loadDashboard();
-    }
-  }, [authLoading, user, loadDashboard]);
-
-  if (authLoading) return <LoadingState label="Oturum kontrol ediliyor…" />;
-  if (!user || user.role !== 'ADMIN') {
-    return <UnauthorizedState requiredRole="Yönetici (ADMIN)" currentRole={user?.role ?? null} />;
-  }
+  const { data: dashboard, error, loading, refresh: loadDashboard } = useResource(api.adminDashboard);
 
   return (
     <div className="space-y-6">
@@ -47,25 +17,25 @@ export function AdminDashboardPage() {
             <h1 className="text-2xl font-bold text-deep">Yönetici Paneli</h1>
             {dashboard?.includesDemoData ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
           </div>
-          <p className="mt-1 text-sm text-ink/75">
+          <p className="mt-1 text-sm text-ink/80">
             Yalnızca doğrulanmış (VERIFIED) organik atık teslimlerinden hesaplanan toplu etki ve tür dağılımı.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void loadDashboard()}
+          onClick={loadDashboard}
           className="rounded-xl border border-ink/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-support"
         >
           Verileri Yenile
         </button>
       </div>
 
-      {error ? <ErrorAlert message={error} onRetry={() => void loadDashboard()} /> : null}
+      {error ? <ErrorAlert message={error} onRetry={loadDashboard} /> : null}
 
-      {loading || !dashboard ? (
+      {loading ? (
         <LoadingState label="Yönetim özeti hesaplanıyor…" />
-      ) : (
+      ) : dashboard ? (
         <>
           {dashboard.includesDemoData ? (
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent bg-support/70 p-3.5 text-xs text-deep">
@@ -125,7 +95,7 @@ export function AdminDashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-semibold text-deep">Atık Türüne Göre Doğrulanmış Miktar (kg)</h2>
-                <p className="text-xs text-ink/70">Sadece doğrulanmış teslimlerin kilogram toplamı.</p>
+                <p className="text-xs text-ink/80">Sadece doğrulanmış teslimlerin kilogram toplamı.</p>
               </div>
               {dashboard.includesDemoData ? <DemoBadge /> : null}
             </div>
@@ -161,7 +131,7 @@ export function AdminDashboardPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-support text-xs text-ink/70">
+                      <tr className="border-b border-support text-xs text-ink/80">
                         <th className="py-2 font-semibold">Atık Türü</th>
                         <th className="py-2 text-right font-semibold">Miktar</th>
                       </tr>
@@ -186,7 +156,7 @@ export function AdminDashboardPage() {
             <code>{dashboard.methodology.coefficientVersion}</code>)
           </section>
         </>
-      )}
+      ) : null}
     </div>
   );
 }

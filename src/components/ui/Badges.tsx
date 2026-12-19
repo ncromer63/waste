@@ -1,4 +1,4 @@
-import type { DepositStatus, Quality, Role, WeightSource } from '../../services/types.ts';
+import type { Deposit, DepositStatus, Quality, Role, WeightSource } from '../../services/types.ts';
 
 const STATUS_META: Record<DepositStatus, { label: string; className: string }> = {
   PENDING: { label: 'BEKLİYOR', className: 'border-accent/60 bg-support text-deep' },
@@ -25,6 +25,9 @@ export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
     </span>
   );
 }
+
+/** Demo kaydi veya simule agirlik metinle DEMO etiketlenir (MIMARI.md §9.5). */
+export const isDemoDeposit = (d: Deposit): boolean => d.isDemo || d.weightSource === 'SIMULATED';
 
 const SOURCE_LABELS: Record<WeightSource, string> = {
   MANUAL: 'Görevli tartımı',

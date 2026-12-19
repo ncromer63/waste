@@ -59,18 +59,18 @@ export interface Deposit {
   wasteType: WasteType;
   collectionPoint: CollectionPoint;
   declaredWeightKg: number;
-  verifiedWeightKg: number | null;
-  quality: Quality | null;
-  weightSource: WeightSource | null;
+  verifiedWeightKg?: number | null;
+  quality?: Quality | null;
+  weightSource?: WeightSource | null;
   status: DepositStatus;
-  rejectReason: string | null;
-  points: number | null;
-  co2eAvoidedKg: number | null;
-  energyKwh: number | null;
-  coefficientVersion: string | null;
+  rejectReason?: string | null;
+  points?: number | null;
+  co2eAvoidedKg?: number | null;
+  energyKwh?: number | null;
+  coefficientVersion?: string | null;
   isDemo: boolean;
   createdAt: string;
-  verifiedAt: string | null;
+  verifiedAt?: string | null;
 }
 
 export interface PointTransaction {

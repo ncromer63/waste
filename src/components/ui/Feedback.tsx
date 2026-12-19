@@ -27,7 +27,7 @@ export function EmptyState({
   return (
     <div className="rounded-xl border border-dashed border-accent/70 bg-support/60 p-6 text-center">
       <h3 className="text-base font-semibold text-deep">{title}</h3>
-      <p className="mt-1 text-sm text-ink/75">{description}</p>
+      <p className="mt-1 text-sm text-ink/80">{description}</p>
       {actionTo && actionLabel ? (
         <Link
           to={actionTo}

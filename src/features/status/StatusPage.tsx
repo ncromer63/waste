@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
+import { ROLE_HOME } from '../../app/RequireRole.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
 import { ApiError, api } from '../../services/api.ts';
@@ -38,7 +39,7 @@ export function StatusPage() {
                 <h1 className="text-2xl font-bold text-deep">WASTE · Growtogether</h1>
                 {mode === 'demo' ? <DemoBadge label="DEMO" /> : null}
               </div>
-              <p className="mt-1 text-sm text-ink/75">
+              <p className="mt-1 text-sm text-ink/80">
                 Bugünün atıkları, yarının enerjisi. Organik atık teslim, tartım doğrulama ve tahmini iklim etkisi
                 platformu.
               </p>
@@ -47,10 +48,10 @@ export function StatusPage() {
 
           <div className="flex flex-wrap gap-2">
             <Link
-              to={user ? '/vatandas' : '/giris'}
+              to={user ? ROLE_HOME[user.role] : '/giris'}
               className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
-              {user ? 'Vatandaş Paneline Git' : 'Giriş Yap / Kayıt Ol'}
+              {user ? 'Panelime Git' : 'Giriş Yap / Kayıt Ol'}
             </Link>
             <Link
               to="/gorevli"
