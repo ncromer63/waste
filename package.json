@@ -17,5 +17,9 @@
     "test": "npm test -w backend",
     "build": "npm run build -w backend",
     "check": "npm run typecheck && npm test && npm run build"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6"
   }
 }
