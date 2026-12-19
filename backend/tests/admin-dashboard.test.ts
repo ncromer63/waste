@@ -298,7 +298,7 @@ describe('userCount', () => {
     const before = (await dashboard(adminCookie)).body.userCount as number;
     const reg = await request(app)
       .post(`${API}/auth/register`)
-      .send({ name: 'Sentetik Yeni', email: 'yeni-dash@test.waste', password: 'SentetikParola123' });
+      .send({ name: 'Sentetik Yeni', email: 'yeni-dash@test.waste', password: 'SentetikParola123' }); // gitleaks:allow (sentetik test parolasi)
     expect(reg.status).toBe(201);
     const after = (await dashboard(adminCookie)).body.userCount as number;
     expect(after).toBe(before + 1);
