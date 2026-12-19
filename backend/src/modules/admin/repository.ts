@@ -24,7 +24,7 @@ export interface AdminDashboardSnapshot {
 
 /** Yonetim ozeti icin tum okumalari tek anlik goruntude toplar. */
 export async function readAdminDashboardSnapshot(): Promise<AdminDashboardSnapshot> {
-  const [verifiedTotals, userCount, pendingCount, groupedWeights, wasteTypes, verifiedDemoCount] =
+  const [verifiedTotals, userCount, pendingCount, groupedWeights, wasteTypes, demoCitizenCount, demoDepositCount] =
     await prisma.$transaction([
       prisma.deposit.aggregate({
         where: { status: 'VERIFIED' },
@@ -49,8 +49,12 @@ export async function readAdminDashboardSnapshot(): Promise<AdminDashboardSnapsh
       prisma.wasteType.findMany({
         select: { id: true, code: true, name: true },
       }),
+      // Demo bayragi, ayni yanitta sayilan her seye bakar: vatandas sayisi ile VERIFIED/PENDING teslimler.
+      prisma.user.count({
+        where: { role: 'CITIZEN', isDemo: true },
+      }),
       prisma.deposit.count({
-        where: { status: 'VERIFIED', user: { isDemo: true } },
+        where: { status: { in: ['VERIFIED', 'PENDING'] }, user: { isDemo: true } },
       }),
     ]);
 
@@ -65,6 +69,6 @@ export async function readAdminDashboardSnapshot(): Promise<AdminDashboardSnapsh
       verifiedWeightG: row._sum?.verifiedWeightG ?? 0,
     })),
     wasteTypes,
-    includesDemoData: verifiedDemoCount > 0,
+    includesDemoData: demoCitizenCount > 0 || demoDepositCount > 0,
   };
 }

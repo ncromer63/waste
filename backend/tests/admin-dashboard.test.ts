@@ -307,9 +307,12 @@ describe('userCount', () => {
 });
 
 describe('includesDemoData', () => {
-  it('isDemo kullanicinin VERIFIED teslimi varsa true (prisma ile hesaplanan beklenti)', async () => {
+  it('demo vatandas ya da demo VERIFIED/PENDING teslim varsa true (prisma ile hesaplanan beklenti)', async () => {
     const exp =
-      (await prisma.deposit.count({ where: { status: 'VERIFIED', user: { isDemo: true } } })) > 0;
+      (await prisma.user.count({ where: { role: 'CITIZEN', isDemo: true } })) > 0 ||
+      (await prisma.deposit.count({
+        where: { status: { in: ['VERIFIED', 'PENDING'] }, user: { isDemo: true } },
+      })) > 0;
     const res = await dashboard(adminCookie);
     expect(res.body.includesDemoData).toBe(exp);
   });
@@ -321,14 +324,9 @@ describe('includesDemoData', () => {
     expect(res.body.includesDemoData).toBe(true);
   });
 
-  it('gercek (isDemo=false) kullanicinin PENDING teslimi demo bayragini degistirmez', async () => {
-    const before = (await dashboard(adminCookie)).body.includesDemoData;
-    const real = await prisma.user.create({
-      data: { name: 'Gercek Sentetik', email: 'gercek@test.waste', passwordHash: 'x-not-a-real-hash', role: 'CITIZEN', isDemo: false },
-    });
-    await prisma.deposit.create({
-      data: { userId: real.id, wasteTypeId: wasteTypeIds[0] ?? '', pointId, declaredWeightG: 5_000 },
-    });
-    expect((await dashboard(adminCookie)).body.includesDemoData).toBe(before);
+  it('seed demo vatandasi userCount icinde sayildigi icin bayrak true', async () => {
+    // On kosul: seed demo vatandas olusturur; yoksa test bos gecmesin.
+    expect(await prisma.user.count({ where: { role: 'CITIZEN', isDemo: true } })).toBeGreaterThan(0);
+    expect((await dashboard(adminCookie)).body.includesDemoData).toBe(true);
   });
 });
