@@ -168,7 +168,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         label="Önlenen Emisyon (Tahmini Potansiyel)"
         value={formatCo2e(summary.co2eAvoidedKg)}
         badge={
-          <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+          <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
             ANA İKLİM METRİĞİ
           </span>
         }
@@ -191,7 +191,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         label="Teorik Biyogaz Enerjisi"
         value={formatKwh(summary.energyKwh)}
         badge={
-          <span className="rounded-md bg-support px-2 py-0.5 text-[11px] font-semibold text-deep">
+          <span className="rounded-md bg-support px-2 py-0.5 text-xs font-semibold text-deep">
             Örnek katsayı
           </span>
         }

@@ -155,12 +155,12 @@ export function DepositPage() {
             <div className="rounded-xl border border-dashed border-accent bg-support/60 p-3.5">
               <div className="flex items-center justify-between text-xs font-medium text-ink/80">
                 <span>Tahmini Puan (Normal kalite)</span>
-                <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-deep">TAHMİNİ</span>
+                <span className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-deep">TAHMİNİ</span>
               </div>
               <div className="mt-1 text-xl font-bold text-brand">
                 {estimatedPointsNormal !== null ? `~${formatPoints(estimatedPointsNormal)}` : '—'}
               </div>
-              <p className="mt-1 text-[11px] text-ink/80">
+              <p className="mt-1 text-xs text-ink/80">
                 Kesin puan, görevli tartımı ve kalite doğrulaması sonrası sunucuda hesaplanır. Puanların parasal değeri
                 yoktur.
               </p>

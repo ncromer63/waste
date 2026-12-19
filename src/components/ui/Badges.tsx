@@ -18,7 +18,7 @@ export function StatusBadge({ status }: { status: DepositStatus }) {
 export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-deep/25 bg-support px-2 py-0.5 text-[11px] font-bold tracking-wide text-deep"
+      className="inline-flex items-center rounded-full border border-deep/25 bg-support px-2 py-0.5 text-xs font-bold tracking-wide text-deep"
       title="Sentetik veya simülasyon verisi"
     >
       {label}

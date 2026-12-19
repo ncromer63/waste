@@ -97,6 +97,13 @@ export function OperatorPage() {
     });
   }
 
+  /** Tartidan okunan deger elle degistirilirse kaynak artik tarti degil, gorevlidir. */
+  function changeWeight(weight: string) {
+    const overridesScale = scaleNote !== null;
+    setScaleNote(null);
+    setDraft((p) => ({ ...p, weight, weightSource: overridesScale ? 'MANUAL' : p.weightSource }));
+  }
+
   /** 409: kayit baska yerde sonuclanmis. Form kapanir, liste yenilenir, sunucunun mesaji gosterilir. */
   function settle(action: () => Promise<string>) {
     void run(async () => {
@@ -267,7 +274,7 @@ export function OperatorPage() {
                           autoComplete="off"
                           placeholder="Tartıda okunan"
                           value={draft.weight}
-                          onChange={(e) => setDraft((p) => ({ ...p, weight: e.target.value }))}
+                          onChange={(e) => changeWeight(e.target.value)}
                           className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         />
                       </div>
