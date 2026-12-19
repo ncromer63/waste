@@ -305,6 +305,7 @@ Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
 | K-08 | Tek repo yerine üç repo: `waste-backend`, `waste-frontend`, `waste-management` (K-01'in repo kısmının yerine geçer) | ADR-0008 |
 | K-07 | WASTE yazılım ve kayıt platformudur; taşıma ve işleme lisanslı belediye/tesislerde kalır. CO₂e karbon kredisi olarak sunulmaz (7552 sayılı İklim Kanunu) | `docs/UYGULANABILIRLIK.md` |
 | K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
+| K-09 | Toplama önceliği (P1, T-71): skor engine'de, yalnız PENDING beyan ağırlığından (tür bazında DB toplamı); operasyonel sıralama, toplamlara ve iklim hesabına girmez. Seviye tabanı: dolu kap HIGH, `wait_cap_hours` aşımı en az MEDIUM. Hesaplanamayan nokta listeden düşmez, UNKNOWN işaretlenir. Uç `GET /operator/collection-priority`, sözleşme 0.1.0 | Önerildi, onay bekliyor (ADR-0009) |
 
 ## 15. Riskler
 
