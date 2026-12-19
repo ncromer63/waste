@@ -110,7 +110,7 @@ export function AdminDashboardPage() {
             <StatCard
               label="Kayıtlı Kullanıcı"
               value={String(dashboard.userCount)}
-              hint="Vatandaş, görevli ve yönetici toplamı"
+              hint="Sistemdeki kayıtlı vatandaş/kullanıcı sayısı"
             />
 
             <StatCard
