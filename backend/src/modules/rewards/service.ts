@@ -1,10 +1,9 @@
 import type { AuthUser } from '../../middleware/auth.ts';
 import { getMethodology } from '../../shared/methodology.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
-import { getUserDepositSummary } from '../waste/service.ts';
 import {
   findPointTransactionsByUser,
-  sumPointsByUser,
+  readCitizenSummarySnapshot,
   type PointTransactionRow,
 } from './repository.ts';
 import {
@@ -26,17 +25,14 @@ function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
 
 /** Ozet hicbir hesap yapmaz; veritabanindaki VERIFIED alanlari ve puan defterini toplar. */
 export async function getCitizenSummary(user: AuthUser): Promise<CitizenSummaryOut> {
-  const [depositSummary, pointsBalance] = await Promise.all([
-    getUserDepositSummary(user.id),
-    sumPointsByUser(user.id),
-  ]);
+  const snapshot = await readCitizenSummarySnapshot(user.id);
 
   return citizenSummaryOutSchema.parse({
-    pointsBalance,
-    verifiedKg: gToKg(depositSummary.verifiedWeightG),
-    co2eAvoidedKg: gToKg(depositSummary.co2eAvoidedG),
-    energyKwh: whToKwh(depositSummary.energyWh),
-    pendingCount: depositSummary.pendingCount,
+    pointsBalance: snapshot.pointsBalance,
+    verifiedKg: gToKg(snapshot.verifiedWeightG),
+    co2eAvoidedKg: gToKg(snapshot.co2eAvoidedG),
+    energyKwh: whToKwh(snapshot.energyWh),
+    pendingCount: snapshot.pendingCount,
     methodology: getMethodology(),
   });
 }
