@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { Express } from 'express';
 import { loadSession } from './middleware/auth.ts';
+import { wasteRouter } from './modules/waste/routes.ts';
 import { errorHandler, notFoundHandler } from './middleware/error.ts';
 
 /**
@@ -20,6 +21,7 @@ export function createApp(): Express {
   });
   api.use(loadSession);
   // V1: modul router'lari buraya.
+  api.use(wasteRouter);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
