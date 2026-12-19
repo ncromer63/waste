@@ -1,6 +1,6 @@
 # WASTE · Growtogether — Tek Belge (KodRota 2026)
 
-> Projenin gerekli her şeyi tek yerde. Ekip ve AI ajanları için başlangıç noktasıdır. Ayrı dosyalar bunun parçalarıdır; çelişkide `MIMARI.md` ve `docs/decisions/` esastır. Ajan tanımları `.claude/agents/`, skill'ler `.claude/skills/`, sprint dosyaları `docs/sprints/` içindedir.
+> Projenin gerekli her şeyi tek yerde. Ekip ve AI ajanları için başlangıç noktasıdır. Ayrı dosyalar bunun parçalarıdır; çelişkide `MIMARI.md` ve `docs/decisions/` esastır; §1 ve §2 `AGENTS.md` ve `CLAUDE.md`'nin kopyasıdır, çelişirse onlar geçerlidir ve önce onlar değiştirilir. Ajan tanımları `.claude/agents/`, skill'ler `.claude/skills/`, sprint dosyaları `docs/sprints/` içindedir.
 
 ## İçindekiler
 
@@ -69,7 +69,9 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 
 ### Dal ve birleştirme
 
-- Dallar: `a/backend`, `b/frontend`, `c/engine`. Uzun süren iş için kısa dal: `a/V1-verify` gibi.
+- Dallar: `a/backend`, `b/frontend`, `c/engine` kişinin ana dalıdır. Her görev kartı kendi kısa dalında yapılır: kişi dalından `a/T-11-verify` gibi açılır, PR ile kişi dalına döner ve silinir. PR hedefi en fazla 400 satır (test ve lockfile hariç), tavan 1000.
+- Sürüm dosyalarını (`VERSION`, `CHANGELOG.md`, `docs/sprints/*.md` durum satırı) yalnızca `main` üzerinde ve sürüm başında/sonunda tek kişi günceller: `surum-baslat` ve `surum-kapisi` skill'lerini A çalıştırır. B ve C bu dosyaları kendi dallarında değiştirmez; `main`'i çeker.
+- Kişi dalı her sürüm birleştirmesinden sonra `main` ile güncellenir (`git merge main`); force-push yapılmaz.
 - `main`'e birleştirme sürüm sonlarında (2., 7., 12., 17., 20. saat) birlikte yapılır. Birleştirmeden önce `npm run check` yeşil olmalı.
 - Commit örneği: `feat(waste): verify deposit`, `fix(rewards): prevent duplicate points`.
 - Birleştirmeden önce kodu **yazandan farklı biri** (başka ekip üyesi veya ayrı bir denetim ajanı) en az bir kez gözden geçirir.

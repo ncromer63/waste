@@ -26,3 +26,10 @@ Kişi A: `powershell -File scripts/setup.ps1` → `npm run check` → çıkan ha
 
 ## Okunacaklar
 `CLAUDE.md` → `AGENTS.md` → `docs/sprints/V0.md` → `docs/CLAUDE_CODE_BASLANGIC.md`.
+
+## Güncelleme (2026-12-19, Claude Code)
+- T-01 ve T-02 tamam: `npm install`, `package-lock.json`, ilk migration (`20261219150442_init`), seed iki kez. `npm run check` yeşil: backend 13/13, frontend 3/3 test, frontend build.
+- `npm audit`: 8 bulgu (5 high, 2 critical; zod, effect, deepmerge-ts, tinypool, @vitest/mocker). Düzeltme kırıcı yükseltme ister; A karar verecek.
+- Prisma uyarısı: `package.json#prisma` Prisma 7'de kalkacak (şimdilik zararsız).
+- Dal kuralı güncellendi (AGENTS.md): görev başına kısa dal, sürüm dosyalarını yalnız A `main`'de günceller.
+- Sıradaki: A `main`'de `surum-baslat V0`; B T-03; C T-04/T-05.

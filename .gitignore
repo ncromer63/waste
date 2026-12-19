@@ -15,3 +15,4 @@ device/scale/secrets.h
 .DS_Store
 Thumbs.db
 _to_delete/
+.claude/settings.local.json
