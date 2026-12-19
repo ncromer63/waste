@@ -10,4 +10,5 @@ Biçim: her sürüm kapısında `surum-kapisi` skill'i en üste bir bölüm ekle
 - Hukuk, ekonomi ve sürdürülebilirlik çerçevesi (`docs/UYGULANABILIRLIK.md`).
 
 ### Bilinen eksikler
-- `npm install`, Prisma migration ve tam test paketi henüz çalıştırılmadı (V0, T-01).
+- T-01/T-02 tamam (lockfile, ilk migration, check yeşil). `npm audit`: 8 bulgu (5 high, 2 critical); kırıcı yükseltme kararı A'da.
+- Frontend `waste-frontend` reposuna ayrıldı (ADR-0008).
