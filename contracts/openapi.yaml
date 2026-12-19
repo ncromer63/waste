@@ -1,0 +1,258 @@
+openapi: 3.1.0
+info:
+  title: WASTE API (Growtogether)
+  version: 0.0.0
+  description: >
+    KodRota 2026 hackathon sozlesmesi. v0.0'da donar; degisiklik icin uc kisinin onayi gerekir.
+    Agirliklar istek/yanitta kg (number), veritabaninda tamsayi gram. Emisyon kg CO2e, enerji kWh.
+    Zaman ISO 8601 UTC. Oturum HttpOnly cookie (cookieAuth).
+servers:
+  - url: http://127.0.0.1:3000/api/v1
+security:
+  - cookieAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Saglik kontrolu
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, const: ok } } } } } }
+  /auth/register:
+    post:
+      security: []
+      summary: Vatandas kaydi (rol her zaman CITIZEN)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RegisterIn" } } } }
+      responses:
+        "201": { description: Olusturuldu, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      security: []
+      summary: Giris; cookie ayarlar
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LoginIn" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      summary: Cikis
+      responses: { "204": { description: Cikildi } }
+  /auth/me:
+    get:
+      summary: Oturumdaki kullanici
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /waste-types:
+    get:
+      summary: Aktif atik turleri
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WasteType" } } } } }
+  /collection-points:
+    get:
+      summary: Aktif toplama noktalari
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CollectionPoint" } } } } }
+  /deposits:
+    post:
+      summary: Teslim talebi (CITIZEN). Kullanici kimligi oturumdan gelir.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DepositIn" } } } }
+      responses:
+        "201": { description: Olusturuldu (PENDING), content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /deposits/me:
+    get:
+      summary: Kendi teslimlerim (yeniden eskiye)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+  /deposits/{id}:
+    get:
+      summary: Tek teslim (sahibi, OPERATOR, ADMIN)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /operator/deposits:
+    get:
+      summary: Gorevlinin noktasindaki teslimler (ADMIN tumunu gorur)
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/DepositStatus" } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /operator/deposits/{id}/verify:
+    post:
+      summary: Dogrula. Tek transaction - durum, puan, CO2e, enerji, audit.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VerifyIn" } } } }
+      responses:
+        "200": { description: Dogrulandi, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: "DEPOSIT_ALREADY_VERIFIED veya DEPOSIT_ALREADY_REJECTED", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /operator/deposits/{id}/reject:
+    post:
+      summary: Gerekceli ret; puan 0
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 300 } } } } }
+      responses:
+        "200": { description: Reddedildi, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /me/summary:
+    get:
+      summary: Vatandas ozeti (yalniz VERIFIED)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CitizenSummary" } } } }
+  /rewards/transactions:
+    get:
+      summary: Puan defteri
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PointTransaction" } } } } }
+  /admin/dashboard:
+    get:
+      summary: Yonetim ozeti (yalniz VERIFIED; ADMIN)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AdminDashboard" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /scale/readings:
+    post:
+      summary: "P1 - ESP32 tarti okumasi. X-Device-Key basligi zorunlu."
+      security: [ { deviceKey: [] } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [pointId, weightKg, eventId], properties: { pointId: { type: string }, weightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }, eventId: { type: string, description: Ayni eventId ikinci kez kaydedilmez } } } } }
+      responses:
+        "201": { description: Kaydedildi }
+        "401": { $ref: "#/components/responses/Error" }
+  /scale/latest:
+    get:
+      summary: P1 - Noktanin son tarti okumasi (OPERATOR)
+      parameters:
+        - { name: pointId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { weightKg: { type: number }, receivedAt: { type: string, format: date-time } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: waste_session }
+    deviceKey: { type: apiKey, in: header, name: X-Device-Key }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    Error:
+      description: Hata
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [DEPOSIT_ALREADY_VERIFIED] }
+            message: { type: string, examples: ["Bu atik teslimi daha once dogrulanmistir."] }
+    Role: { type: string, enum: [CITIZEN, OPERATOR, ADMIN] }
+    DepositStatus: { type: string, enum: [PENDING, VERIFIED, REJECTED] }
+    Quality: { type: string, enum: [good, normal, low] }
+    WeightSource: { type: string, enum: [MANUAL, SCALE, SIMULATED] }
+    RegisterIn:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    LoginIn:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email }, password: { type: string } }
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties: { id: { type: string }, name: { type: string }, email: { type: string }, role: { $ref: "#/components/schemas/Role" } }
+    WasteType:
+      type: object
+      required: [id, code, name, pointFactor]
+      properties: { id: { type: string }, code: { type: string }, name: { type: string }, pointFactor: { type: number } }
+    CollectionPoint:
+      type: object
+      required: [id, name, capacityKg]
+      properties: { id: { type: string }, name: { type: string }, address: { type: string }, capacityKg: { type: number } }
+    DepositIn:
+      type: object
+      required: [wasteTypeId, collectionPointId, declaredWeightKg]
+      properties:
+        wasteTypeId: { type: string }
+        collectionPointId: { type: string }
+        declaredWeightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }
+    VerifyIn:
+      type: object
+      required: [verifiedWeightKg, quality, weightSource]
+      properties:
+        verifiedWeightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        quality: { $ref: "#/components/schemas/Quality" }
+        weightSource: { $ref: "#/components/schemas/WeightSource" }
+        notes: { type: string, maxLength: 300 }
+    Deposit:
+      type: object
+      required: [id, wasteType, collectionPoint, declaredWeightKg, status, isDemo, createdAt]
+      properties:
+        id: { type: string }
+        wasteType: { $ref: "#/components/schemas/WasteType" }
+        collectionPoint: { $ref: "#/components/schemas/CollectionPoint" }
+        declaredWeightKg: { type: number }
+        verifiedWeightKg: { type: [number, "null"] }
+        quality: { oneOf: [ { $ref: "#/components/schemas/Quality" }, { type: "null" } ] }
+        weightSource: { oneOf: [ { $ref: "#/components/schemas/WeightSource" }, { type: "null" } ] }
+        status: { $ref: "#/components/schemas/DepositStatus" }
+        rejectReason: { type: [string, "null"] }
+        points: { type: [integer, "null"] }
+        co2eAvoidedKg: { type: [number, "null"], description: Tahmini potansiyel }
+        energyKwh: { type: [number, "null"], description: Teorik brut kimyasal enerji }
+        coefficientVersion: { type: [string, "null"] }
+        isDemo: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        verifiedAt: { type: [string, "null"], format: date-time }
+    PointTransaction:
+      type: object
+      required: [id, depositId, amount, type, createdAt]
+      properties: { id: { type: string }, depositId: { type: string }, amount: { type: integer }, type: { type: string, enum: [EARN, REVERSAL] }, createdAt: { type: string, format: date-time } }
+    Methodology:
+      type: object
+      required: [coefficientVersion, climateSource, note]
+      properties: { coefficientVersion: { type: string }, climateSource: { type: string }, note: { type: string } }
+    CitizenSummary:
+      type: object
+      required: [pointsBalance, verifiedKg, co2eAvoidedKg, energyKwh, pendingCount, methodology]
+      properties:
+        pointsBalance: { type: integer }
+        verifiedKg: { type: number }
+        co2eAvoidedKg: { type: number }
+        energyKwh: { type: number }
+        pendingCount: { type: integer }
+        methodology: { $ref: "#/components/schemas/Methodology" }
+    AdminDashboard:
+      type: object
+      required: [verifiedKg, co2eAvoidedKg, energyKwh, userCount, pendingCount, byWasteType, includesDemoData, methodology]
+      properties:
+        verifiedKg: { type: number }
+        co2eAvoidedKg: { type: number }
+        energyKwh: { type: number }
+        userCount: { type: integer }
+        pendingCount: { type: integer }
+        byWasteType:
+          type: array
+          items: { type: object, properties: { code: { type: string }, name: { type: string }, verifiedKg: { type: number } } }
+        includesDemoData: { type: boolean }
+        methodology: { $ref: "#/components/schemas/Methodology" }
