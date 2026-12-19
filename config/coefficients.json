@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19.1",
+  "version": "2026-12-19.2",
   "climate": {
     "method": "Landfill baseline vs dry anaerobic digestion with curing",
     "unit": "MTCO2E per US short ton",
@@ -22,5 +22,5 @@
     { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
   ],
   "limits": { "max_weight_kg": 50 },
-  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45 }
+  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45, "wait_cap_hours": 48, "energy_cap_kwh": 100 }
 }
