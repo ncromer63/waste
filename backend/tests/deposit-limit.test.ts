@@ -84,6 +84,8 @@ const post = (cookie: string | undefined, payload: unknown) => {
 };
 
 beforeEach(async () => {
+  // Seed demo gecmisi (T-61) EARN kayitlari icerir: once defter, sonra teslimler.
+  await prismaClient.pointTransaction.deleteMany({ where: { userId: citizenId } });
   await prismaClient.deposit.deleteMany({ where: { userId: citizenId } });
   app = createApp({ depositLimit: 3 });
 });
