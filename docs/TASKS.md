@@ -12,8 +12,8 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 > Altyapı yarışma öncesi hazırlandı (K-06): repo, backend/frontend iskeleti, Prisma şeması, seed, engine + testler, CI. S0'daki iş: kurulum ve doğrulama.
 
 - [ ] **T-00** (hepsi, 15 dk) `WASTE.md` okunur. Yığın ve kapsam itirazı varsa şimdi; sonra değişmez.
-- [ ] **T-01** (A) `npm install` (kökte), `package-lock.json` commit; `npm run check` yeşil; `GET /api/v1/health` 200.
-- [ ] **T-02** (A) `npm run db:migrate` ile ilk migration; şema hazır (`backend/prisma/schema.prisma`).
+- [x] **T-01** (A) `npm install` (kökte), `package-lock.json` commit; `npm run check` yeşil; `GET /api/v1/health` 200. Kanıt (2026-12-19, N-6): temiz klonda `scripts/setup.ps1` (`npm ci`) 23 sn, health `{"status":"ok"}`; `npm run check` 180/180 (a/V2-entegrasyon 3ea6ad1).
+- [x] **T-02** (A) `npm run db:migrate` ile ilk migration; şema hazır (`backend/prisma/schema.prisma`). Kanıt: temiz klonda migration 2/2 uygulandı (`init`, `scale_reading`), seed çalıştı, giriş 200.
 - [ ] **T-03** (B) `npm run dev:frontend` açılıyor; marka renkleri ve proxy hazır; logolar `frontend/public/brand/` içine kopyalanır.
 - [ ] **T-04** (C) Engine testleri (`npm test -w backend`) yeşil; katsayılar gözden geçirilir.
 - [ ] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
