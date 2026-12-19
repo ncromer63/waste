@@ -26,6 +26,8 @@ const loginLimitFromEnv = (): number | undefined => limitFromEnv(process.env.AUT
 const loginIpLimitFromEnv = (): number | undefined => limitFromEnv(process.env.AUTH_LOGIN_IP_LIMIT);
 const registerLimitFromEnv = (): number | undefined => limitFromEnv(process.env.AUTH_REGISTER_LIMIT);
 
+const EMAIL_KEY_MAX = 254;
+
 function loginKey(req: Request): string {
   const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
   const body: unknown = req.body;
@@ -33,8 +35,8 @@ function loginKey(req: Request): string {
     return ip;
   }
   const email = body.email.trim().toLowerCase();
-  // 7.5.1'de ipKeyGenerator yok; IP, Express'in proxy ayarindan gelir.
-  return email ? JSON.stringify([ip, email]) : ip;
+  // Gecerli e-posta en fazla 254 karakter; daha uzunu anahtara alinmaz (limit bellegini sisirmesin).
+  return email && email.length <= EMAIL_KEY_MAX ? JSON.stringify([ip, email]) : ip;
 }
 
 export function createAuthRouter(options: AuthRouterOptions = {}): Router {

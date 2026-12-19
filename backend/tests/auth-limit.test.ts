@@ -51,7 +51,7 @@ describe('Auth: giris hiz siniri', () => {
     expect(res.body.error.code).toBe('RATE_LIMITED');
   });
 
-  it('farkli istemci IP si ayni e-postaya ayri sayac kullanir', async () => {
+  it('uydurulmus X-Forwarded-For yeni sayac acmaz (trust proxy kapali)', async () => {
     const app = createApp({ authLoginLimit: 3, authLoginIpLimit: 100 });
     const email = uniqueEmail();
     await register(app, email);
@@ -59,7 +59,16 @@ describe('Auth: giris hiz siniri', () => {
     for (let i = 0; i < 3; i++) await login(app, email, WRONG, '10.0.0.1');
     expect((await login(app, email, WRONG, '10.0.0.1')).status).toBe(429);
 
-    expect((await login(app, email, WRONG, '10.0.0.2')).status).toBe(401);
+    // Baslik degistirmek limiti atlatmamali.
+    expect((await login(app, email, WRONG, '10.0.0.2')).status).toBe(429);
+  });
+
+  it('254 karakterden uzun e-posta ayri sayac acmaz, IP sayacina duser', async () => {
+    const app = createApp({ authLoginLimit: 2, authLoginIpLimit: 100 });
+    for (let i = 0; i < 2; i++) {
+      expect((await login(app, `${'x'.repeat(300 + i)}@x.waste`, WRONG)).status).not.toBe(429);
+    }
+    expect((await login(app, `${'y'.repeat(400)}@x.waste`, WRONG)).status).toBe(429);
   });
 
   it('IP ust limiti: ayni IP den 5 farkli e-posta sonrasi 6. istek 429', async () => {

@@ -35,8 +35,8 @@ const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) 
  */
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
-  // X-Forwarded-For icin yalniz loopback proxy'lerine guven.
-  app.set('trust proxy', 'loopback');
+  // trust proxy bilerek kapali: Vite proxy'si (xfwd yok) istemcinin X-Forwarded-For basligini
+  // oldugu gibi iletir; guvenmek limit atlatmaya yol acar (security-auditor N-9).
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
   app.use(handleJsonError);
