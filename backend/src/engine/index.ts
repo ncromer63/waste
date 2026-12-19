@@ -7,6 +7,13 @@ import type { Coefficients, DepositEstimate, Quality } from './types.ts';
 
 export * from './types.ts';
 export { calculatePoints, calculateAvoidedCo2eKg, calculateMethaneM3, calculateEnergyKwh };
+export { calculateCollectionPriority, priorityLevel } from './priority.engine.ts';
+export type {
+  PendingTypeLoad,
+  PriorityLevel,
+  PriorityLevelReason,
+  PriorityResult,
+} from './priority.engine.ts';
 
 /** Dogrulanmis bir teslim icin tum hesaplari tek yerde yapar. */
 export function estimateDeposit(

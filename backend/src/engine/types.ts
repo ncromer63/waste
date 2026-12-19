@@ -17,6 +17,16 @@ export interface WasteTypeCoefficients {
   climate_factor_key: string;
 }
 
+export interface CollectionPriorityCoefficients {
+  w_fill: number;
+  w_wait: number;
+  w_energy: number;
+  high: number;
+  medium: number;
+  wait_cap_hours: number;
+  energy_cap_kwh: number;
+}
+
 export interface Coefficients {
   version: string;
   climate: {
@@ -30,6 +40,7 @@ export interface Coefficients {
   quality_multipliers: Record<Quality, number>;
   waste_types: WasteTypeCoefficients[];
   limits: { max_weight_kg: number };
+  collection_priority: CollectionPriorityCoefficients;
 }
 
 export interface DepositEstimate {
