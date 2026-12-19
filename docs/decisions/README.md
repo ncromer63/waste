@@ -12,3 +12,4 @@ Mimari karar değişikliği önce burada yeni bir ADR ile yapılır (`0000-sablo
 | 0006 | Yarışma öncesi hazırlanan altyapı |
 | 0007 | Ürünün hukuki konumu |
 | 0008 | Üç repo: waste-backend, waste-frontend, waste-management (0001'in repo kısmının yerine) |
+| 0009 | Toplama önceliği skoru ve ucu (P1, T-71; kabul edildi 2026-12-20) |

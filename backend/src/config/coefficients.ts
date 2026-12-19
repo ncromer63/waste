@@ -3,7 +3,25 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import type { Coefficients } from '../engine/index.ts';
 
-const positive = z.number().positive();
+const positive = z.number().finite().positive();
+const nonNegative = z.number().finite().min(0);
+
+const CollectionPrioritySchema = z
+  .object({
+    w_fill: nonNegative,
+    w_wait: nonNegative,
+    w_energy: nonNegative,
+    high: positive.max(100),
+    medium: positive.max(100),
+    wait_cap_hours: positive,
+    energy_cap_kwh: positive,
+  })
+  .refine((p) => Math.abs(p.w_fill + p.w_wait + p.w_energy - 1) <= 1e-9, {
+    message: 'collection_priority agirliklari toplami 1 olmali',
+  })
+  .refine((p) => p.medium < p.high, {
+    message: 'collection_priority.medium, high degerinden kucuk olmali',
+  });
 
 const CoefficientsSchema = z.object({
   version: z.string().min(1),
@@ -30,6 +48,7 @@ const CoefficientsSchema = z.object({
     )
     .min(1),
   limits: z.object({ max_weight_kg: positive }),
+  collection_priority: CollectionPrioritySchema,
 });
 
 const DEFAULT_PATH = fileURLToPath(new URL('../../../config/coefficients.json', import.meta.url));

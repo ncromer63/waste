@@ -10,10 +10,14 @@ import { AppError } from './shared/errors.ts';
 import { rewardsRouter } from './modules/rewards/routes.ts';
 import { adminRouter } from './modules/admin/routes.ts';
 import { createScaleRouter } from './modules/scale/routes.ts';
+import { createPriorityRouter } from './modules/priority/routes.ts';
+import type { CollectionPriorityCalculator } from './modules/priority/types.ts';
 
 export interface AppOptions extends AuthRouterOptions, WasteRouterOptions {
   scaleDeviceKey?: string;
   scaleReadingLimit?: number;
+  collectionPriorityCalculator?: CollectionPriorityCalculator;
+  clock?: () => Date;
 }
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
@@ -52,6 +56,12 @@ export function createApp(options: AppOptions = {}): Express {
   api.use(createWasteRouter(options));
   api.use(rewardsRouter);
   api.use(adminRouter);
+  api.use(
+    createPriorityRouter({
+      calculate: options.collectionPriorityCalculator,
+      now: options.clock,
+    }),
+  );
   api.use(
     createScaleRouter({
       deviceKey: options.scaleDeviceKey ?? process.env.SCALE_DEVICE_KEY,
