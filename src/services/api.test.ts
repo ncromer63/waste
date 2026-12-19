@@ -89,11 +89,12 @@ describe('API istemcisi', () => {
     await endpoints.rejectDeposit('ID', { reason: 'abc' });
     await endpoints.adminDashboard();
     await endpoints.latestScaleReading('p');
+    await endpoints.depositById('ID');
     // Yeni uc eklenirse bu sayi tutmaz ve test guncellenmeden gecmez.
     expect(mock).toHaveBeenCalledTimes(Object.keys(endpoints).length + 1);
 
     for (const [url, init] of mock.mock.calls) {
-      const path = url.replace('/api/v1', '').replace(/\?.*/, '').replace('/ID/', '/{id}/');
+      const path = url.replace('/api/v1', '').replace(/\?.*/, '').replace(/\/ID\b/, '/{id}');
       const block = contract.split(/\r?\n(?=  \/)/).find((b) => b.startsWith(`  ${path}:`));
       expect(block, path).toBeDefined();
       expect(block, path).toContain(`\n    ${String(init?.method).toLowerCase()}:`);

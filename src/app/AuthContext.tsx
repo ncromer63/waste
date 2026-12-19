@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ApiError,
   api,
@@ -24,6 +24,26 @@ export interface AuthContextValue {
   switchMode: (next: ApiMode) => Promise<void>;
 }
 
+/** Yanit vermeyen sunucu acilisi bekletmesin. */
+const HEALTH_TIMEOUT_MS = 3000;
+
+/** Canli backend ayaktaysa 'live', degilse 'demo'. */
+export async function detectMode(timeoutMs = HEALTH_TIMEOUT_MS): Promise<ApiMode> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<ApiMode>((resolve) => {
+    timer = setTimeout(() => resolve('demo'), timeoutMs);
+  });
+  const probe = api.healthLive().then(
+    (): ApiMode => 'live',
+    (): ApiMode => 'demo',
+  );
+  try {
+    return await Promise.race([probe, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -31,6 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ApiMode>(() => getApiMode());
+  /** Kullanici modu elle sectiyse otomatik algilama onu ezmez. */
+  const modeChosen = useRef(false);
 
   const refreshUser = useCallback(async () => {
     setLoading(true);
@@ -49,8 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsub = subscribeApiMode((next) => setMode(next));
     setUnauthorizedHandler(() => setUser(null));
-    void refreshUser();
+    let cancelled = false;
+    void detectMode().then((detected) => {
+      if (cancelled || modeChosen.current) return;
+      setApiMode(detected);
+      return refreshUser();
+    });
     return () => {
+      cancelled = true;
       unsub();
       setUnauthorizedHandler(() => {});
     };
@@ -84,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchMode = useCallback(
     async (next: ApiMode) => {
+      modeChosen.current = true;
       setApiMode(next);
       setMode(next);
       await refreshUser();

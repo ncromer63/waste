@@ -4,20 +4,32 @@ import { DemoBadge, isDemoDeposit, StatusBadge } from '../../components/ui/Badge
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
 import { useResource } from '../../hooks/useResource.ts';
-import { api } from '../../services/api.ts';
+import { ApiError, api, errorMessage } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
 import type { CitizenSummary } from '../../services/types.ts';
 
 const POLL_MS = 3000;
 const RECENT_COUNT = 5;
 
-async function loadDashboard() {
-  const [summary, deposits, transactions] = await Promise.all([
+/** Ozet veya puan defteri alinamazsa teslimler yine gosterilir. 404: uc backend'de henuz yok (V1). */
+export async function loadDashboard() {
+  const [summary, deposits, transactions] = await Promise.allSettled([
     api.citizenSummary(),
     api.myDeposits(100),
     api.pointTransactions(),
   ]);
-  return { summary, deposits, transactions };
+  if (deposits.status === 'rejected') throw deposits.reason;
+
+  const summaryFailure: unknown = summary.status === 'rejected' ? summary.reason : null;
+  const summaryUnavailable = summaryFailure instanceof ApiError && summaryFailure.status === 404;
+  return {
+    deposits: deposits.value,
+    summary: summary.status === 'fulfilled' ? summary.value : null,
+    summaryUnavailable,
+    summaryError: summaryFailure !== null && !summaryUnavailable ? errorMessage(summaryFailure) : null,
+    /** null: alinamadi (bos defterle karistirilmamali). */
+    transactions: transactions.status === 'fulfilled' ? transactions.value : null,
+  };
 }
 
 export function CitizenDashboardPage() {
@@ -52,7 +64,14 @@ export function CitizenDashboardPage() {
         <LoadingState label="Etki özetiniz hazırlanıyor…" />
       ) : data ? (
         <>
-          <ImpactSummary summary={data.summary} />
+          {data.summary ? <ImpactSummary summary={data.summary} /> : null}
+          {data.summaryError ? <ErrorAlert message={data.summaryError} onRetry={refresh} /> : null}
+          {data.summaryUnavailable ? (
+            <div role="note" className="rounded-2xl border border-dashed border-accent bg-support/60 p-4 text-sm text-deep">
+              Puan, önlenen CO₂e ve enerji özeti bu sunucu sürümünde henüz yok. Teslim oluşturabilir ve geçmişinizi
+              aşağıdan takip edebilirsiniz.
+            </div>
+          ) : null}
 
           {/* Son Teslimler + Puan Defteri */}
           <div className="grid gap-6 lg:grid-cols-3">
@@ -107,7 +126,9 @@ export function CitizenDashboardPage() {
 
             <section className="space-y-3">
               <h2 className="text-lg font-semibold text-deep">Puan Defteri</h2>
-              {data.transactions.length === 0 ? (
+              {data.transactions === null ? (
+                <EmptyState title="Puan defteri alınamadı" description="Puan hareketleri şu anda görüntülenemiyor." />
+              ) : data.transactions.length === 0 ? (
                 <EmptyState
                   title="Puan hareketi yok"
                   description="Doğrulanan teslimleriniz için puan hareketleri burada listelenir."

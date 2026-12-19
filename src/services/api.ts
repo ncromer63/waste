@@ -26,8 +26,7 @@ export type ApiMode = 'demo' | 'live';
 
 const BASE = '/api/v1';
 
-// Backend uclari henuz hazir olmadigi icin varsayilan DEMO. Backend hazir olunca 'live' yapilmali
-// (sahte veri gercek API hatasini gizlememeli: frontend-gelistirici kurali).
+// Baslangic degeri. AuthProvider acilista /health'e bakar: backend ayaktaysa 'live', degilse 'demo'.
 let apiMode: ApiMode = 'demo';
 const modeListeners = new Set<(mode: ApiMode) => void>();
 
@@ -100,6 +99,7 @@ export const api = {
 
   createDeposit: (body: DepositIn) => request<Deposit>('POST', '/deposits', body),
   myDeposits: (limit = 20) => request<Deposit[]>('GET', `/deposits/me?limit=${limit}`),
+  depositById: (id: string) => request<Deposit>('GET', `/deposits/${encodeURIComponent(id)}`),
 
   operatorDeposits: (status?: DepositStatus) =>
     request<Deposit[]>('GET', status ? `/operator/deposits?status=${status}` : '/operator/deposits'),

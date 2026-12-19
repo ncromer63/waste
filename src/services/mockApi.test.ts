@@ -24,6 +24,64 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
+  it('A-03: baska vatandasin teslim detayi okunamaz (404), sahibi ve gorevli okuyabilir', async () => {
+    await expect(api.depositById('dep-1001')).resolves.toMatchObject({ id: 'dep-1001' });
+
+    await api.register({ name: 'Ikinci Vatandas', email: 'ikinci@ornek.com', password: 'Parola123!' });
+    await api.login({ email: 'ikinci@ornek.com', password: 'Parola123!' });
+    await expect(api.depositById('dep-1001')).rejects.toMatchObject({ status: 404 });
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    await expect(api.depositById('dep-1001')).resolves.toMatchObject({ id: 'dep-1001' });
+  });
+
+  it('E-01 & E-02: 5 kg sebze-meyve iyi kalitede 60 WP, ret 0 WP verir', async () => {
+    const created = await api.createDeposit({
+      wasteTypeId: 'wt-veg',
+      collectionPointId: 'cp-yemekhane',
+      declaredWeightKg: 5,
+    });
+    const toReject = await api.createDeposit({
+      wasteTypeId: 'wt-veg',
+      collectionPointId: 'cp-yemekhane',
+      declaredWeightKg: 2,
+    });
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const verified = await api.verifyDeposit(created.id, {
+      verifiedWeightKg: 5,
+      quality: 'good',
+      weightSource: 'MANUAL',
+    });
+    expect(verified.points).toBe(60);
+
+    const rejected = await api.rejectDeposit(toReject.id, { reason: 'Uygunsuz atik karisimi.' });
+    expect(rejected.points).toBe(0);
+  });
+
+  it('E-03 & E-04: 100 kg karma gida -> ~59,5 kg CO2e ve ~84,75 kWh', async () => {
+    const d1 = await api.createDeposit({ wasteTypeId: 'wt-veg', collectionPointId: 'cp-yemekhane', declaredWeightKg: 50 });
+    const d2 = await api.createDeposit({ wasteTypeId: 'wt-veg', collectionPointId: 'cp-yemekhane', declaredWeightKg: 50 });
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const v1 = await api.verifyDeposit(d1.id, { verifiedWeightKg: 50, quality: 'normal', weightSource: 'MANUAL' });
+    const v2 = await api.verifyDeposit(d2.id, { verifiedWeightKg: 50, quality: 'normal', weightSource: 'MANUAL' });
+
+    const totalCo2e = (v1.co2eAvoidedKg ?? 0) + (v2.co2eAvoidedKg ?? 0);
+    const totalKwh = (v1.energyKwh ?? 0) + (v2.energyKwh ?? 0);
+    expect(Math.abs(totalCo2e - 59.5)).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(totalKwh - 84.75)).toBeLessThanOrEqual(0.1);
+  });
+
+  it('T-82 (P1): /scale/latest yalniz gorevli/yoneticiye aciktir, vatandasa 403 doner', async () => {
+    await expect(api.latestScaleReading('cp-yemekhane')).rejects.toMatchObject({ status: 403 });
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const reading = await api.latestScaleReading('cp-yemekhane');
+    expect(reading.weightKg).toBeGreaterThan(0);
+    expect(reading.receivedAt).toBeTruthy();
+  });
+
   it('A-04: gerekcesiz ret 422 doner', async () => {
     await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
     await expect(api.rejectDeposit('dep-1004', { reason: ' ' })).rejects.toMatchObject({ status: 422 });

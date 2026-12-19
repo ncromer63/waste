@@ -327,6 +327,20 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       .map(stripDeposit) as T;
   }
 
+  const depositDetailMatch = /^\/deposits\/([^/]+)$/.exec(pathname);
+  if (method === 'GET' && depositDetailMatch) {
+    const user = requireAuth();
+    const id = decodeURIComponent(depositDetailMatch[1]!);
+    const target = deposits.find((d) => d.id === id);
+    if (!target) {
+      throw new ApiError(404, 'NOT_FOUND', 'Teslim kaydı bulunamadı.');
+    }
+    if (user.role === 'CITIZEN' && target.ownerId !== user.id) {
+      throw new ApiError(404, 'NOT_FOUND', 'Teslim kaydı bulunamadı.');
+    }
+    return stripDeposit(target) as T;
+  }
+
   if (method === 'GET' && pathname === '/operator/deposits') {
     const user = requireAuth();
     if (user.role !== 'OPERATOR' && user.role !== 'ADMIN') {
