@@ -18,11 +18,18 @@ export const collectionPointOutSchema = z.object({
 });
 export type CollectionPointOut = z.infer<typeof collectionPointOutSchema>;
 
+/** En az 1 gram (0.001 kg), en fazla 50 kg; gram altina yuvarlanip 0 olmasin. */
+const weightKgSchema = z
+  .number()
+  .finite()
+  .min(0.001, 'Agirlik en az 0.001 kg olmalidir.')
+  .max(50, 'Agirlik en fazla 50 kg olmalidir.');
+
 /** contracts/openapi.yaml: DepositIn. Bilinmeyen alanlar (userId, status...) yok sayilir. */
 export const depositInSchema = z.object({
   wasteTypeId: z.string().min(1),
   collectionPointId: z.string().min(1),
-  declaredWeightKg: z.number().finite().positive().max(50),
+  declaredWeightKg: weightKgSchema,
 });
 export type DepositIn = z.infer<typeof depositInSchema>;
 
@@ -39,7 +46,7 @@ export const operatorDepositListQuerySchema = z.object({
 });
 
 export const verifyInSchema = z.object({
-  verifiedWeightKg: z.number().finite().positive().max(50),
+  verifiedWeightKg: weightKgSchema,
   quality: z.enum(['good', 'normal', 'low']),
   weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']),
   // Sozlesmede var; mevcut Deposit semasinda saklanacak notes alani yok.
@@ -48,7 +55,11 @@ export const verifyInSchema = z.object({
 export type VerifyIn = z.infer<typeof verifyInSchema>;
 
 export const rejectInSchema = z.object({
-  reason: z.string().min(3).max(300),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Gerekce en az 3 karakter olmalidir.')
+    .max(300, 'Gerekce en fazla 300 karakter olmalidir.'),
 });
 export type RejectIn = z.infer<typeof rejectInSchema>;
 

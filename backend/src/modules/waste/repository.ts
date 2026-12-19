@@ -1,5 +1,6 @@
 import { prisma } from '../../shared/db.ts';
 import type { Prisma } from '@prisma/client';
+import type { Role } from '../../middleware/auth.ts';
 import type { DepositStatus, VerifyIn } from './schemas.ts';
 
 export interface WasteTypeRow {
@@ -83,14 +84,25 @@ export function findDepositsByUser(userId: string, limit: number): Promise<Depos
   });
 }
 
-export function findDepositById(id: string): Promise<DepositRow | null> {
-  return prisma.deposit.findUnique({ where: { id }, include: depositInclude });
-}
-
 /** undefined kapsam ADMIN icindir; OPERATOR her sorguda noktasiyla sinirlanir. */
 function operatorScope(operatorId: string | undefined): Prisma.DepositWhereInput {
   return operatorId === undefined ? {} : { point: { operatorId } };
 }
+
+export function findDepositById(
+  id: string,
+  viewer: { id: string; role: Role },
+): Promise<DepositRow | null> {
+  const scope: Prisma.DepositWhereInput =
+    viewer.role === 'ADMIN'
+      ? operatorScope(undefined)
+      : viewer.role === 'OPERATOR'
+        ? { OR: [{ userId: viewer.id }, operatorScope(viewer.id)] }
+        : { userId: viewer.id };
+  return prisma.deposit.findFirst({ where: { id, ...scope }, include: depositInclude });
+}
+
+const OPERATOR_DEPOSITS_LIMIT = 200;
 
 export function findOperatorDeposits(
   operatorId: string | undefined,
@@ -99,6 +111,7 @@ export function findOperatorDeposits(
   return prisma.deposit.findMany({
     where: { ...operatorScope(operatorId), ...(status ? { status } : {}) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: OPERATOR_DEPOSITS_LIMIT,
     include: depositInclude,
   });
 }

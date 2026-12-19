@@ -105,6 +105,14 @@ describe('POST /deposits', () => {
     expect(await prismaClient.deposit.count()).toBe(before);
   });
 
+  it('declaredWeightKg 0.0004 -> 422 ve kayit olusmaz', async () => {
+    const before = await prismaClient.deposit.count();
+    const res = await post(citizenCookie, body({ declaredWeightKg: 0.0004 }));
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toEqual(expect.any(String));
+    expect(await prismaClient.deposit.count()).toBe(before);
+  });
+
   it('A-01: eksik alan -> 422 ve kayit olusmaz', async () => {
     const before = await prismaClient.deposit.count();
     for (const missing of ['wasteTypeId', 'collectionPointId', 'declaredWeightKg']) {
@@ -211,6 +219,23 @@ describe('GET /deposits/{id}', () => {
     const res = await request(app).get(`${API}/deposits/${created.body.id}`).set('Cookie', operatorCookie);
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(created.body.id);
+  });
+
+  it('gorevli baska noktadaki teslimi GET /deposits/{id} -> 404', async () => {
+    const citizen = await prismaClient.user.findFirstOrThrow({ where: { role: 'CITIZEN' } });
+    const operator2 = await prismaClient.user.create({
+      data: { name: 'Ikinci Gorevli', email: 'gorevli2@test.waste', passwordHash: 'x-not-a-real-hash', role: 'OPERATOR' },
+    });
+    const otherPoint = await prismaClient.collectionPoint.create({
+      data: { name: 'Baska Gorevlinin Noktasi', capacityKg: 50, operatorId: operator2.id },
+    });
+    const otherDeposit = await prismaClient.deposit.create({
+      data: { userId: citizen.id, wasteTypeId, pointId: otherPoint.id, declaredWeightG: 5_000 },
+    });
+
+    const res = await request(app).get(`${API}/deposits/${otherDeposit.id}`).set('Cookie', operatorCookie);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toEqual(expect.any(String));
   });
 
   it('olmayan id -> 404; oturumsuz -> 401', async () => {

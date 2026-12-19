@@ -98,11 +98,10 @@ export async function listMyDeposits(user: AuthUser, limit: number): Promise<Dep
   return rows.map(toDepositOut);
 }
 
-/** Sahibi, OPERATOR ve ADMIN gorur; digerleri icin 404 (varlik sizdirilmaz). */
+/** Sahibi, noktasinin OPERATOR'u ve ADMIN gorur; digerleri icin 404 (varlik sizdirilmaz). */
 export async function getDepositFor(user: AuthUser, id: string): Promise<DepositOut> {
-  const row = await findDepositById(id);
-  const allowed = row !== null && (row.userId === user.id || user.role !== 'CITIZEN');
-  if (!row || !allowed) throw Errors.notFound('Teslim');
+  const row = await findDepositById(id, user);
+  if (!row) throw Errors.notFound('Teslim');
   return toDepositOut(row);
 }
 

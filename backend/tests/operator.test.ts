@@ -272,6 +272,14 @@ describe('POST /operator/deposits/{id}/reject', () => {
     expect(await statusOf(id)).toBe('PENDING');
   });
 
+  it("reason '   ' -> 422, durum PENDING", async () => {
+    const id = await makeDeposit(ownPointId);
+    const res = await reject(id, operatorCookie, { reason: '   ' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toEqual(expect.any(String));
+    expect(await statusOf(id)).toBe('PENDING');
+  });
+
   it('gecerli gerekce -> 200 REJECTED, rejectReason ayni', async () => {
     const id = await makeDeposit(ownPointId);
     const res = await reject(id, operatorCookie, { reason: 'Atik uygun degil' });
