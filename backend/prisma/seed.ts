@@ -196,12 +196,6 @@ async function seedVerifiedDeposits(
       verifiedAt,
     };
 
-    await prisma.deposit.upsert({
-      where: { id: item.id },
-      update: depositData,
-      create: { id: item.id, ...depositData },
-    });
-
     const idempotencyKey = `deposit:${item.id}:earn`;
     const earnData = {
       userId: citizenId,
@@ -211,11 +205,18 @@ async function seedVerifiedDeposits(
       createdAt: verifiedAt,
     };
 
-    await prisma.pointTransaction.upsert({
-      where: { idempotencyKey },
-      update: earnData,
-      create: { ...earnData, idempotencyKey },
-    });
+    await prisma.$transaction([
+      prisma.deposit.upsert({
+        where: { id: item.id },
+        update: depositData,
+        create: { id: item.id, ...depositData },
+      }),
+      prisma.pointTransaction.upsert({
+        where: { idempotencyKey },
+        update: earnData,
+        create: { ...earnData, idempotencyKey },
+      }),
+    ]);
 
     totalPoints += estimate.points;
   }
@@ -262,11 +263,15 @@ async function seedPendingDeposits(
       verifiedAt: null,
     };
 
-    await prisma.deposit.upsert({
-      where: { id: item.id },
-      update: depositData,
-      create: { id: item.id, ...depositData },
-    });
+    // Demo sirasinda dogrulanmis olabilir: PENDING'e donerken defter kaydi da silinir (bakiye tutarli kalir).
+    await prisma.$transaction([
+      prisma.pointTransaction.deleteMany({ where: { depositId: item.id } }),
+      prisma.deposit.upsert({
+        where: { id: item.id },
+        update: depositData,
+        create: { id: item.id, ...depositData },
+      }),
+    ]);
   }
 
   return PENDING_DEMO_DEPOSITS.length;
@@ -297,10 +302,10 @@ async function main(): Promise<void> {
   const emails = users.map((u) => u.email).join(', ');
   if (staffPassword.fromEnv) {
     console.log(
-      `Seed tamam. Demo hesaplar: ${emails} / vatandas parolasi: ${DEMO_PASSWORD} / gorevli/yonetici parolasi: SEED_STAFF_PASSWORD (yazdirilmadi)`,
+      `Seed tamam. Demo hesaplar: ${emails} / vatandas parolasi: README (yazdirilmadi) / gorevli/yonetici parolasi: SEED_STAFF_PASSWORD (yazdirilmadi)`,
     );
   } else {
-    console.log(`Seed tamam. Demo hesaplar: ${emails} / parola: ${DEMO_PASSWORD}`);
+    console.log(`Seed tamam. Demo hesaplar: ${emails} / parola: README (yazdirilmadi)`);
   }
   console.log(
     `Demo ozet: ${verifiedSummary.verifiedCount} VERIFIED, ${pendingCount} PENDING, ${verifiedSummary.earnCount} EARN, toplam puan: ${verifiedSummary.totalPoints}`,
