@@ -9,6 +9,11 @@ import type { AuthRouterOptions } from './modules/auth/routes.ts';
 import { AppError } from './shared/errors.ts';
 import { rewardsRouter } from './modules/rewards/routes.ts';
 import { adminRouter } from './modules/admin/routes.ts';
+import { createScaleRouter } from './modules/scale/routes.ts';
+
+export interface AppOptions extends AuthRouterOptions {
+  scaleDeviceKey?: string;
+}
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
 const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) => {
@@ -28,7 +33,7 @@ const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) 
  * Uygulama fabrikasi. Moduller V1'den itibaren buraya baglanir:
  *   api.use('/auth', authRouter); api.use('/deposits', depositsRouter); ...
  */
-export function createApp(options: AuthRouterOptions = {}): Express {
+export function createApp(options: AppOptions = {}): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
@@ -44,6 +49,7 @@ export function createApp(options: AuthRouterOptions = {}): Express {
   api.use(wasteRouter);
   api.use(rewardsRouter);
   api.use(adminRouter);
+  api.use(createScaleRouter({ deviceKey: options.scaleDeviceKey ?? process.env.SCALE_DEVICE_KEY }));
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
