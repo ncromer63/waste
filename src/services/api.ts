@@ -83,6 +83,7 @@ export const api = {
 
   createDeposit: (body: DepositIn) => request<Deposit>('POST', '/deposits', body),
   myDeposits: (limit = 20) => request<Deposit[]>('GET', `/deposits/me?limit=${limit}`),
+  depositById: (id: string) => request<Deposit>('GET', `/deposits/${encodeURIComponent(id)}`),
 
   operatorDeposits: (status?: DepositStatus) =>
     request<Deposit[]>('GET', status ? `/operator/deposits?status=${status}` : '/operator/deposits'),

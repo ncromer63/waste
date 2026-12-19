@@ -105,15 +105,18 @@ export function AppLayout() {
             />
           </Link>
 
-          <nav aria-label="Ana gezinme" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <nav
+            aria-label="Ana gezinme"
+            className="order-3 flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:gap-2 sm:pb-0"
+          >
             {NAV_LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 end={l.end}
                 className={({ isActive }) =>
-                  `rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
-                    isActive ? 'bg-white/20 font-semibold text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
+                  `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    isActive ? 'bg-white/25 font-semibold text-white' : 'text-white/90 hover:bg-white/15 hover:text-white'
                   }`
                 }
               >
