@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StatCard } from '../../components/ui/StatCard.tsx';
-import { api, ApiError } from '../../services/api.ts';
+import { api, errorMessage } from '../../services/api.ts';
 
 type State = { kind: 'loading' } | { kind: 'ok' } | { kind: 'error'; message: string };
 
@@ -13,7 +13,7 @@ export function StatusPage() {
       .get<{ status: string }>('/health')
       .then(() => setState({ kind: 'ok' }))
       .catch((e: unknown) =>
-        setState({ kind: 'error', message: e instanceof ApiError ? e.message : 'Backend erisilemiyor.' }),
+        setState({ kind: 'error', message: errorMessage(e) }),
       );
   }, []);
 
@@ -21,7 +21,7 @@ export function StatusPage() {
   return (
     <section className="grid gap-4 sm:grid-cols-2">
       <StatCard label="Backend durumu" value={value} hint={state.kind === 'error' ? state.message : undefined} emphasis />
-      <p className="text-sm text-ink/70 sm:col-span-2">Bugünün atıkları, yarının enerjisi.</p>
+      <p className="text-sm text-ink/80 sm:col-span-2">Bugünün atıkları, yarının enerjisi.</p>
     </section>
   );
 }

@@ -3,7 +3,17 @@
 const nf = (digits: number) =>
   new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: digits });
 
-export const formatKg = (kg: number): string => `${nf(1).format(kg)} kg`;
+const dateFormat = new Intl.DateTimeFormat('tr-TR', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Istanbul',
+});
+
+// Agirlik sunucuda tamsayi gramdir; 3 basamak hicbir grami gizlemez.
+export const formatKg = (kg: number): string => `${nf(3).format(kg)} kg`;
 export const formatCo2e = (kg: number): string => `${nf(2).format(kg)} kg CO₂e`;
 export const formatKwh = (kwh: number): string => `${nf(1).format(kwh)} kWh`;
 export const formatPoints = (p: number): string => `${nf(0).format(p)} WP`;
+export const formatDate = (iso: string): string => dateFormat.format(new Date(iso));
