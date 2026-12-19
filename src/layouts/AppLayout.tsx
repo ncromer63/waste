@@ -1,35 +1,168 @@
-import { NavLink, Outlet } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useAuth } from '../app/AuthContext.tsx';
+import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
+import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 
-const links = [
-  { to: '/', label: 'Durum' },
-  { to: '/vatandas', label: 'Vatandaş' },
-  { to: '/gorevli', label: 'Görevli' },
-  { to: '/yonetim', label: 'Yönetim' },
+const NAV_LINKS = [
+  { to: '/', label: 'Durum', end: true },
+  { to: '/vatandas', label: 'Vatandaş', end: false },
+  { to: '/teslim', label: 'Teslim', end: false },
+  { to: '/gorevli', label: 'Görevli', end: false },
+  { to: '/yonetim', label: 'Yönetim', end: false },
 ];
 
 export function AppLayout() {
+  const { user, mode, logout, login, switchMode } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  async function handleLogout() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await logout();
+      navigate('/giris');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDemoRoleSwitch(email: string, password: string, role: 'CITIZEN' | 'OPERATOR' | 'ADMIN') {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await login({ email, password });
+      if (role === 'CITIZEN') navigate('/vatandas');
+      if (role === 'OPERATOR') navigate('/gorevli');
+      if (role === 'ADMIN') navigate('/yonetim');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="min-h-dvh">
-      <header className="bg-brand text-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <span className="text-lg font-bold tracking-wide">WASTE</span>
-          <nav className="flex gap-3 text-sm">
-            {links.map((l) => (
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+      {/* DEMO / Canli API mod cubugu */}
+      <div className="border-b border-support bg-deep text-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === 'demo' ? (
+              <>
+                <DemoBadge label="DEMO MODU" />
+                <span className="text-white/85">Sahte veri ile çalışıyor (sözleşmeye uyumlu).</span>
+              </>
+            ) : (
+              <span className="font-semibold text-accent">CANLI API MODU (/api/v1)</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {mode === 'demo' ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="mr-1 hidden text-white/70 sm:inline">Hızlı rol:</span>
+                {DEMO_ACCOUNTS.map((acc) => {
+                  const active = user?.email === acc.email;
+                  return (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void handleDemoRoleSwitch(acc.email, acc.password, acc.role)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-accent text-deep'
+                          : 'bg-white/10 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      {acc.role === 'CITIZEN' ? 'Vatandaş' : acc.role === 'OPERATOR' ? 'Görevli' : 'Yönetici'}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void switchMode(mode === 'demo' ? 'live' : 'demo')}
+              className="rounded-md border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/10"
+            >
+              {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Ana ust menu */}
+      <header className="bg-brand text-white shadow-sm">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <Link to="/" className="flex items-center gap-2.5">
+            <img
+              src="/brand/WASTE_Logo_Beyaz.png"
+              alt="WASTE"
+              className="h-8 w-auto object-contain"
+            />
+          </Link>
+
+          <nav aria-label="Ana gezinme" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {NAV_LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
-                end
-                className={({ isActive }) => (isActive ? 'font-semibold underline' : 'opacity-80')}
+                end={l.end}
+                className={({ isActive }) =>
+                  `rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
+                    isActive ? 'bg-white/20 font-semibold text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
+                  }`
+                }
               >
                 {l.label}
               </NavLink>
             ))}
           </nav>
+
+          <div className="flex items-center gap-2 text-xs">
+            {user ? (
+              <>
+                <span className="hidden font-medium text-white/95 md:inline">{user.name}</span>
+                <RoleBadge role={user.role} />
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleLogout()}
+                  className="rounded-lg border border-white/30 px-2.5 py-1 font-semibold text-white hover:bg-white/15"
+                >
+                  Çıkış
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/giris"
+                className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-deep transition hover:bg-white"
+              >
+                Giriş yap
+              </Link>
+            )}
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
         <Outlet />
       </main>
+
+      <footer className="border-t border-support bg-white/80 py-4 text-xs text-ink/70">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4">
+          <span>WASTE · Growtogether (KodRota 2026) — Bugünün atıkları, yarının enerjisi.</span>
+          <div className="flex items-center gap-4">
+            <Link to="/kvkk" className="font-medium text-brand underline hover:text-deep">
+              KVKK Aydınlatma Metni
+            </Link>
+            <span>Puanların parasal değeri yoktur.</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
