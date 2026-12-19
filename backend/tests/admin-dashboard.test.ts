@@ -274,7 +274,25 @@ describe('byWasteType', () => {
   });
 
   it('VERIFIED kaydi olmayan tur listede yok', async () => {
+    // On kosul: yalniz PENDING ve REJECTED teslimi olan bir tur kesin olarak var olsun.
+    const unverified = await prisma.wasteType.create({
+      data: {
+        code: 'TEST_UNVERIFIED_ONLY',
+        name: 'Sentetik dogrulanmamis tur',
+        pointFactor: 1,
+        ts: 0.2,
+        vs: 0.9,
+        bmp: 0.4,
+        climateFactorKey: 'food',
+      },
+    });
+    for (const status of ['PENDING', 'REJECTED'] as const) {
+      await prisma.deposit.create({
+        data: { userId: citizenId, wasteTypeId: unverified.id, pointId, declaredWeightG: 4_000, status },
+      });
+    }
     const res = await dashboard(adminCookie);
+    expect((res.body.byWasteType as Array<{ code: string }>).some((e) => e.code === unverified.code)).toBe(false);
     const list = res.body.byWasteType as Array<{ code: string }>;
     const verifiedTypeCodes = new Set(
       (

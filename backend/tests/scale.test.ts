@@ -167,34 +167,34 @@ describe('POST /scale/readings govde dogrulama', () => {
     ['eventId 101 karakter', { eventId: 'e'.repeat(101) }],
     ['pointId bos', { pointId: '' }],
     ['pointId 65 karakter', { pointId: 'p'.repeat(65) }],
-  ])('%s -> 400 VALIDATION_ERROR', async (_name, over) => {
+  ])('%s -> 422 VALIDATION_ERROR', async (_name, over) => {
     const res = await post(validBody(over));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('weightKg NaN/Infinity (JSON null olarak gider) -> 400', async () => {
+  it('weightKg NaN/Infinity (JSON null olarak gider) -> 422', async () => {
     for (const w of [Number.NaN, Number.POSITIVE_INFINITY]) {
       const res = await post(validBody({ weightKg: w }));
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(422);
     }
   });
 
-  it('eventId eksik -> 400', async () => {
+  it('eventId eksik -> 422', async () => {
     const res = await post({ pointId: ownPointId, weightKg: 1 });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('pointId eksik -> 400', async () => {
+  it('pointId eksik -> 422', async () => {
     const res = await post({ eventId: nextEvent(), weightKg: 1 });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('bos govde -> 400', async () => {
+  it('bos govde -> 422', async () => {
     const res = await post({});
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
   });
 
   it('weightKg 50 (sinir) -> 201', async () => {
@@ -260,10 +260,10 @@ describe('GET /scale/latest', () => {
     expect((await latest(`?pointId=${ownPointId}`, adminCookie)).status).toBe(403);
   });
 
-  it('pointId yok veya bos -> 400 VALIDATION_ERROR', async () => {
+  it('pointId yok veya bos -> 422 VALIDATION_ERROR', async () => {
     for (const q of ['', '?pointId=']) {
       const res = await latest(q, operatorCookie);
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(422);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
     }
   });
@@ -344,9 +344,9 @@ describe('denetim sonrasi sertlestirme (T-72 security-auditor)', () => {
     expect(await prisma.scaleReading.count({ where: { eventId } })).toBe(2);
   });
 
-  it('0.0004 kg (0 grama yuvarlanir) -> 400', async () => {
+  it('0.0004 kg (0 grama yuvarlanir) -> 422', async () => {
     const res = await post(validBody({ weightKg: 0.0004 }));
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
   });
 
   it('secenek ve env anahtari yoksa (uretim yolu) 401', async () => {
@@ -361,9 +361,9 @@ describe('denetim sonrasi sertlestirme (T-72 security-auditor)', () => {
     }
   });
 
-  it('dizi pointId sorgusu -> 400', async () => {
+  it('dizi pointId sorgusu -> 422', async () => {
     const res = await latest('?pointId=a&pointId=b', operatorCookie);
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
   });
 
   it('env: kisa anahtar reddedilir, bos anahtar tanimsiz sayilir, bosluk kirpilir', async () => {
@@ -372,5 +372,28 @@ describe('denetim sonrasi sertlestirme (T-72 security-auditor)', () => {
     expect(() => loadEnv({ ...base, SCALE_DEVICE_KEY: '1234' })).toThrow(/SCALE_DEVICE_KEY/);
     expect(loadEnv({ ...base, SCALE_DEVICE_KEY: '' }).SCALE_DEVICE_KEY).toBeUndefined();
     expect(loadEnv({ ...base, SCALE_DEVICE_KEY: ` ${KEY}\r` }).SCALE_DEVICE_KEY).toBe(KEY);
+  });
+});
+
+describe('POST /scale/readings hiz limiti (N-3)', () => {
+  it('limit anahtar kontrolunden once: yanlis anahtarlar sayilir, sonra dogru anahtar da 429', async () => {
+    const limited = (await import('../src/app.ts')).createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 3 });
+    for (let i = 0; i < 3; i++) {
+      const res = await post(validBody(), WRONG_SAME_LEN, limited);
+      expect(res.status).toBe(401);
+    }
+    const blocked = await post(validBody(), KEY, limited);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    expect(JSON.stringify(blocked.body)).not.toContain(KEY);
+  });
+
+  it('sayac uygulama ornegine ozel: dolan ornek digerini etkilemez', async () => {
+    const { createApp } = await import('../src/app.ts');
+    const first = createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 1 });
+    const second = createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 1 });
+    expect((await post(validBody(), KEY, first)).status).toBe(201);
+    expect((await post(validBody(), KEY, first)).status).toBe(429);
+    expect((await post(validBody(), KEY, second)).status).toBe(201);
   });
 });

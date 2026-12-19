@@ -67,13 +67,20 @@ export function findActiveCollectionPointById(id: string): Promise<{ id: string 
   return prisma.collectionPoint.findFirst({ where: { id, active: true }, select: { id: true } });
 }
 
-export function insertDeposit(data: {
-  userId: string;
-  wasteTypeId: string;
-  pointId: string;
-  declaredWeightG: number;
-}): Promise<DepositRow> {
-  return prisma.deposit.create({ data: { ...data, status: 'PENDING' }, include: depositInclude });
+export function countPendingDeposits(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+  return tx.deposit.count({ where: { userId, status: 'PENDING' } });
+}
+
+export function insertDeposit(
+  tx: Prisma.TransactionClient,
+  data: {
+    userId: string;
+    wasteTypeId: string;
+    pointId: string;
+    declaredWeightG: number;
+  },
+): Promise<DepositRow> {
+  return tx.deposit.create({ data: { ...data, status: 'PENDING' }, include: depositInclude });
 }
 
 export function findDepositsByUser(userId: string, limit: number): Promise<DepositRow[]> {
