@@ -388,8 +388,12 @@ describe('POST /scale/readings hiz limiti (N-3)', () => {
     expect(JSON.stringify(blocked.body)).not.toContain(KEY);
   });
 
-  it('limit uygulama ornegine ozel: varsayilan uygulama etkilenmez', async () => {
-    const res = await post(validBody({ eventId: nextEvent() }));
-    expect(res.status).toBe(201);
+  it('sayac uygulama ornegine ozel: dolan ornek digerini etkilemez', async () => {
+    const { createApp } = await import('../src/app.ts');
+    const first = createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 1 });
+    const second = createApp({ scaleDeviceKey: KEY, scaleReadingLimit: 1 });
+    expect((await post(validBody(), KEY, first)).status).toBe(201);
+    expect((await post(validBody(), KEY, first)).status).toBe(429);
+    expect((await post(validBody(), KEY, second)).status).toBe(201);
   });
 });
