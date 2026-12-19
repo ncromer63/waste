@@ -153,7 +153,7 @@ describe('GET /operator/deposits', () => {
 });
 
 describe('POST /operator/deposits/{id}/verify', () => {
-  it('olumlu: 200, VERIFIED, V1 hesabi null', async () => {
+  it('olumlu: 200, VERIFIED, V2 hesabi dolu (T-40)', async () => {
     const id = await makeDeposit(ownPointId);
     const res = await verify(id, operatorCookie, verifyBody({ verifiedWeightKg: 11.5, quality: 'normal', weightSource: 'SCALE' }));
     expect(res.status).toBe(200);
@@ -162,9 +162,10 @@ describe('POST /operator/deposits/{id}/verify', () => {
     expect(res.body.verifiedWeightKg).toBe(11.5);
     expect(res.body.quality).toBe('normal');
     expect(res.body.weightSource).toBe('SCALE');
-    expect(res.body.points ?? null).toBeNull();
-    expect(res.body.co2eAvoidedKg ?? null).toBeNull();
-    expect(res.body.energyKwh ?? null).toBeNull();
+    expect(res.body.points).toBeGreaterThan(0);
+    expect(res.body.co2eAvoidedKg).toBeGreaterThan(0);
+    expect(res.body.energyKwh).toBeGreaterThan(0);
+    expect(typeof res.body.coefficientVersion).toBe('string');
     expect(await statusOf(id)).toBe('VERIFIED');
   });
 
@@ -286,7 +287,7 @@ describe('POST /operator/deposits/{id}/reject', () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('REJECTED');
     expect(res.body.rejectReason).toBe('Atik uygun degil');
-    expect(res.body.points ?? null).toBeNull();
+    expect(res.body.points ?? 0).toBe(0); // sozlesme: ret puan 0
     expect(await statusOf(id)).toBe('REJECTED');
   });
 
