@@ -16,10 +16,12 @@ export const getCollectionPoints: RequestHandler = async (_req, res) => {
   res.json(await listCollectionPoints());
 };
 
-export const postDeposit: RequestHandler = async (req, res) => {
-  const input = depositInSchema.parse(req.body);
-  res.status(201).json(await createDeposit(req.user!, input));
-};
+export function createPostDeposit(maxPendingDeposits: number): RequestHandler {
+  return async (req, res) => {
+    const input = depositInSchema.parse(req.body);
+    res.status(201).json(await createDeposit(req.user!, input, maxPendingDeposits));
+  };
+}
 
 export const getMyDeposits: RequestHandler = async (req, res) => {
   const { limit } = depositListQuerySchema.parse(req.query);

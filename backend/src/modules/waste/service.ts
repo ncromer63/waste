@@ -13,6 +13,7 @@ import {
   findDepositById,
   findDepositsByUser,
   insertDeposit,
+  countPendingDeposits,
   findOperatorDeposits,
   findOperatorDepositById,
   updatePendingDeposit,
@@ -89,13 +90,24 @@ async function assertActiveRefs(input: DepositIn): Promise<void> {
   if (!(await findActiveCollectionPointById(input.collectionPointId))) throw invalidRef('Toplama noktasi');
 }
 
-export async function createDeposit(user: AuthUser, input: DepositIn): Promise<DepositOut> {
+export const MAX_PENDING_DEPOSITS = 20;
+
+export async function createDeposit(
+  user: AuthUser,
+  input: DepositIn,
+  maxPendingDeposits = MAX_PENDING_DEPOSITS,
+): Promise<DepositOut> {
   await assertActiveRefs(input);
-  const row = await insertDeposit({
-    userId: user.id,
-    wasteTypeId: input.wasteTypeId,
-    pointId: input.collectionPointId,
-    declaredWeightG: kgToG(input.declaredWeightKg),
+  const row = await prisma.$transaction(async (tx) => {
+    if ((await countPendingDeposits(tx, user.id)) >= maxPendingDeposits) {
+      throw new AppError(429, 'RATE_LIMITED', 'Cok fazla bekleyen teslim. Gorevli onayini bekleyin.');
+    }
+    return insertDeposit(tx, {
+      userId: user.id,
+      wasteTypeId: input.wasteTypeId,
+      pointId: input.collectionPointId,
+      declaredWeightG: kgToG(input.declaredWeightKg),
+    });
   });
   return toDepositOut(row);
 }
