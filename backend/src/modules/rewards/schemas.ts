@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { methodologyOutSchema } from '../../shared/methodology.ts';
+
+export { methodologyOutSchema, type MethodologyOut } from '../../shared/methodology.ts';
 
 export const pointTransactionTypeSchema = z.enum(['EARN', 'REVERSAL']);
 export type PointTransactionType = z.infer<typeof pointTransactionTypeSchema>;
@@ -12,14 +15,6 @@ export const pointTransactionOutSchema = z.object({
   createdAt: z.string(),
 });
 export type PointTransactionOut = z.infer<typeof pointTransactionOutSchema>;
-
-/** contracts/openapi.yaml: Methodology. */
-export const methodologyOutSchema = z.object({
-  coefficientVersion: z.string(),
-  climateSource: z.string(),
-  note: z.string(),
-});
-export type MethodologyOut = z.infer<typeof methodologyOutSchema>;
 
 /** contracts/openapi.yaml: CitizenSummary. */
 export const citizenSummaryOutSchema = z.object({

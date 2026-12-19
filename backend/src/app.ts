@@ -8,6 +8,7 @@ import { createAuthRouter } from './modules/auth/routes.ts';
 import type { AuthRouterOptions } from './modules/auth/routes.ts';
 import { AppError } from './shared/errors.ts';
 import { rewardsRouter } from './modules/rewards/routes.ts';
+import { adminRouter } from './modules/admin/routes.ts';
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
 const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) => {
@@ -42,6 +43,7 @@ export function createApp(options: AuthRouterOptions = {}): Express {
   api.use('/auth', createAuthRouter(options));
   api.use(wasteRouter);
   api.use(rewardsRouter);
+  api.use(adminRouter);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
