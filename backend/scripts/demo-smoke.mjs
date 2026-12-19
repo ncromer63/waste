@@ -5,7 +5,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BASE_URL = (process.env.BASE_URL ?? 'http://127.0.0.1:3000/api/v1').replace(/\/+$/, '');
+const DEFAULT_BASE_URL = 'http://127.0.0.1:3000/api/v1';
+const trimmedBaseUrl = process.env.BASE_URL?.trim() ?? '';
+const BASE_URL = (trimmedBaseUrl || DEFAULT_BASE_URL).replace(/\/+$/, '');
+const SESSION_COOKIE_NAME = 'waste_session';
+const REQUEST_TIMEOUT_MS = 10000;
 const DECLARED_WEIGHT_KG = 3;
 const VERIFIED_WEIGHT_KG = 2.8;
 const MAX_PENDING_DEPOSITS = 20;
@@ -26,12 +30,27 @@ function loadDemoPassword() {
 }
 
 function extractSessionCookie(headers) {
-  const list = typeof headers.getSetCookie === 'function' ? headers.getSetCookie() : [];
-  const combined = list.length > 0 ? list.join(', ') : (headers.get('set-cookie') ?? '');
-  const named = /waste_session=[^;\s,]+/.exec(combined);
-  if (named) return named[0];
-  const first = (list[0] ?? headers.get('set-cookie') ?? '').split(';')[0]?.trim();
-  return first || null;
+  let sessionCookie = null;
+  if (typeof headers.getSetCookie === 'function') {
+    for (const rawCookie of headers.getSetCookie()) {
+      const pair = rawCookie.split(';', 1)[0]?.trim() ?? '';
+      const eqIndex = pair.indexOf('=');
+      if (eqIndex === -1) continue;
+      const name = pair.slice(0, eqIndex).trim();
+      if (name !== SESSION_COOKIE_NAME) continue;
+      const value = pair.slice(eqIndex + 1).trim();
+      sessionCookie = value.length > 0 && !/\s/.test(value) ? `${SESSION_COOKIE_NAME}=${value}` : null;
+    }
+    return sessionCookie;
+  }
+
+  const combined = headers.get('set-cookie') ?? '';
+  const pattern = /(?:^|,\s*)waste_session=([^;,]*)/g;
+  for (const match of combined.matchAll(pattern)) {
+    const value = (match[1] ?? '').trim();
+    sessionCookie = value.length > 0 && !/\s/.test(value) ? `${SESSION_COOKIE_NAME}=${value}` : null;
+  }
+  return sessionCookie;
 }
 
 async function request(method, endpoint, { cookie, headers, body } = {}) {
@@ -43,6 +62,7 @@ async function request(method, endpoint, { cookie, headers, body } = {}) {
       method,
       headers: reqHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     const text = await res.text();
     let data = null;
@@ -68,6 +88,10 @@ async function login(email, password) {
 
 function isPositiveFinite(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function isWeightMatch(actual, expected) {
+  return typeof actual === 'number' && Number.isFinite(actual) && Math.abs(actual - expected) < WEIGHT_EPSILON;
 }
 
 function formatNumber(value) {
@@ -125,8 +149,7 @@ async function runScaleChecks(scaleDeviceKey, pointId, operatorCookie, citizenCo
   const dupPassed =
     dupRes.status === 201 &&
     dupRes.data?.eventId === eventId &&
-    typeof dupRes.data?.weightKg === 'number' &&
-    Math.abs(dupRes.data.weightKg - VERIFIED_WEIGHT_KG) < WEIGHT_EPSILON;
+    isWeightMatch(dupRes.data?.weightKg, VERIFIED_WEIGHT_KG);
   record(
     'tarti ayni eventId 201',
     dupPassed,
@@ -137,14 +160,16 @@ async function runScaleChecks(scaleDeviceKey, pointId, operatorCookie, citizenCo
   const opLatestRes = operatorCookie
     ? await request('GET', latestQuery, { cookie: operatorCookie })
     : { status: 0, data: null };
+  const receivedAtValid =
+    typeof opLatestRes.data?.receivedAt === 'string' && opLatestRes.data.receivedAt.trim().length > 0;
   const opLatestOk =
     opLatestRes.status === 200 &&
-    typeof opLatestRes.data?.weightKg === 'number' &&
-    typeof opLatestRes.data?.receivedAt === 'string';
+    isWeightMatch(opLatestRes.data?.weightKg, VERIFIED_WEIGHT_KG) &&
+    receivedAtValid;
   record(
     'tarti gorevli /scale/latest 200',
     opLatestOk,
-    `status=${opLatestRes.status}, weightKg=${formatNumber(opLatestRes.data?.weightKg)}`,
+    `status=${opLatestRes.status}, weightKg=${formatNumber(opLatestRes.data?.weightKg)}, receivedAt=${receivedAtValid ? opLatestRes.data.receivedAt : 'yok'}`,
   );
 
   const citLatestRes = citizenCookie
@@ -232,7 +257,9 @@ async function main() {
 
   // 4. Teslim olusturma
   let depositId = null;
-  if (citizenCookie && selectedType?.id && selectedPoint?.id) {
+  if (!operatorCookie) {
+    console.log('ATLANDI  teslim 201 PENDING (gorevli oturumu yok; PENDING biriktirmemek icin atlandi)');
+  } else if (citizenCookie && selectedType?.id && selectedPoint?.id) {
     const depRes = await request('POST', '/deposits', {
       cookie: citizenCookie,
       body: {
@@ -244,11 +271,12 @@ async function main() {
     const depOk =
       depRes.status === 201 &&
       depRes.data?.status === 'PENDING' &&
-      typeof depRes.data?.id === 'string';
+      typeof depRes.data?.id === 'string' &&
+      depRes.data.id.trim().length > 0;
     if (depOk) depositId = depRes.data.id;
     record('teslim 201 PENDING', depOk, `status=${depRes.status}, durum=${depRes.data?.status ?? 'yok'}`);
   } else {
-    record('teslim 201 PENDING', false, 'oturum veya katalog verisi eksik');
+    record('teslim 201 PENDING', false, 'vatandas oturumu veya katalog verisi eksik');
   }
 
   // 5. Gorevli dogrulamasi ve hesap alanlari
@@ -266,6 +294,7 @@ async function main() {
     const verOk =
       verRes.status === 200 &&
       d?.status === 'VERIFIED' &&
+      isWeightMatch(d?.verifiedWeightKg, VERIFIED_WEIGHT_KG) &&
       isPositiveFinite(d?.points) &&
       isPositiveFinite(d?.co2eAvoidedKg) &&
       isPositiveFinite(d?.energyKwh) &&
@@ -275,7 +304,7 @@ async function main() {
     record(
       'dogrulama 200 VERIFIED',
       verOk,
-      `status=${verRes.status}, puan=${d?.points ?? 'yok'}, co2e=${formatNumber(d?.co2eAvoidedKg)}, kWh=${formatNumber(d?.energyKwh)}, surum=${d?.coefficientVersion ?? 'yok'}`,
+      `status=${verRes.status}, kg=${formatNumber(d?.verifiedWeightKg)}, puan=${d?.points ?? 'yok'}, co2e=${formatNumber(d?.co2eAvoidedKg)}, kWh=${formatNumber(d?.energyKwh)}, surum=${d?.coefficientVersion ?? 'yok'}`,
     );
   } else {
     record('dogrulama 200 VERIFIED', false, 'gorevli oturumu veya teslim kimligi yok');
@@ -321,16 +350,20 @@ async function main() {
   const txRes = citizenCookie
     ? await request('GET', '/rewards/transactions', { cookie: citizenCookie })
     : { status: 0, data: null };
-  const firstTx = Array.isArray(txRes.data) ? txRes.data[0] : null;
+  const firstTx = Array.isArray(txRes.data) ? (txRes.data[0] ?? null) : null;
   const txOk =
     txRes.status === 200 &&
+    verified !== null &&
+    depositId !== null &&
     firstTx !== null &&
-    firstTx?.type === 'EARN' &&
-    (!depositId || firstTx?.depositId === depositId);
+    typeof firstTx === 'object' &&
+    firstTx.type === 'EARN' &&
+    firstTx.depositId === depositId &&
+    firstTx.amount === verified.points;
   record(
     '/rewards/transactions ilk kayit EARN',
     txOk,
-    `status=${txRes.status}, type=${firstTx?.type ?? 'yok'}, amount=${firstTx?.amount ?? 'yok'}`,
+    `status=${txRes.status}, type=${firstTx?.type ?? 'yok'}, amount=${firstTx?.amount ?? 'yok'}, beklenen=${verified?.points ?? 'yok'}`,
   );
 
   // 9. Yonetici /admin/dashboard kg farki
@@ -339,7 +372,6 @@ async function main() {
     : { status: 0, data: null };
   const dashBefore = dashBeforeRes.data;
   const dashAfter = dashAfterRes.data;
-  const expectedKg = typeof verified?.verifiedWeightKg === 'number' ? verified.verifiedWeightKg : VERIFIED_WEIGHT_KG;
   const kgDiff =
     typeof dashAfter?.verifiedKg === 'number' && typeof dashBefore?.verifiedKg === 'number'
       ? dashAfter.verifiedKg - dashBefore.verifiedKg
@@ -348,12 +380,11 @@ async function main() {
     dashBeforeRes.status === 200 &&
     dashAfterRes.status === 200 &&
     verified !== null &&
-    kgDiff !== null &&
-    Math.abs(kgDiff - expectedKg) < WEIGHT_EPSILON;
+    isWeightMatch(kgDiff, VERIFIED_WEIGHT_KG);
   record(
     '/admin/dashboard kg farki',
     dashOk,
-    `once=${formatNumber(dashBefore?.verifiedKg)}, sonra=${formatNumber(dashAfter?.verifiedKg)}, fark=${formatNumber(kgDiff)}, beklenen=${expectedKg}`,
+    `once=${formatNumber(dashBefore?.verifiedKg)}, sonra=${formatNumber(dashAfter?.verifiedKg)}, fark=${formatNumber(kgDiff)}, beklenen=${VERIFIED_WEIGHT_KG}`,
   );
 
   // 10. Vatandas /admin/dashboard yetkisiz (403)
@@ -364,24 +395,32 @@ async function main() {
 
   // 11. Vatandas PENDING sayisi teslim tavaninin altinda
   const mineRes = citizenCookie
-    ? await request('GET', '/deposits/me?limit=100', { cookie: citizenCookie })
+    ? await request('GET', '/deposits/me?status=PENDING&limit=100', { cookie: citizenCookie })
     : { status: 0, data: null };
-  const listPending =
-    mineRes.status === 200 && Array.isArray(mineRes.data)
-      ? mineRes.data.filter((item) => item?.status === 'PENDING').length
-      : null;
+  const mineIsArray = mineRes.status === 200 && Array.isArray(mineRes.data);
+  const listPending = mineIsArray
+    ? mineRes.data.filter((item) => item?.status === 'PENDING').length
+    : null;
   const summaryPending =
-    typeof summaryAfter?.pendingCount === 'number' ? summaryAfter.pendingCount : null;
+    summaryAfterRes.status === 200 &&
+    typeof summaryAfter?.pendingCount === 'number' &&
+    Number.isFinite(summaryAfter.pendingCount)
+      ? summaryAfter.pendingCount
+      : null;
   const pendingCount =
-    summaryPending !== null && listPending !== null
-      ? Math.max(summaryPending, listPending)
-      : (summaryPending ?? listPending);
-  const pendingOk = mineRes.status === 200 && pendingCount !== null && pendingCount < MAX_PENDING_DEPOSITS;
-  record(
-    'vatandas PENDING sayisi < 20',
-    pendingOk,
-    `PENDING=${pendingCount ?? 'yok'} / tavan ${MAX_PENDING_DEPOSITS}`,
-  );
+    listPending !== null
+      ? summaryPending !== null
+        ? Math.max(listPending, summaryPending)
+        : listPending
+      : null;
+  const pendingOk = mineIsArray && pendingCount !== null && pendingCount < MAX_PENDING_DEPOSITS;
+  const pendingDetail =
+    mineRes.status !== 200
+      ? `status=${mineRes.status}`
+      : !Array.isArray(mineRes.data)
+        ? 'status=200, dizi degil'
+        : `PENDING=${pendingCount} / tavan ${MAX_PENDING_DEPOSITS}`;
+  record('vatandas PENDING sayisi < 20', pendingOk, pendingDetail);
 
   // 12. Tarti (P1, SCALE_DEVICE_KEY tanimliysa)
   await runScaleChecks(scaleDeviceKey, selectedPoint?.id ?? null, operatorCookie, citizenCookie, record);
