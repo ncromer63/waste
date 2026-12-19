@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const scaleReadingInSchema = z
   .object({
     pointId: z.string().min(1).max(64),
-    weightKg: z.number().finite().positive().max(50),
+    weightKg: z.number().finite().min(0.001).max(50),
     eventId: z.string().min(1).max(100),
   })
   .strict();

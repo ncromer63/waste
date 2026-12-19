@@ -7,7 +7,8 @@ import { ipLimiter } from '../../shared/rate-limit.ts';
 import { getLatest, postReading } from './controller.ts';
 
 function requireDeviceKey(deviceKey: string | undefined): RequestHandler {
-  const expected = deviceKey?.trim() ? createHash('sha256').update(deviceKey).digest() : undefined;
+  const key = deviceKey?.trim();
+  const expected = key ? createHash('sha256').update(key).digest() : undefined;
   return (req, _res, next) => {
     const supplied = req.get('X-Device-Key');
     // Ozetler esit uzunluktadir; ham anahtar hata mesajina tasinmaz.

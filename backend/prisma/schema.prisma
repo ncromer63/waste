@@ -68,10 +68,11 @@ model ScaleReading {
   id         String          @id @default(cuid())
   pointId    String
   weightG    Int
-  eventId    String          @unique
+  eventId    String
   receivedAt DateTime        @default(now())
   point      CollectionPoint @relation(fields: [pointId], references: [id])
 
+  @@unique([pointId, eventId])
   @@index([pointId, receivedAt])
 }
 

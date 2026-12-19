@@ -9,7 +9,7 @@ CREATE TABLE "ScaleReading" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ScaleReading_eventId_key" ON "ScaleReading"("eventId");
+CREATE UNIQUE INDEX "ScaleReading_pointId_eventId_key" ON "ScaleReading"("pointId", "eventId");
 
 -- CreateIndex
 CREATE INDEX "ScaleReading_pointId_receivedAt_idx" ON "ScaleReading"("pointId", "receivedAt");

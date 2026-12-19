@@ -23,7 +23,7 @@ function toReadingOut(row: ScaleReading): ScaleReadingOut {
 }
 
 export async function createReading(input: ScaleReadingIn): Promise<ScaleReadingOut> {
-  const existing = await findReadingByEventId(input.eventId);
+  const existing = await findReadingByEventId(input.pointId, input.eventId);
   if (existing) return toReadingOut(existing);
 
   if (!(await findActiveCollectionPointById(input.pointId))) {
@@ -40,7 +40,7 @@ export async function createReading(input: ScaleReadingIn): Promise<ScaleReading
   } catch (error) {
     // Eszamanli tekrar ilk kaydi degistirmeden dondurur.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      const current = await findReadingByEventId(input.eventId);
+      const current = await findReadingByEventId(input.pointId, input.eventId);
       if (current) return toReadingOut(current);
     }
     throw error;

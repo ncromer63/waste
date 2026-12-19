@@ -226,7 +226,7 @@ describe('POST /scale/readings idempotentlik ve gram', () => {
     expect(first.status).toBe(201);
     expect(second.status).toBe(201);
     expect(await prisma.scaleReading.count({ where: { eventId } })).toBe(1);
-    const row = await prisma.scaleReading.findUniqueOrThrow({ where: { eventId } });
+    const row = await prisma.scaleReading.findUniqueOrThrow({ where: { pointId_eventId: { pointId: ownPointId, eventId } } });
     expect(row.weightG).toBe(3000);
     expect(second.body.id).toBe(first.body.id);
   });
@@ -245,7 +245,7 @@ describe('POST /scale/readings idempotentlik ve gram', () => {
     const res = await post(validBody({ eventId, weightKg: 1.2345 }));
     expect(res.status).toBe(201);
     expect(res.body.weightKg).toBe(1.235);
-    const row = await prisma.scaleReading.findUniqueOrThrow({ where: { eventId } });
+    const row = await prisma.scaleReading.findUniqueOrThrow({ where: { pointId_eventId: { pointId: ownPointId, eventId } } });
     expect(row.weightG).toBe(1235);
   });
 });
@@ -329,5 +329,48 @@ describe('GET /scale/latest', () => {
     const other = await latest(`?pointId=${otherPointId}`, operatorCookie);
     expect(unknown.status).toBe(404);
     expect(unknown.body).toEqual(other.body);
+  });
+});
+
+describe('denetim sonrasi sertlestirme (T-72 security-auditor)', () => {
+  it('ayni eventId farkli noktada ayri kayit olur (nokta basina tekil)', async () => {
+    const eventId = nextEvent();
+    const a = await post(validBody({ eventId, weightKg: 2 }));
+    const b = await post(validBody({ eventId, weightKg: 4, pointId: otherPointId }));
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+    expect(b.body.pointId).toBe(otherPointId);
+    expect(b.body.weightKg).toBe(4);
+    expect(await prisma.scaleReading.count({ where: { eventId } })).toBe(2);
+  });
+
+  it('0.0004 kg (0 grama yuvarlanir) -> 400', async () => {
+    const res = await post(validBody({ weightKg: 0.0004 }));
+    expect(res.status).toBe(400);
+  });
+
+  it('secenek ve env anahtari yoksa (uretim yolu) 401', async () => {
+    const saved = process.env.SCALE_DEVICE_KEY;
+    delete process.env.SCALE_DEVICE_KEY;
+    try {
+      const { createApp } = await import('../src/app.ts');
+      const res = await post(validBody(), KEY, createApp());
+      expect(res.status).toBe(401);
+    } finally {
+      if (saved !== undefined) process.env.SCALE_DEVICE_KEY = saved;
+    }
+  });
+
+  it('dizi pointId sorgusu -> 400', async () => {
+    const res = await latest('?pointId=a&pointId=b', operatorCookie);
+    expect(res.status).toBe(400);
+  });
+
+  it('env: kisa anahtar reddedilir, bos anahtar tanimsiz sayilir, bosluk kirpilir', async () => {
+    const { loadEnv } = await import('../src/config/env.ts');
+    const base = { AUTH_SECRET: 'x'.repeat(32) };
+    expect(() => loadEnv({ ...base, SCALE_DEVICE_KEY: '1234' })).toThrow(/SCALE_DEVICE_KEY/);
+    expect(loadEnv({ ...base, SCALE_DEVICE_KEY: '' }).SCALE_DEVICE_KEY).toBeUndefined();
+    expect(loadEnv({ ...base, SCALE_DEVICE_KEY: ` ${KEY}\r` }).SCALE_DEVICE_KEY).toBe(KEY);
   });
 });
