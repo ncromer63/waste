@@ -44,7 +44,8 @@ export async function rotateSession(input: {
 }) {
   await prisma.$transaction(async (tx) => {
     await tx.session.deleteMany({
-      where: { userId: input.userId, expiresAt: { lte: input.revokedAt } },
+      // Suresi gecmis ve daha once iptal edilmis oturumlar tabloda birikmez.
+      where: { userId: input.userId, OR: [{ expiresAt: { lte: input.revokedAt } }, { revokedAt: { not: null } }] },
     });
     if (input.previousTokenHash) {
       await tx.session.updateMany({

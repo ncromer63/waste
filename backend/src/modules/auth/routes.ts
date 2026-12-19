@@ -78,7 +78,7 @@ export function createAuthRouter(options: AuthRouterOptions = {}): Router {
     options.authLoginWindowMs ?? AUTH_LOGIN_WINDOW_MS,
     options.authLoginAccountLimit ?? AUTH_LOGIN_ACCOUNT_LIMIT,
     loginMessage,
-    true,
+    false,
     loginAccountKey,
     // Yalniz basarili girisler sayilir: baskasinin e-postasiyla yanlis deneme hesabi kilitleyemez.
     true,
