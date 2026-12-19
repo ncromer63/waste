@@ -17,3 +17,39 @@ export const collectionPointOutSchema = z.object({
   capacityKg: z.number(),
 });
 export type CollectionPointOut = z.infer<typeof collectionPointOutSchema>;
+
+/** contracts/openapi.yaml: DepositIn. Bilinmeyen alanlar (userId, status...) yok sayilir. */
+export const depositInSchema = z.object({
+  wasteTypeId: z.string().min(1),
+  collectionPointId: z.string().min(1),
+  declaredWeightKg: z.number().finite().positive().max(50),
+});
+export type DepositIn = z.infer<typeof depositInSchema>;
+
+/** GET /deposits/me?limit= : 1..100, varsayilan 20. */
+export const depositListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const depositStatusSchema = z.enum(['PENDING', 'VERIFIED', 'REJECTED']);
+
+/** contracts/openapi.yaml: Deposit. Puan/co2e/enerji V2'ye kadar null. */
+export const depositOutSchema = z.object({
+  id: z.string(),
+  wasteType: wasteTypeOutSchema,
+  collectionPoint: collectionPointOutSchema,
+  declaredWeightKg: z.number(),
+  verifiedWeightKg: z.number().nullable(),
+  quality: z.enum(['good', 'normal', 'low']).nullable(),
+  weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']).nullable(),
+  status: depositStatusSchema,
+  rejectReason: z.string().nullable(),
+  points: z.number().int().nullable(),
+  co2eAvoidedKg: z.number().nullable(),
+  energyKwh: z.number().nullable(),
+  coefficientVersion: z.string().nullable(),
+  isDemo: z.boolean(),
+  createdAt: z.string(),
+  verifiedAt: z.string().nullable(),
+});
+export type DepositOut = z.infer<typeof depositOutSchema>;
