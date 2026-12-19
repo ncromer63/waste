@@ -6,6 +6,7 @@ import {
   type AdminDashboardOut,
   type AdminWasteTypeBreakdown,
 } from './schemas.ts';
+import { parseOutput } from '../../shared/output.ts';
 
 function compareWasteTypeBreakdown(a: AdminWasteTypeBreakdown, b: AdminWasteTypeBreakdown): number {
   if (b.verifiedKg !== a.verifiedKg) return b.verifiedKg - a.verifiedKg;
@@ -36,7 +37,7 @@ function buildWasteTypeBreakdown(snapshot: AdminDashboardSnapshot): AdminWasteTy
 export async function getAdminDashboard(): Promise<AdminDashboardOut> {
   const snapshot = await readAdminDashboardSnapshot();
 
-  return adminDashboardOutSchema.parse({
+  return parseOutput(adminDashboardOutSchema, {
     verifiedKg: gToKg(snapshot.verifiedWeightG),
     co2eAvoidedKg: gToKg(snapshot.co2eAvoidedG),
     energyKwh: whToKwh(snapshot.energyWh),

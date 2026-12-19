@@ -36,12 +36,13 @@ import {
   type RejectIn,
   type WasteTypeOut,
 } from './schemas.ts';
+import { parseOutput } from '../../shared/output.ts';
 
 // Modul yuklenirken dogrulanir; gecersiz katsayilarla sunucu baslamaz.
 const coefficients = loadCoefficients();
 
 function toCollectionPointOut(r: CollectionPointRow): CollectionPointOut {
-  return collectionPointOutSchema.parse({
+  return parseOutput(collectionPointOutSchema, {
     id: r.id,
     name: r.name,
     capacityKg: r.capacityKg,
@@ -51,7 +52,7 @@ function toCollectionPointOut(r: CollectionPointRow): CollectionPointOut {
 
 export async function listWasteTypes(): Promise<WasteTypeOut[]> {
   const rows = await findActiveWasteTypes();
-  return rows.map((r) => wasteTypeOutSchema.parse(r));
+  return rows.map((r) => parseOutput(wasteTypeOutSchema, r));
 }
 
 export async function listCollectionPoints(): Promise<CollectionPointOut[]> {
@@ -62,9 +63,9 @@ export async function listCollectionPoints(): Promise<CollectionPointOut[]> {
 const gramToKgOrNull = (g: number | null): number | null => (g === null ? null : gToKg(g));
 
 function toDepositOut(r: DepositRow): DepositOut {
-  return depositOutSchema.parse({
+  return parseOutput(depositOutSchema, {
     id: r.id,
-    wasteType: wasteTypeOutSchema.parse(r.wasteType),
+    wasteType: parseOutput(wasteTypeOutSchema, r.wasteType),
     collectionPoint: toCollectionPointOut(r.point),
     declaredWeightKg: gToKg(r.declaredWeightG),
     verifiedWeightKg: gramToKgOrNull(r.verifiedWeightG),
