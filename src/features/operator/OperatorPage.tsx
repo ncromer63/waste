@@ -45,12 +45,14 @@ export function OperatorPage() {
   });
   const { pending: actionBusy, error: requestError, run, clearError } = useSubmit();
   const [formError, setFormError] = useState<string | null>(null);
+  const [scaleNote, setScaleNote] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const actionError = formError ?? requestError;
 
   function closeForm() {
     setActiveId(null);
     setActiveAction(null);
+    setScaleNote(null);
   }
 
   function openVerify(deposit: Deposit) {
@@ -85,9 +87,11 @@ export function OperatorPage() {
 
   function handleReadScale(pointId: string) {
     setFormError(null);
+    setScaleNote(null);
     void run(async () => {
       const reading = await api.latestScaleReading(pointId);
       setDraft((prev) => ({ ...prev, weight: String(reading.weightKg), weightSource: 'SCALE' }));
+      setScaleNote(`Tartıdan alındı: ${formatKg(reading.weightKg)} (${formatDateTime(reading.receivedAt)})`);
     });
   }
 
@@ -240,9 +244,14 @@ export function OperatorPage() {
                         onClick={() => handleReadScale(d.collectionPoint.id)}
                         className="rounded-lg border border-brand/30 bg-white px-3 py-1.5 text-xs font-semibold text-brand hover:bg-support disabled:opacity-60"
                       >
-                        Tartıdan al (ESP32)
+                        {actionBusy ? 'Okunuyor…' : 'Tartıdan al (ESP32)'}
                       </button>
                     </div>
+                    {scaleNote ? (
+                      <p role="status" className="text-xs font-medium text-brand">
+                        {scaleNote}
+                      </p>
+                    ) : null}
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div>

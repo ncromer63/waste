@@ -2,9 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
+import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
 import { verifiedMessage } from '../features/operator/OperatorPage.tsx';
-import type { CitizenSummary, Deposit, Role } from '../services/types.ts';
+import type { AdminDashboard, CitizenSummary, Deposit, Role } from '../services/types.ts';
 import { AppRoutes } from './App.tsx';
 import { AuthContext, type AuthContextValue } from './AuthContext.tsx';
 
@@ -136,6 +137,42 @@ describe('gorevli sonuc mesaji (T-22)', () => {
   });
   it('hesap gelmediyse uydurmaz', () => {
     expect(verifiedMessage({ ...verified, points: null, co2eAvoidedKg: undefined })).toBe('Teslim doğrulandı: 2,8 kg');
+  });
+});
+
+describe('yonetici paneli (T-80)', () => {
+  const dash: AdminDashboard = {
+    verifiedKg: 5.6,
+    co2eAvoidedKg: 3.3334,
+    energyKwh: 4.746,
+    userCount: 4,
+    pendingCount: 1,
+    byWasteType: [
+      { code: 'SEBZE_MEYVE', name: 'Sebze ve meyve atığı', verifiedKg: 2.8 },
+      { code: 'KAHVE_POSASI', name: 'Kahve posası', verifiedKg: 2.8 },
+    ],
+    includesDemoData: false,
+    methodology: { coefficientVersion: '2026-12-19.1', climateSource: 'US EPA WARM v16', note: 'Sınırlama notu' },
+  };
+
+  it('toplamlari, en buyuk CO2e sayisini ve tur tablosunu gosterir', () => {
+    const html = renderToStaticMarkup(<AdminDashboardContent dashboard={dash} />);
+    for (const text of ['3,33 kg CO₂e', '5,6 kg', '4,7 kWh', 'Sebze ve meyve atığı', 'Kahve posası', '2,8 kg']) {
+      expect(html).toContain(text);
+    }
+    expect(html).toMatch(/text-4xl[^>]*>3,33 kg CO₂e/);
+    expect(html).not.toContain('sentetik demo teslim');
+  });
+
+  it('includesDemoData true ise DEMO uyarisi gosterir', () => {
+    const html = renderToStaticMarkup(<AdminDashboardContent dashboard={{ ...dash, includesDemoData: true }} />);
+    expect(html).toContain('DEMO');
+    expect(html).toContain('sentetik demo teslim');
+  });
+
+  it('bos tur dagiliminda bos durum gosterir', () => {
+    const html = renderToStaticMarkup(<AdminDashboardContent dashboard={{ ...dash, byWasteType: [] }} />);
+    expect(html).toContain('Henüz doğrulanmış dağılım verisi yok');
   });
 });
 
