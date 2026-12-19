@@ -2,6 +2,7 @@ import { prisma } from '../../shared/db.ts';
 import type { Prisma } from '@prisma/client';
 import type { Role } from '../../middleware/auth.ts';
 import type { DepositStatus, VerifyIn } from './schemas.ts';
+import { kgToG } from '../../shared/units.ts';
 
 export interface WasteTypeRow {
   id: string;
@@ -117,7 +118,7 @@ export function findOperatorDeposits(
 }
 
 export type DepositDecision =
-  | { status: 'VERIFIED'; verifiedWeightG: number; quality: VerifyIn['quality']; weightSource: VerifyIn['weightSource'] }
+  | { status: 'VERIFIED'; verifiedWeightKg: number; quality: VerifyIn['quality']; weightSource: VerifyIn['weightSource'] }
   | { status: 'REJECTED'; rejectReason: string };
 
 export function updatePendingDeposit(
@@ -130,15 +131,47 @@ export function updatePendingDeposit(
   return tx.deposit.updateMany({
     where: { id, status: 'PENDING', ...operatorScope(operatorId) },
     data: {
-      ...decision,
+      ...(decision.status === 'VERIFIED'
+        ? {
+            status: decision.status,
+            verifiedWeightG: kgToG(decision.verifiedWeightKg),
+            quality: decision.quality,
+            weightSource: decision.weightSource,
+          }
+        : decision),
       verifiedById: actorId,
       verifiedAt: new Date(),
-      points: null,
+      points: decision.status === 'REJECTED' ? 0 : null,
       co2eAvoidedG: null,
       methaneL: null,
       energyWh: null,
       coefficientVersion: null,
     },
+  });
+}
+
+export function updateDepositEstimate(
+  tx: Prisma.TransactionClient,
+  id: string,
+  data: {
+    points: number;
+    co2eAvoidedG: number;
+    methaneL: number;
+    energyWh: number;
+    coefficientVersion: string;
+  },
+): Promise<DepositRow> {
+  return tx.deposit.update({ where: { id }, data, include: depositInclude });
+}
+
+export function insertDepositEarn(
+  tx: Prisma.TransactionClient,
+  depositId: string,
+  userId: string,
+  amount: number,
+) {
+  return tx.pointTransaction.create({
+    data: { depositId, userId, amount, type: 'EARN', idempotencyKey: `deposit:${depositId}:earn` },
   });
 }
 

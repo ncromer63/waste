@@ -50,7 +50,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 ## V2 · WASTE Engine (S7–S12)
 
 **A**
-- [ ] **T-40** Doğrulama transaction'ı: durum + `PointTransaction` (idempotencyKey) + CO₂e + metan + enerji + `coefficientVersion` + AuditLog.
+- [~] **T-40** Doğrulama transaction'ı: durum + `PointTransaction` (idempotencyKey) + CO₂e + metan + enerji + `coefficientVersion` + AuditLog. A/Codex, `a/T-40-transaction`: uygulandı. `npm run check` test hazırlığında `uv_os_get_passwd ENOMEM` nedeniyle tamamlanamadı; `npx tsc -p backend/tsconfig.json --noEmit` çıkış 0, hata yok. A-07/A-08 ve elle demo doğrulaması bekliyor; test dosyaları değiştirilmedi.
 - [ ] **T-41** `GET /me/summary`, `GET /rewards/transactions`.
 
 **B**

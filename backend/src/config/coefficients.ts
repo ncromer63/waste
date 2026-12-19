@@ -33,9 +33,11 @@ const CoefficientsSchema = z.object({
 });
 
 const DEFAULT_PATH = fileURLToPath(new URL('../../../config/coefficients.json', import.meta.url));
+let defaultCoefficients: Coefficients | undefined;
 
 /** config/coefficients.json dosyasini okur ve dogrular. Gecersizse uygulama baslamaz. */
 export function loadCoefficients(path: string = DEFAULT_PATH): Coefficients {
+  if (path === DEFAULT_PATH && defaultCoefficients) return defaultCoefficients;
   const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
   const data = CoefficientsSchema.parse(raw);
   for (const t of data.waste_types) {
@@ -43,5 +45,6 @@ export function loadCoefficients(path: string = DEFAULT_PATH): Coefficients {
       throw new Error(`Atik turu ${t.code} icin iklim faktoru yok: ${t.climate_factor_key}`);
     }
   }
+  if (path === DEFAULT_PATH) defaultCoefficients = data;
   return data;
 }

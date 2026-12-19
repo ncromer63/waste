@@ -1,6 +1,8 @@
 import { AppError, Errors } from '../../shared/errors.ts';
 import { prisma } from '../../shared/db.ts';
-import { gToKg, kgToG } from '../../shared/units.ts';
+import { gToKg, kgToG, kwhToWh, m3ToL, whToKwh } from '../../shared/units.ts';
+import { loadCoefficients } from '../../config/coefficients.ts';
+import { EngineError, estimateDeposit } from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
 import {
   findActiveCollectionPointById,
@@ -14,6 +16,8 @@ import {
   findOperatorDepositById,
   updatePendingDeposit,
   insertDepositDecisionAudit,
+  updateDepositEstimate,
+  insertDepositEarn,
   type DepositDecision,
   type CollectionPointRow,
   type DepositRow,
@@ -30,6 +34,9 @@ import {
   type RejectIn,
   type WasteTypeOut,
 } from './schemas.ts';
+
+// Modul yuklenirken dogrulanir; gecersiz katsayilarla sunucu baslamaz.
+const coefficients = loadCoefficients();
 
 function toCollectionPointOut(r: CollectionPointRow): CollectionPointOut {
   return collectionPointOutSchema.parse({
@@ -52,7 +59,6 @@ export async function listCollectionPoints(): Promise<CollectionPointOut[]> {
 
 const gramToKgOrNull = (g: number | null): number | null => (g === null ? null : gToKg(g));
 
-/** Puan/co2e/enerji V1'de hep null: hesap V2'de engine ile yapilir. */
 function toDepositOut(r: DepositRow): DepositOut {
   return depositOutSchema.parse({
     id: r.id,
@@ -64,10 +70,10 @@ function toDepositOut(r: DepositRow): DepositOut {
     weightSource: r.weightSource,
     status: r.status,
     rejectReason: r.rejectReason,
-    points: null,
-    co2eAvoidedKg: null,
-    energyKwh: null,
-    coefficientVersion: null,
+    points: r.points,
+    co2eAvoidedKg: gramToKgOrNull(r.co2eAvoidedG),
+    energyKwh: r.energyWh === null ? null : whToKwh(r.energyWh),
+    coefficientVersion: r.coefficientVersion,
     isDemo: r.isDemo,
     createdAt: r.createdAt.toISOString(),
     verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
@@ -123,12 +129,29 @@ async function decideDeposit(user: AuthUser, id: string, decision: DepositDecisi
   return prisma.$transaction(async (tx) => {
     // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
     const { count } = await updatePendingDeposit(tx, id, operatorId, user.id, decision);
-    const row = await findOperatorDepositById(tx, id, operatorId);
+    let row = await findOperatorDepositById(tx, id, operatorId);
     if (!row) throw Errors.notFound('Teslim');
     if (count === 0) {
       if (row.status === 'VERIFIED') throw Errors.alreadyVerified();
       if (row.status === 'REJECTED') throw Errors.alreadyRejected();
       throw Errors.notFound('Teslim');
+    }
+    if (decision.status === 'VERIFIED') {
+      let estimate;
+      try {
+        estimate = estimateDeposit(coefficients, row.wasteType.code, decision.verifiedWeightKg, decision.quality);
+      } catch (error) {
+        if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
+        throw error;
+      }
+      row = await updateDepositEstimate(tx, id, {
+        points: estimate.points,
+        co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
+        methaneL: m3ToL(estimate.methaneM3),
+        energyWh: kwhToWh(estimate.energyKwh),
+        coefficientVersion: estimate.coefficientVersion,
+      });
+      await insertDepositEarn(tx, id, row.userId, estimate.points);
     }
     await insertDepositDecisionAudit(tx, user.id, id, decision.status);
     return toDepositOut(row);
@@ -138,7 +161,7 @@ async function decideDeposit(user: AuthUser, id: string, decision: DepositDecisi
 export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Promise<DepositOut> {
   return decideDeposit(user, id, {
     status: 'VERIFIED',
-    verifiedWeightG: kgToG(input.verifiedWeightKg),
+    verifiedWeightKg: input.verifiedWeightKg,
     quality: input.quality,
     weightSource: input.weightSource,
   });

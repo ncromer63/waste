@@ -63,7 +63,7 @@ export const rejectInSchema = z.object({
 });
 export type RejectIn = z.infer<typeof rejectInSchema>;
 
-/** contracts/openapi.yaml: Deposit. Puan/co2e/enerji V2'ye kadar null. */
+/** contracts/openapi.yaml: Deposit. Hesap alanlari dogrulamada doldurulur. */
 export const depositOutSchema = z.object({
   id: z.string(),
   wasteType: wasteTypeOutSchema,
