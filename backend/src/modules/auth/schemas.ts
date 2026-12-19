@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const requiredString = () =>
   z.string({ required_error: 'Bu alan zorunludur.', invalid_type_error: 'Metin olmalıdır.' });
+/** bcrypt 72 bayttan sonrasini yok sayar. */
+export const PASSWORD_MAX_BYTES = 72;
 const email = requiredString().email('Geçerli bir e-posta adresi girin.');
 
 const bodyErrors = {
@@ -17,7 +19,10 @@ export const RegisterInSchema = z.object(
     email,
     password: requiredString()
       .min(8, 'Parola en az 8 karakter olmalıdır.')
-      .max(128, 'Parola en fazla 128 karakter olabilir.'),
+      .max(128, 'Parola en fazla 128 karakter olabilir.')
+      .refine((v) => Buffer.byteLength(v, 'utf8') <= PASSWORD_MAX_BYTES, {
+        message: 'Parola en fazla 72 bayt (UTF-8) olabilir.',
+      }),
   },
   bodyErrors,
 );

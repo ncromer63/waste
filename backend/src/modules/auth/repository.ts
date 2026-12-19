@@ -26,13 +26,33 @@ export async function createCitizen(data: { name: string; email: string; passwor
   }
 }
 
-export async function createSession(userId: string, tokenHash: string, expiresAt: Date) {
-  await prisma.session.create({ data: { userId, tokenHash, expiresAt } });
-}
-
 export async function revokeSession(tokenHash: string, revokedAt: Date) {
   await prisma.session.updateMany({
     where: { tokenHash, revokedAt: null },
     data: { revokedAt },
   });
+}
+
+/** Onceki oturumu iptal eder ve yeni oturumu ayni islemde acar. */
+export async function rotateSession(input: {
+  userId: string;
+  tokenHash: string;
+  expiresAt: Date;
+  previousTokenHash?: string;
+  revokedAt: Date;
+}) {
+  const create = prisma.session.create({
+    data: { userId: input.userId, tokenHash: input.tokenHash, expiresAt: input.expiresAt },
+  });
+  if (!input.previousTokenHash) {
+    await create;
+    return;
+  }
+  await prisma.$transaction([
+    prisma.session.updateMany({
+      where: { tokenHash: input.previousTokenHash, revokedAt: null },
+      data: { revokedAt: input.revokedAt },
+    }),
+    create,
+  ]);
 }

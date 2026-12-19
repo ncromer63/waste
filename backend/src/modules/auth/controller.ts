@@ -18,7 +18,10 @@ export const register: RequestHandler = async (req, res) => {
 };
 
 export const login: RequestHandler = async (req, res) => {
-  const { user, token } = await service.login(LoginInSchema.parse(req.body));
+  const { user, token } = await service.login(
+    LoginInSchema.parse(req.body),
+    req.cookies?.[SESSION_COOKIE],
+  );
   res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(), maxAge: SESSION_TTL_MS });
   res.status(200).json(user);
 };

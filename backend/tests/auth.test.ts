@@ -145,3 +145,57 @@ describe('Auth: A-06 giris hiz siniri', () => {
     expect(typeof last?.body.error.message).toBe('string');
   });
 });
+
+describe('Auth: sertlestirme', () => {
+  afterEach(() => {
+    delete process.env.AUTH_LOGIN_LIMIT;
+    delete process.env.AUTH_REGISTER_LIMIT;
+  });
+
+  it('basarili girisler limite sayilmaz (limit 2, 3 basarili giris -> 200)', async () => {
+    process.env.AUTH_LOGIN_LIMIT = '2';
+    const app = createApp();
+    const { email } = await register(app);
+    for (let i = 0; i < 3; i++) {
+      const res = await request(app).post(`${BASE}/auth/login`).send({ email, password: PASSWORD });
+      expect(res.status).toBe(200);
+    }
+  });
+
+  it('kayit limiti: AUTH_REGISTER_LIMIT=2 iken 3. kayit -> 429 RATE_LIMITED', async () => {
+    process.env.AUTH_REGISTER_LIMIT = '2';
+    const app = createApp();
+    expect((await register(app)).res.status).toBe(201);
+    expect((await register(app)).res.status).toBe(201);
+    const third = await register(app);
+    expect(third.res.status).toBe(429);
+    expect(third.res.body.error.code).toBe('RATE_LIMITED');
+  });
+
+  it('73 baytlik parola ile kayit -> 422', async () => {
+    const app = createApp();
+    const res = await request(app)
+      .post(`${BASE}/auth/register`)
+      .send({ name: 'Test Kisi', email: uniqueEmail(), password: 'a'.repeat(73) });
+    expect(res.status).toBe(422);
+    const ok = await request(app)
+      .post(`${BASE}/auth/register`)
+      .send({ name: 'Test Kisi', email: uniqueEmail(), password: 'a'.repeat(72) });
+    expect(ok.status).toBe(201);
+  });
+
+  it('ikinci giriste onceki oturum iptal edilir (eski cookie 401, yeni 200)', async () => {
+    const app = createApp();
+    const { email } = await register(app);
+    const first = await request(app).post(`${BASE}/auth/login`).send({ email, password: PASSWORD });
+    const oldCookie = sessionCookie(first);
+    const second = await request(app)
+      .post(`${BASE}/auth/login`)
+      .set('Cookie', oldCookie)
+      .send({ email, password: PASSWORD });
+    expect(second.status).toBe(200);
+    const newCookie = sessionCookie(second);
+    expect((await request(app).get(`${BASE}/auth/me`).set('Cookie', oldCookie)).status).toBe(401);
+    expect((await request(app).get(`${BASE}/auth/me`).set('Cookie', newCookie)).status).toBe(200);
+  });
+});
