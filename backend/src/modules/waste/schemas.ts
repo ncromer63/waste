@@ -32,6 +32,25 @@ export const depositListQuerySchema = z.object({
 });
 
 export const depositStatusSchema = z.enum(['PENDING', 'VERIFIED', 'REJECTED']);
+export type DepositStatus = z.infer<typeof depositStatusSchema>;
+
+export const operatorDepositListQuerySchema = z.object({
+  status: depositStatusSchema.optional(),
+});
+
+export const verifyInSchema = z.object({
+  verifiedWeightKg: z.number().finite().positive().max(50),
+  quality: z.enum(['good', 'normal', 'low']),
+  weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']),
+  // Sozlesmede var; mevcut Deposit semasinda saklanacak notes alani yok.
+  notes: z.string().max(300).optional(),
+});
+export type VerifyIn = z.infer<typeof verifyInSchema>;
+
+export const rejectInSchema = z.object({
+  reason: z.string().min(3).max(300),
+});
+export type RejectIn = z.infer<typeof rejectInSchema>;
 
 /** contracts/openapi.yaml: Deposit. Puan/co2e/enerji V2'ye kadar null. */
 export const depositOutSchema = z.object({

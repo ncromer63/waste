@@ -1,4 +1,6 @@
 import { prisma } from '../../shared/db.ts';
+import type { Prisma } from '@prisma/client';
+import type { DepositStatus, VerifyIn } from './schemas.ts';
 
 export interface WasteTypeRow {
   id: string;
@@ -83,4 +85,68 @@ export function findDepositsByUser(userId: string, limit: number): Promise<Depos
 
 export function findDepositById(id: string): Promise<DepositRow | null> {
   return prisma.deposit.findUnique({ where: { id }, include: depositInclude });
+}
+
+/** undefined kapsam ADMIN icindir; OPERATOR her sorguda noktasiyla sinirlanir. */
+function operatorScope(operatorId: string | undefined): Prisma.DepositWhereInput {
+  return operatorId === undefined ? {} : { point: { operatorId } };
+}
+
+export function findOperatorDeposits(
+  operatorId: string | undefined,
+  status: DepositStatus | undefined,
+): Promise<DepositRow[]> {
+  return prisma.deposit.findMany({
+    where: { ...operatorScope(operatorId), ...(status ? { status } : {}) },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: depositInclude,
+  });
+}
+
+export type DepositDecision =
+  | { status: 'VERIFIED'; verifiedWeightG: number; quality: VerifyIn['quality']; weightSource: VerifyIn['weightSource'] }
+  | { status: 'REJECTED'; rejectReason: string };
+
+export function updatePendingDeposit(
+  tx: Prisma.TransactionClient,
+  id: string,
+  operatorId: string | undefined,
+  actorId: string,
+  decision: DepositDecision,
+) {
+  return tx.deposit.updateMany({
+    where: { id, status: 'PENDING', ...operatorScope(operatorId) },
+    data: {
+      ...decision,
+      verifiedById: actorId,
+      verifiedAt: new Date(),
+      points: null,
+      co2eAvoidedG: null,
+      methaneL: null,
+      energyWh: null,
+      coefficientVersion: null,
+    },
+  });
+}
+
+export function findOperatorDepositById(
+  tx: Prisma.TransactionClient,
+  id: string,
+  operatorId: string | undefined,
+): Promise<DepositRow | null> {
+  return tx.deposit.findFirst({
+    where: { id, ...operatorScope(operatorId) },
+    include: depositInclude,
+  });
+}
+
+export function insertDepositDecisionAudit(
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  entityId: string,
+  status: DepositDecision['status'],
+) {
+  return tx.auditLog.create({
+    data: { actorId, entityId, entityType: 'Deposit', action: `DEPOSIT_${status}` },
+  });
 }

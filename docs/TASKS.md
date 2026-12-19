@@ -28,8 +28,8 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-11** Rol ve sahiplik middleware'i.
 - [ ] **T-12** `GET /waste-types`, `GET /collection-points`.
 - [ ] **T-13** `POST /deposits`, `GET /deposits/me`, `GET /deposits/{id}`.
-- [ ] **T-14** `GET /operator/deposits`, `POST .../verify` (şimdilik hesapsız), `POST .../reject` (gerekçe zorunlu).
-- [ ] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409.
+- [~] **T-14** `GET /operator/deposits`, `POST .../verify` (şimdilik hesapsız), `POST .../reject` (gerekçe zorunlu). A/Codex, `a/T-14-dogrulama`: uygulandı; typecheck/build geçti. `npm run check`: seed hazırlığında `uv_os_get_passwd ENOMEM`, 13 geçti / 19 atlandı; canlı uç doğrulaması bekliyor.
+- [~] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409. A/Codex: koşullu yazma + audit tek transaction; statik bağımsız incelemede engelleyici bulgu yok. Eşzamanlı istek denemesi bekliyor.
 
 **B**
 - [ ] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme.
