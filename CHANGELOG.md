@@ -6,6 +6,11 @@ Her sürüm kapısında `surum-etiketi` skill'i en üste bir bölüm ekler. Sür
 
 ### Eklendi
 - V1–V3 ekranları (Giriş/Kayıt, Teslim oluştur & geçmiş, Görevli doğrulama/ret + P1 tartıdan al, KVKK, Vatandaş ana sayfası, Yönetici paneli + Recharts) ve sözleşmeye uyumlu DEMO modu.
+- Canlı backend otomatik algılama, V1 404 uyumlu vatandaş özeti, `GET /deposits/{id}` sahiplik kontrolü (A-03) ve mobil gezinme iyileştirmesi (T-81).
+
+### Doğrulandı (V2 Kapı G2 — 2026-12-20)
+- `npm run check`: 0 tip hatası, 16/16 test geçti (`E-01`..`E-04`, `A-01`..`A-09`, `T-82`), build OK.
+- Canlı V2 backend (`a/V2-entegrasyon`) ile demo adım 1–4 ve 6 (çift doğrulama `409`) doğrulandı; yasak ifade taraması 0 ihlal.
 
 ## [0.0.0] — 2026-12-19
 
