@@ -121,11 +121,13 @@ describe('Teslim sinirlari', () => {
   });
 
   it('eszamanli istekler PENDING tavanini asmaz', async () => {
-    app = createApp({ maxPendingDeposits: 2 });
-    expect((await post(citizenCookie, body())).status).toBe(201);
-    const results = await Promise.all([post(citizenCookie, body()), post(citizenCookie, body())]);
-    expect(results.map((res) => res.status).sort()).toEqual([201, 429]);
-    expect(await prismaClient.deposit.count({ where: { userId: citizenId, status: 'PENDING' } })).toBe(2);
+    app = createApp({ maxPendingDeposits: 5 });
+    // 10 esZamanli istek: tam 5 kabul, 5 red; 500 (SQLITE_BUSY) olmamali.
+    const results = await Promise.all(Array.from({ length: 10 }, () => post(citizenCookie, body())));
+    const statuses = results.map((res) => res.status);
+    expect(statuses.filter((st) => st === 201)).toHaveLength(5);
+    expect(statuses.filter((st) => st === 429)).toHaveLength(5);
+    expect(await prismaClient.deposit.count({ where: { userId: citizenId, status: 'PENDING' } })).toBe(5);
   });
 
   it('gecersiz istekler sayilir, yetkisiz istekler role gore reddedilir', async () => {
