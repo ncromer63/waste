@@ -107,8 +107,11 @@ function evaluatePointPriority(
     pointId: point.id,
     name: point.name,
     pendingCount,
-    pendingDeclaredKg: gToKg(totalDeclaredWeightG),
-    oldestPendingAt: oldestPendingAt ? oldestPendingAt.toISOString() : null,
+    // Bozuk veri (negatif toplam, gecersiz tarih) listeyi dusurmez: engine o noktayi UNKNOWN yapar,
+    // ortak alanlar sozlesme sinirinda kalir (ADR-0009 hata yalitimi).
+    pendingDeclaredKg: totalDeclaredWeightG > 0 ? gToKg(totalDeclaredWeightG) : 0,
+    oldestPendingAt:
+      oldestPendingAt && Number.isFinite(oldestPendingAt.getTime()) ? oldestPendingAt.toISOString() : null,
     includesDemoData,
     basis: 'DECLARED_PENDING' as const,
   };
