@@ -1,5 +1,5 @@
-import { loadCoefficients } from '../../config/coefficients.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
+import { getMethodology } from '../../shared/methodology.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
 import { getUserDepositSummary } from '../waste/service.ts';
 import {
@@ -9,26 +9,10 @@ import {
 } from './repository.ts';
 import {
   citizenSummaryOutSchema,
-  methodologyOutSchema,
   pointTransactionOutSchema,
   type CitizenSummaryOut,
-  type MethodologyOut,
   type PointTransactionOut,
 } from './schemas.ts';
-
-let cachedMethodology: MethodologyOut | null = null;
-
-function getMethodology(): MethodologyOut {
-  if (!cachedMethodology) {
-    const coefficients = loadCoefficients();
-    cachedMethodology = methodologyOutSchema.parse({
-      coefficientVersion: coefficients.version,
-      climateSource: coefficients.climate.source,
-      note: coefficients.climate.note,
-    });
-  }
-  return { ...cachedMethodology };
-}
 
 function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
   return pointTransactionOutSchema.parse({
