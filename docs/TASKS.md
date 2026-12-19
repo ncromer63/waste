@@ -60,7 +60,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **C**
 - [ ] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08).
-- [ ] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`).
+- [x] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`). (10 VERIFIED + 10 EARN, 270cf04)
 - [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı.
 
 **Dinlenme:** B, S9–S11 arası.
@@ -80,7 +80,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi.
 
 **C**
-- [ ] **T-90** Demo seed verisinin son hali; uçtan uca elle deneme.
+- [x] **T-90** Demo seed verisinin son hali; uçtan uca elle deneme. (oncelik demosu: Kafeterya HIGH, Yemekhane MEDIUM; smoke 19/19, 270cf04)
 
 **Dinlenme:** A, S13–S15 arası.
 
