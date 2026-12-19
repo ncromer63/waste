@@ -43,7 +43,7 @@ const API = '/api/v1';
 const V1 = { verifiedWeightG: 12_000, co2eAvoidedG: 3_400, energyWh: 5_500 };
 const V2 = { verifiedWeightG: 7_500, co2eAvoidedG: 2_100, energyWh: 3_250 };
 const OTHER = { verifiedWeightG: 40_000, co2eAvoidedG: 11_000, energyWh: 17_000 };
-const OWN_EARNS = [120, 75];
+const OWN_EARNS = [120, 75] as const;
 
 beforeAll(async () => {
   run(['prisma', 'migrate', 'deploy']);
