@@ -49,12 +49,16 @@ export async function readAdminDashboardSnapshot(): Promise<AdminDashboardSnapsh
       prisma.wasteType.findMany({
         select: { id: true, code: true, name: true },
       }),
-      // Demo bayragi, ayni yanitta sayilan her seye bakar: vatandas sayisi ile VERIFIED/PENDING teslimler.
+      // Demo bayragi, ayni yanitta sayilan her seye bakar: vatandas sayisi ile VERIFIED/PENDING teslimler
+      // (demo teslim, simule tarti ya da demo kullanicinin teslimi).
       prisma.user.count({
         where: { role: 'CITIZEN', isDemo: true },
       }),
       prisma.deposit.count({
-        where: { status: { in: ['VERIFIED', 'PENDING'] }, user: { isDemo: true } },
+        where: {
+          status: { in: ['VERIFIED', 'PENDING'] },
+          OR: [{ isDemo: true }, { weightSource: 'SIMULATED' }, { user: { isDemo: true } }],
+        },
       }),
     ]);
 
