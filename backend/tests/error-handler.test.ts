@@ -31,6 +31,10 @@ describe('Hata isleyici: istemci HTTP hatalari', () => {
     expect(typeof res.body.error.message).toBe('string');
     expect(res.body.error.message.length).toBeGreaterThan(0);
     expect(res.body.error.message).not.toContain('aaaa');
+    // Tam govde: yalniz error.code + error.message (body/stack/ham parser mesaji yok).
+    expect(Object.keys(res.body)).toEqual(['error']);
+    expect(Object.keys(res.body.error).sort()).toEqual(['code', 'message']);
+    expect(res.body.error.message.toLowerCase()).not.toContain('entity');
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -93,6 +97,26 @@ describe('Hata isleyici: istemci HTTP hatalari', () => {
 
     expect(res.status).toBe(500);
     expect(res.body.error.code).toBe('INTERNAL_ERROR');
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [500, false],
+    [503, false],
+    [500, true],
+    [503, true],
+  ])('5xx (status=%i, expose=%s) -> 500 INTERNAL_ERROR ve loglanir', async (status, expose) => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const miniApp = express();
+    miniApp.get('/server-err', (_req, _res, next) => {
+      next(Object.assign(new Error('ic hata'), { status, expose }));
+    });
+    miniApp.use(errorHandler);
+
+    const res = await request(miniApp).get('/server-err');
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: { code: 'INTERNAL_ERROR', message: 'Beklenmeyen bir hata olustu.' } });
     expect(errorSpy).toHaveBeenCalledTimes(1);
   });
 });
