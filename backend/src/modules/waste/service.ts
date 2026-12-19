@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { AppError, Errors } from '../../shared/errors.ts';
 import { prisma } from '../../shared/db.ts';
 import { gToKg, kgToG, kwhToWh, m3ToL, whToKwh } from '../../shared/units.ts';
@@ -126,38 +127,56 @@ export async function listOperatorDeposits(
   return (await findOperatorDeposits(operatorIdFor(user), status)).map(toDepositOut);
 }
 
+function throwIfAlreadyDecided(status: string): void {
+  if (status === 'VERIFIED') throw Errors.alreadyVerified();
+  if (status === 'REJECTED') throw Errors.alreadyRejected();
+}
+
 async function decideDeposit(user: AuthUser, id: string, decision: DepositDecision): Promise<DepositOut> {
   const operatorId = operatorIdFor(user);
-  return prisma.$transaction(async (tx) => {
-    // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
-    const { count } = await updatePendingDeposit(tx, id, operatorId, user.id, decision);
-    let row = await findOperatorDepositById(tx, id, operatorId);
-    if (!row) throw Errors.notFound('Teslim');
-    if (count === 0) {
-      if (row.status === 'VERIFIED') throw Errors.alreadyVerified();
-      if (row.status === 'REJECTED') throw Errors.alreadyRejected();
-      throw Errors.notFound('Teslim');
-    }
-    if (decision.status === 'VERIFIED') {
-      let estimate;
-      try {
-        estimate = estimateDeposit(coefficients, row.wasteType.code, decision.verifiedWeightKg, decision.quality);
-      } catch (error) {
-        if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
-        throw error;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
+      const { count } = await updatePendingDeposit(tx, id, operatorId, user.id, decision);
+      let row = await findOperatorDepositById(tx, id, operatorId);
+      if (!row) throw Errors.notFound('Teslim');
+      if (count === 0) {
+        throwIfAlreadyDecided(row.status);
+        throw Errors.notFound('Teslim');
       }
-      row = await updateDepositEstimate(tx, id, {
-        points: estimate.points,
-        co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
-        methaneL: m3ToL(estimate.methaneM3),
-        energyWh: kwhToWh(estimate.energyKwh),
-        coefficientVersion: estimate.coefficientVersion,
-      });
-      await insertDepositEarn(tx, id, row.userId, estimate.points);
+      if (decision.status === 'VERIFIED') {
+        // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
+        const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
+        let estimate;
+        try {
+          estimate = estimateDeposit(coefficients, row.wasteType.code, savedWeightKg, decision.quality);
+        } catch (error) {
+          if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
+          throw error;
+        }
+        row = await updateDepositEstimate(tx, id, {
+          points: estimate.points,
+          co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
+          methaneL: m3ToL(estimate.methaneM3),
+          energyWh: kwhToWh(estimate.energyKwh),
+          coefficientVersion: estimate.coefficientVersion,
+        });
+        await insertDepositEarn(tx, id, row.userId, estimate.points);
+      }
+      await insertDepositDecisionAudit(tx, user.id, id, decision.status);
+      return toDepositOut(row);
+    });
+  } catch (error) {
+    // Eszamanli cakismada (unique veya yazma kilidi) kaydin son durumuna gore 409 don.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      (error.code === 'P2002' || error.code === 'P2034')
+    ) {
+      const current = await findOperatorDepositById(prisma, id, operatorId);
+      if (current) throwIfAlreadyDecided(current.status);
     }
-    await insertDepositDecisionAudit(tx, user.id, id, decision.status);
-    return toDepositOut(row);
-  });
+    throw error;
+  }
 }
 
 export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Promise<DepositOut> {
