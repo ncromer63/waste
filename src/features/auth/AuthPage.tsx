@@ -21,7 +21,6 @@ export function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [kvkkAccepted, setKvkkAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,11 +28,6 @@ export function AuthPage() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
-
-    if (tab === 'register' && !kvkkAccepted) {
-      setError('Kayıt olmak için KVKK aydınlatma metnini okuduğunuzu onaylayın.');
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -159,23 +153,16 @@ export function AuthPage() {
           </div>
 
           {tab === 'register' ? (
-            <div className="rounded-xl border border-support bg-support/50 p-3 text-xs text-ink/85">
-              <label className="flex items-start gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={kvkkAccepted}
-                  onChange={(e) => setKvkkAccepted(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-brand"
-                />
-                <span>
-                  Yalnızca ad, e-posta ve parola özetimin saklandığını belirten{' '}
-                  <Link to="/kvkk" className="font-semibold text-brand underline hover:text-deep">
-                    KVKK Aydınlatma Metni
-                  </Link>
-                  ’ni okudum. (Yeni kayıtlar Vatandaş rolüyle açılır.)
-                </span>
-              </label>
-            </div>
+            // Aydinlatma metni bilgilendirmedir, onay kutusu (riza) degildir: KVKK Kurulu 2026 ilke karari,
+            // waste-backend/docs/UYGULANABILIRLIK.md §2.
+            <p className="rounded-xl border border-support bg-support/50 p-3 text-xs text-ink/85">
+              Kişisel verilerinizin nasıl işlendiğini{' '}
+              <Link to="/kvkk" className="font-semibold text-brand underline hover:text-deep">
+                KVKK Aydınlatma Metni
+              </Link>
+              ’nde okuyabilirsiniz. Yalnızca ad, e-posta ve parolanızın şifrelenmiş özeti saklanır. Yeni kayıtlar
+              Vatandaş rolüyle açılır.
+            </p>
           ) : null}
 
           <button

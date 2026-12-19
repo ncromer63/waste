@@ -45,9 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (input: RegisterIn) => {
-    const created = await api.register(input);
-    setUser(created);
-    return created;
+    // /auth/register kullaniciyi olusturur ama oturum acmaz; oturum cookie'si /auth/login ile gelir.
+    await api.register(input);
+    const loggedIn = await api.login({ email: input.email, password: input.password });
+    setUser(loggedIn);
+    return loggedIn;
   }, []);
 
   const logout = useCallback(async () => {

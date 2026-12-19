@@ -54,17 +54,20 @@ const COLLECTION_POINTS: CollectionPoint[] = [
   { id: 'cp-kutuphane', name: 'Kütüphane Önü', address: 'Merkez Kampüs, Kütüphane Girişi', capacityKg: 80 },
 ];
 
+// Backend seed'i ile ayni parola (waste-backend/backend/prisma/seed.ts); Canli moda gecince de calisir.
+export const DEMO_PASSWORD = 'Demo1234!';
+
 export const DEMO_ACCOUNTS = [
-  { email: 'vatandas@demo.waste', password: 'demo1234', role: 'CITIZEN' as const, label: 'Vatandaş (Ayşe Yılmaz)' },
-  { email: 'gorevli@demo.waste', password: 'demo1234', role: 'OPERATOR' as const, label: 'Görevli (Mehmet Demir)' },
-  { email: 'yonetici@demo.waste', password: 'demo1234', role: 'ADMIN' as const, label: 'Yönetici (Zeynep Kaya)' },
+  { email: 'vatandas@demo.waste', password: DEMO_PASSWORD, role: 'CITIZEN' as const, label: 'Vatandaş (Ayşe Yılmaz)' },
+  { email: 'gorevli@demo.waste', password: DEMO_PASSWORD, role: 'OPERATOR' as const, label: 'Görevli (Mehmet Demir)' },
+  { email: 'yonetici@demo.waste', password: DEMO_PASSWORD, role: 'ADMIN' as const, label: 'Yönetici (Zeynep Kaya)' },
 ];
 
 function createInitialUsers(): MockUserRecord[] {
   return [
-    { id: 'u-citizen', name: 'Ayşe Yılmaz', email: 'vatandas@demo.waste', password: 'demo1234', role: 'CITIZEN' },
-    { id: 'u-operator', name: 'Mehmet Demir', email: 'gorevli@demo.waste', password: 'demo1234', role: 'OPERATOR' },
-    { id: 'u-admin', name: 'Zeynep Kaya', email: 'yonetici@demo.waste', password: 'demo1234', role: 'ADMIN' },
+    { id: 'u-citizen', name: 'Ayşe Yılmaz', email: 'vatandas@demo.waste', password: DEMO_PASSWORD, role: 'CITIZEN' },
+    { id: 'u-operator', name: 'Mehmet Demir', email: 'gorevli@demo.waste', password: DEMO_PASSWORD, role: 'OPERATOR' },
+    { id: 'u-admin', name: 'Zeynep Kaya', email: 'yonetici@demo.waste', password: DEMO_PASSWORD, role: 'ADMIN' },
   ];
 }
 
@@ -240,7 +243,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       role: 'CITIZEN',
     };
     users.push(created);
-    currentUserId = created.id;
+    // Sozlesme: kayit oturum acmaz; cookie'yi yalnizca /auth/login ayarlar. Sahte API de ayni davranir.
     return stripUser(created) as T;
   }
 

@@ -26,6 +26,8 @@ export type ApiMode = 'demo' | 'live';
 
 const BASE = '/api/v1';
 
+// Backend uclari henuz hazir olmadigi icin varsayilan DEMO. Backend hazir olunca 'live' yapilmali
+// (sahte veri gercek API hatasini gizlememeli: frontend-gelistirici kurali).
 let apiMode: ApiMode = 'demo';
 const modeListeners = new Set<(mode: ApiMode) => void>();
 

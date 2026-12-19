@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError, api, setApiMode } from './api.ts';
-import { resetMockStore } from './mockApi.ts';
+import { DEMO_PASSWORD, resetMockStore } from './mockApi.ts';
 
 describe('DEMO sozlesme akisi (mockApi)', () => {
   beforeEach(() => {
@@ -25,12 +25,12 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
   });
 
   it('A-04: gerekcesiz ret 422 doner', async () => {
-    await api.login({ email: 'gorevli@demo.waste', password: 'demo1234' });
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
     await expect(api.rejectDeposit('dep-1004', { reason: ' ' })).rejects.toMatchObject({ status: 422 });
   });
 
   it('A-07: ayni teslim iki kez dogrulanamaz (ikinci istek 409, tek puan)', async () => {
-    await api.login({ email: 'gorevli@demo.waste', password: 'demo1234' });
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
 
     const first = await api.verifyDeposit('dep-1004', {
       verifiedWeightKg: 2.8,
@@ -50,10 +50,10 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
   });
 
   it('A-08 & A-09: reddedilen teslim toplamlara girmez, yonetici ozeti VERIFIED toplamina esittir', async () => {
-    await api.login({ email: 'gorevli@demo.waste', password: 'demo1234' });
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
     await api.rejectDeposit('dep-1004', { reason: 'Ambalaj karisimi tespit edildi.' });
 
-    await api.login({ email: 'yonetici@demo.waste', password: 'demo1234' });
+    await api.login({ email: 'yonetici@demo.waste', password: DEMO_PASSWORD });
     const dash = await api.adminDashboard();
     const sumByType = Math.round(dash.byWasteType.reduce((acc, r) => acc + r.verifiedKg, 0) * 100) / 100;
     expect(dash.verifiedKg).toBe(sumByType);
@@ -69,5 +69,33 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
       expect(e).toBeInstanceOf(ApiError);
       expect((e as ApiError).status).toBe(403);
     }
+  });
+});
+
+describe('Kayit ve oturum (sozlesme: cookie yalniz /auth/login ile)', () => {
+  beforeEach(() => {
+    setApiMode('demo');
+    resetMockStore(null);
+  });
+
+  it('kayit tek basina oturum acmaz; ardindan giris yapinca oturum acilir', async () => {
+    const input = { name: 'Test Kullanici', email: 'yeni@ornek.com', password: 'Parola123' };
+    const created = await api.register(input);
+    expect(created.role).toBe('CITIZEN');
+    await expect(api.me()).rejects.toMatchObject({ status: 401 });
+
+    const user = await api.login({ email: input.email, password: input.password });
+    expect(user.email).toBe(input.email);
+    await expect(api.me()).resolves.toMatchObject({ email: input.email, role: 'CITIZEN' });
+  });
+
+  it('demo hesap parolasi backend seed ile ayni (Demo1234!)', async () => {
+    expect(DEMO_PASSWORD).toBe('Demo1234!');
+    await expect(api.login({ email: 'vatandas@demo.waste', password: DEMO_PASSWORD })).resolves.toMatchObject({
+      role: 'CITIZEN',
+    });
+    await expect(api.login({ email: 'vatandas@demo.waste', password: 'demo1234' })).rejects.toMatchObject({
+      status: 401,
+    });
   });
 });
