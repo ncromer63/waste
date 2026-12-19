@@ -1,0 +1,54 @@
+# WASTE · Growtogether
+
+Organik atığın teslimi, görevli doğrulaması, tek seferlik puan ve doğrulanmış her kilogram için **önlenen emisyon (kg CO₂e)** ile teorik biyogaz enerjisi.
+KodRota 2026 · İklim Eylemi · 24 saat · 3 kişi. *Bugünün atıkları, yarının enerjisi.*
+
+**Önce oku:** `WASTE.md` (her şey tek dosyada) veya sırasıyla `AGENTS.md` → `MIMARI.md` → `docs/TASKS.md`.
+
+## Gereksinimler
+
+Node.js LTS, npm, Git. (Veritabanı SQLite; ayrı kurulum yok.)
+
+## Çalıştırma
+
+İlk kurulum (Windows, kök klasörde):
+
+```powershell
+powershell -File scripts/setup.ps1   # .env (rastgele AUTH_SECRET), npm install, migration, seed
+```
+
+Geliştirme (iki terminal):
+
+```powershell
+npm run dev:backend    # http://127.0.0.1:3000/api/v1/health
+npm run dev:frontend   # http://127.0.0.1:5173  (/api istekleri backend'e proxy)
+```
+
+Kalite kapısı (birleştirmeden önce zorunlu):
+
+```powershell
+powershell -File scripts/check.ps1   # typecheck + test + build
+```
+
+Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (veritabanını sıfırlar).
+
+> İlk `npm install` sonrası oluşan `package-lock.json` commit edilir (T-01). Paket sürümleri aralık olarak yazıldı ve bu kurulumda doğrulanacak.
+
+## Demo hesapları
+
+`vatandas@demo.waste`, `gorevli@demo.waste`, `yonetici@demo.waste` · parola `Demo1234!` (sadece yerel demo; `backend/prisma/seed.ts`).
+
+## Klasörler
+
+| Klasör | İçerik | Sahip |
+|---|---|---|
+| `backend/` | Express + Prisma (SQLite) | A |
+| `backend/src/engine/`, `config/` | Puan, CO₂e, enerji motoru ve katsayılar | C |
+| `contracts/` | API sözleşmesi | A |
+| `frontend/` | React + Vite + Tailwind | B |
+| `device/` | ESP32 + HX711 tartı (P1) | C |
+| `docs/` | Görevler, sunum | Ortak / C |
+
+## İklim hesabı
+
+0,60 kg CO₂e / kg organik atık: düzenli depolama yerine biyogaz (EPA WARM v16). Tahmini potansiyeldir; ayrıntı ve sınırlamalar `MIMARI.md` §9.

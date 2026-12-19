@@ -1,0 +1,121 @@
+// WASTE veri modeli (MIMARI.md §8). SQLite; agirliklar tamsayi gram.
+// Rol, durum, kalite ve kaynak alanlari String tutulur; izin verilen degerler
+// uygulamada Zod ile dogrulanir.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CITIZEN") // CITIZEN | OPERATOR | ADMIN
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  sessions      Session[]
+  deposits      Deposit[]          @relation("DepositOwner")
+  verifications Deposit[]          @relation("DepositVerifier")
+  transactions  PointTransaction[]
+  points        CollectionPoint[]
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WasteType {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  name             String
+  pointFactor      Float
+  ts               Float
+  vs               Float
+  bmp              Float
+  climateFactorKey String
+  active           Boolean   @default(true)
+  deposits         Deposit[]
+}
+
+model CollectionPoint {
+  id         String    @id @default(cuid())
+  name       String
+  address    String?
+  capacityKg Float
+  operatorId String?
+  active     Boolean   @default(true)
+  operator   User?     @relation(fields: [operatorId], references: [id])
+  deposits   Deposit[]
+}
+
+model Deposit {
+  id                 String    @id @default(cuid())
+  userId             String
+  wasteTypeId        String
+  pointId            String
+  declaredWeightG    Int
+  verifiedWeightG    Int?
+  quality            String? // good | normal | low
+  weightSource       String? // MANUAL | SCALE | SIMULATED
+  status             String    @default("PENDING") // PENDING | VERIFIED | REJECTED
+  rejectReason       String?
+  points             Int?
+  co2eAvoidedG       Int?
+  methaneL           Int?
+  energyWh           Int?
+  coefficientVersion String?
+  verifiedById       String?
+  isDemo             Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  verifiedAt         DateTime?
+
+  user         User               @relation("DepositOwner", fields: [userId], references: [id])
+  verifiedBy   User?              @relation("DepositVerifier", fields: [verifiedById], references: [id])
+  wasteType    WasteType          @relation(fields: [wasteTypeId], references: [id])
+  point        CollectionPoint    @relation(fields: [pointId], references: [id])
+  transactions PointTransaction[]
+
+  @@index([userId, createdAt])
+  @@index([pointId, status])
+  @@index([status, verifiedAt])
+}
+
+model PointTransaction {
+  id             String   @id @default(cuid())
+  userId         String
+  depositId      String
+  amount         Int
+  type           String // EARN | REVERSAL
+  idempotencyKey String   @unique // deposit:<id>:earn -> teslim basina tek kazanim
+  createdAt      DateTime @default(now())
+  user           User     @relation(fields: [userId], references: [id])
+  deposit        Deposit  @relation(fields: [depositId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+}

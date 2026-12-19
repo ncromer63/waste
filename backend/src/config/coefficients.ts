@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import type { Coefficients } from '../engine/index.ts';
+
+const positive = z.number().positive();
+
+const CoefficientsSchema = z.object({
+  version: z.string().min(1),
+  climate: z.object({
+    short_ton_kg: positive,
+    source: z.string().min(1),
+    source_url: z.string().url(),
+    factors: z.record(z.object({ landfill: z.number(), anaerobic_digestion_dry_curing: z.number() })),
+    note: z.string(),
+  }),
+  energy: z.object({ methane_lhv_kwh_per_m3: positive, note: z.string() }),
+  quality_multipliers: z.object({ good: z.number(), normal: z.number(), low: z.number(), rejected: z.literal(0) }),
+  waste_types: z
+    .array(
+      z.object({
+        code: z.string().min(1),
+        name: z.string().min(1),
+        point_factor: positive,
+        ts: positive.max(1),
+        vs: positive.max(1),
+        bmp: positive,
+        climate_factor_key: z.string().min(1),
+      }),
+    )
+    .min(1),
+  limits: z.object({ max_weight_kg: positive }),
+});
+
+const DEFAULT_PATH = fileURLToPath(new URL('../../../config/coefficients.json', import.meta.url));
+
+/** config/coefficients.json dosyasini okur ve dogrular. Gecersizse uygulama baslamaz. */
+export function loadCoefficients(path: string = DEFAULT_PATH): Coefficients {
+  const raw: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  const data = CoefficientsSchema.parse(raw);
+  for (const t of data.waste_types) {
+    if (!data.climate.factors[t.climate_factor_key]) {
+      throw new Error(`Atik turu ${t.code} icin iklim faktoru yok: ${t.climate_factor_key}`);
+    }
+  }
+  return data;
+}

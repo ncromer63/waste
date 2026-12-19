@@ -1,0 +1,963 @@
+# WASTE · Growtogether — Tek Belge (KodRota 2026)
+
+> Projenin gerekli her şeyi tek yerde: kurallar, mimari, görevler, API sözleşmesi, katsayılar, kurulum, sunum. Ekip ve AI ajanları için başlangıç noktasıdır. Ayrı dosyalar bunun parçalarıdır; çelişkide `MIMARI.md` §14 karar kaydı esastır.
+
+## İçindekiler
+
+1. Çalışma kuralları (AGENTS)
+2. Claude notları
+3. Mimari ve kapsam
+4. 24 saatlik görev listesi ve testler
+5. API sözleşmesi
+6. Katsayılar
+7. Kurulum ve çalıştırma
+8. Sunum ve demo
+
+---
+
+## 1. Çalışma kuralları (AGENTS)
+
+Bu dosya projede çalışan **her** yapay zekâ aracı (Claude, Codex, Cursor vb.) ve ekibin 3 üyesi için bağlayıcıdır. Mimari kararlar burada değil, `MIMARI.md` içindedir. `CLAUDE.md` bu dosyayı içe aktarır; iki dosya birbirinden farklı teknik karar veremez.
+
+### Proje
+
+**WASTE** (Growtogether, KodRota 2026, tema: İklim Eylemi): organik atığın teslim, görevli doğrulaması, tek seferlik puan ve önlenen emisyon (kg CO₂e) + teorik biyogaz enerjisi hesabı. 24 saat, 3 kişi.
+
+### Her göreve başlamadan önce oku
+
+1. `MIMARI.md`: tek geçerli mimari tanım, kapsam, kararlar
+2. `contracts/openapi.yaml`: API sözleşmesi
+3. `docs/TASKS.md`: saat saat görev listesi; sıradaki görevini buradan al
+
+Bir kararı değiştirmek istiyorsan önce `MIMARI.md` §13'e karar satırı ekle ve ekibe söyle. Koda sessizce farklı bir karar gömme.
+
+### Klasör sahipliği
+
+| Klasör | Sahip |
+|---|---|
+| `backend/` (engine hariç), `contracts/` | A |
+| `frontend/` | B |
+| `backend/src/engine/`, `config/`, `backend/prisma/seed.ts`, `device/`, `docs/SUNUM.md` | C |
+| `MIMARI.md`, `AGENTS.md`, `WASTE.md`, `docs/TASKS.md`, `README.md` | Ortak (değişiklik ekibe söylenerek) |
+
+Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokunması gerekiyorsa durur ve sahibine sorar.
+
+### Sınırlar (asla)
+
+- `MIMARI.md` §4'te "yetişmeyecek" olarak işaretlenen hiçbir özellik kodlanmaz. P1, P0 kapıları geçilmeden başlamaz.
+- 17. saatten sonra yeni özellik eklenmez; 20. saatten sonra sadece kritik hata düzeltilir.
+- Sözleşme (`contracts/openapi.yaml`) v0.0'dan sonra üç kişinin onayı olmadan değişmez.
+- Puan, CO₂e ve enerji hesabı sadece `backend/src/engine/` içinde yapılır. Frontend hesap yapmaz, sunucudan gelen değeri gösterir.
+- Katsayılar koda sabit yazılmaz; `config/coefficients.json` dosyasından okunur ve her sonuca `coefficientVersion` yazılır.
+- Sadece VERIFIED teslimler puana, toplamlara ve iklim hesabına girer. Bir teslim iki kez doğrulanamaz.
+- Demo/simüle veri arayüzde metinle "DEMO" olarak işaretlenir. Tahmini değerler gerçekleşmiş sonuç gibi yazılmaz.
+- Sır (AUTH_SECRET, cihaz anahtarı, Wi-Fi şifresi) koda, commit'e veya loga girmez. `.env`, `*.db`, `device/secrets.h` `.gitignore`'dadır.
+- Yeni bağımlılık eklemeden önce sahibine sorulur. Hackathonda az bağımlılık, az risk demektir.
+- İki ajan aynı dosyaya aynı anda yazmaz.
+- Kanıtsız "bitti" denmez: çalıştırılan komut ve çıktısı gösterilir.
+
+### Dal ve birleştirme
+
+- Dallar: `a/backend`, `b/frontend`, `c/engine`. Uzun süren iş için kısa dal: `a/V1-verify` gibi.
+- `main`'e birleştirme sürüm sonlarında (2., 7., 12., 17., 20. saat) birlikte yapılır. Birleştirmeden önce `npm run check` yeşil olmalı.
+- Commit örneği: `feat(waste): verify deposit`, `fix(rewards): prevent duplicate points`.
+- Birleştirmeden önce kodu **yazandan farklı biri** (başka ekip üyesi veya ayrı bir denetim ajanı) en az bir kez gözden geçirir.
+- Çalışan her sürüm etiketlenir: `v0.0`, `v0.1`, `v0.2`, `v0.3`, `v0.4-rc`, `v0.4-demo`.
+
+### Görev yürütme sırası
+
+1. `docs/TASKS.md` içinden görevi al ve kendine işaretle.
+2. Değişecek dosyaları kısaca planla.
+3. Küçük adımlarla kodla; her adım sonunda çalışır durumda bırak.
+4. Çalıştır ve dene: `npm run check` (typecheck + test) ve ekranda elle.
+5. Görevi `TASKS.md` içinde `[x]` yap, kısa not düş.
+6. Raporu Türkçe, kısa ve dürüst yaz: ne çalıştı, ne denenmedi.
+
+### Tamamlanma tanımı
+
+- Çalışıyor ve demo akışında elle denendi.
+- Sözleşmeye uyuyor.
+- Backend'de en az bir olumlu ve bir olumsuz test var (MIMARI/TASKS test listesi).
+- `README.md` ile sıfırdan ayağa kalkıyor.
+
+### Kod kuralları
+
+- TypeScript `strict` (backend ve frontend), ESLint, Prettier. Gereksiz `any` yok, sessiz hata yutma yok.
+- Katman sırası: route → middleware → controller → service → repository. İş kuralı controller'da veya UI'da olmaz.
+- Lockfile (`package-lock.json`) commit edilir; `latest` ile kontrolsüz sürüm kullanılmaz.
+- Küçük, tek işi yapan fonksiyonlar.
+- Kullanıcıya dönük metin Türkçe, kod tanımlayıcıları İngilizce.
+- PowerShell betikleri ASCII yazılır (Türkçe karakter yok).
+
+---
+
+## 2. Claude notları
+
+Yukarıdaki `AGENTS.md` bu proje için bağlayıcı kuralların tamamıdır; mimari kararlar `MIMARI.md` içindedir. Bu dosya sadece Claude'a özgü notları içerir ve teknik karar vermez.
+
+### Claude'a özgü notlar
+
+- **Kimin için çalıştığını bil:** Oturumun başında hangi ekip üyesiyle (A, B veya C) çalıştığını sor ya da dal adından anla (`a/`, `b/`, `c/`). Sadece o kişinin klasörüne yaz.
+- **Komut çalıştırma:** Terminal erişimin varsa komutları kendin çalıştır ve çıktıyı kanıt olarak raporla. Yoksa kopyala-yapıştır PowerShell blokları ver ve çıktıyı bekle. Çıktısı görülmeyen komutun sonucu tahmin edilmez.
+- **Zamanı gözet:** `docs/TASKS.md` içindeki saat sınırlarına uy. Bir görev planlanan süresinin iki katını aşıyorsa dur, kullanıcıya söyle ve daha basit bir yol öner.
+- **Kapsam dışına çıkma:** Kullanıcı `MIMARI.md` §4'te "yetişmeyecek" olan bir şey isterse bunu hatırlat; ısrar ederse önce karar satırı yazılmasını iste.
+- **Onay gerektirenler:** Paket kurulumu, dosya silme, `git push`, `main`'e birleştirme.
+- **Dürüstlük:** Bir şeyin çalıştığını sadece çalıştırıp gördüğün çıktıyla söyle. Denenmeyen her şeyi raporda açıkça listele.
+
+---
+
+## 3. Mimari ve kapsam
+
+> Yarışma: **KodRota 2026** · Tema: **İklim Eylemi** · Süre: **24 saat** · Ekip: **Growtogether (3 kişi)**
+> Bu belge projenin tek geçerli mimari tanımıdır. Kararı değiştirmek için önce §14'e karar satırı yazılır.
+>
+> **Dayanaklar:**
+> 1. Ekibin kendi planı: `WASTE_Teknik_Mimari_Raporu.pdf` (7 Aralık 2026) ve konuşmacı notları. Ürün, roller, puan ve enerji motoru buradan gelir.
+> 2. Veri doğruluğu kuralları: ağırlık kaynağı etiketi, çift kayıt koruması, "tahmini" dili, tek hata formatı, test listesi.
+> 3. `haci` çalışma düzeni: AGENTS.md, önce sözleşme, görev listesi, yazan ile denetleyenin ayrı olması. 24 saate göre hafifletildi.
+
+---
+
+### 1. Ürün
+
+**Problem:** Organik atık çöp sahasında oksijensiz çürür ve metan üretir. Ekonomik değeri de kaybolur.
+
+**Çözüm:** WASTE, organik atığın toplama noktasına teslim edilmesini, görevli tarafından tartılıp doğrulanmasını, vatandaşa bir kez puan verilmesini ve her doğrulanmış kilogram için **önlenen emisyon (kg CO₂e)** ile **teorik biyogaz enerjisinin (kWh)** hesaplanmasını tek akışta birleştirir.
+
+**Motto:** Bugünün atıkları, yarının enerjisi.
+
+**İklim teması için ana metrik:** Doğrulanmış atıktan hesaplanan **önlenen kg CO₂e**. Enerji (kWh) ve puan bunu destekler. Ana sayfada ve yönetim panelinde en büyük sayı budur.
+
+### 2. Roller
+
+| Rol | Ne yapar |
+|---|---|
+| **Vatandaş** (CITIZEN) | Teslim kaydı oluşturur (tür, nokta, tahmini kg). Puanını, doğrulanmış kg'ını, CO₂e ve enerji katkısını görür. |
+| **Görevli** (OPERATOR) | Atandığı noktadaki bekleyen teslimleri tartar; doğrular veya gerekçeyle reddeder. |
+| **Yönetici** (ADMIN) | Toplam doğrulanmış kg, CO₂e, enerji, tür dağılımı ve bekleyen teslimleri görür; noktaları yönetir. |
+
+Kayıt olan herkes CITIZEN'dir. Görevli ve yönetici hesapları seed ile gelir.
+
+### 3. Demo akışı (jüriye gösterilecek, 2 dakika)
+
+1. Vatandaş giriş yapar, "3 kg sebze-meyve, Kampüs Yemekhane noktası" teslim kaydı oluşturur → durum **BEKLİYOR**.
+2. Görevli panelinde kayıt görünür; tartım **2,8 kg**, kalite **iyi** girilir → **DOĞRULANDI**.
+3. Aynı anda: puan bir kez yüklenir, CO₂e ve enerji hesaplanır.
+4. Vatandaş ana sayfasında puan, kg, **önlenen CO₂e** ve kWh güncellenmiş görünür.
+5. Yönetici panelinde toplamlar ve tür dağılımı güncellenir.
+6. (Gösterilirse) Aynı doğrulama ikinci kez gönderilir → reddedilir, puan artmaz.
+
+---
+
+### 4. Kapsam
+
+#### P0: yetişecek (çekirdek)
+
+| # | Özellik |
+|---|---|
+| P0-1 | Kayıt, giriş, çıkış (cookie oturum, bcrypt) ve rol kontrolü |
+| P0-2 | Atık türleri ve toplama noktaları (seed) |
+| P0-3 | Teslim kaydı oluşturma ve kendi geçmişini görme |
+| P0-4 | Görevli: bekleyen liste, doğrulama (gerçek kg + kalite), gerekçeli ret |
+| P0-5 | Doğrulamada tek transaction: durum + puan + CO₂e + enerji + denetim kaydı |
+| P0-6 | WASTE Engine: puan, CO₂e, enerji (saf fonksiyonlar, birim testli) |
+| P0-7 | Vatandaş ana sayfası: puan, doğrulanmış kg, CO₂e, kWh, son işlemler |
+| P0-8 | Yönetici paneli: toplamlar, tür dağılımı, bekleyen sayısı |
+| P0-9 | Ağırlık kaynağı etiketi (MANUAL / SCALE / SIMULATED) ve demo verisi işareti |
+| P0-10 | Sentetik seed verisi (açıkça demo olarak işaretli) |
+
+#### P1: koşullu (P0 sağlamsa)
+
+- Toplama önceliği skoru (S = 0,45F + 0,35T + 0,20E)
+- ESP32 + HX711 tartı: görevli ekranına ağırlık gönderir (kaynak = SCALE)
+- Puan cüzdanı ayrı sayfa, tarih filtresi
+- Nokta yönetimi formu (oluştur/düzenle)
+
+#### Yetişmeyecek (sunumda "gelecek vizyonu" olarak anlatılır, kodlanmaz)
+
+Harita ve rota, QR tek kullanımlık kod, ödül kataloğu ve harcama, bildirim, dışa aktarma, sıcaklık/nem/gaz sensörleri, görüntü ile tür tanıma, tesis entegrasyonu, belediye entegrasyonu, PostgreSQL ve canlı dağıtım.
+
+---
+
+### 5. Sürüm planı (V0 → V4)
+
+| Sürüm | Saat | Çıkış ölçütü (kapı) | Etiket |
+|---|---|---|---|
+| **V0 — İskelet** | 0–2 | `npm install` tamam, `npm run check` yeşil, `/api/v1/health` 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş | `v0.0` |
+| **V1 — Teslim zinciri** | 2–7 | Giriş → teslim oluştur → görevli doğrula/reddet; yanlış rol 403; veri yeniden başlatmada duruyor | `v0.1` |
+| **V2 — WASTE Engine** | 7–12 | Doğrulamada tek transaction ile puan + CO₂e + enerji; vatandaş ana sayfası gerçek veriyle; çift puan yok | `v0.2` |
+| **V3 — Yönetim paneli** | 12–17 | Yönetici paneli; demo akışı 1–6 eksiksiz; P1 sadece P0 sağlamsa. **17. saatte yeni özellik kapanır** | `v0.3` |
+| **V4 — Kararlı sürüm** | 17–20 | Sadece hata düzeltme, test listesinin tamamı, temiz kurulum denemesi, gerçek ekran görüntüleri. **20. saatte kod dondurma** | `v0.4-rc` |
+| **Teslim** | 20–24 | Kritik hata dışında değişiklik yok; 2 prova, yedek video | `v0.4-demo` |
+
+Kesinti kuralları:
+- Bir kapı geçilmeden sonraki sürümün işine başlanmaz.
+- V1 çalışmıyorsa P1 (tartı, öncelik skoru) hiç başlamaz.
+- V2 yetişmezse puan korunur, enerji çıkarılır; CO₂e (ana metrik) asla çıkarılmaz.
+- Çalışan son etiket her zaman geri dönüş noktasıdır.
+
+---
+
+### 6. Mimari
+
+```
+Tarayıcı (React)  ──HTTP /api/v1──▶  Express API
+                                       │ routes → middleware (oturum, rol) → controller
+                                       │ → service (iş kuralı) → repository (Prisma)
+                                       │ → WASTE Engine (saf fonksiyonlar)
+                                       ▼
+                                     SQLite (Prisma)
+
+ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında son okuma
+```
+
+#### Kesin kararlar
+
+| Konu | Karar | Gerekçe |
+|---|---|---|
+| Repo | Tek repo (monorepo): `frontend/`, `backend/`, `docs/` | Ekip raporu da monorepo diyor; 3 kişiye 3 repo gereksiz yük |
+| Backend | Node.js + Express + TypeScript + Zod | Ekip raporundaki seçim |
+| Veri | **Prisma + SQLite** | Rapor PostgreSQL diyordu; 24 saatte kurulum riskini sıfırlar. Prisma ile sonradan PostgreSQL'e geçiş tek satır (K-04) |
+| Frontend | React + TypeScript + Vite + Tailwind, React Router | Ekip raporundaki seçim; tek web uygulaması, mobil öncelikli |
+| Grafik | Recharts | Ekip raporundaki seçim |
+| Oturum | Aynı origin, HttpOnly cookie oturumu | Raporun önerdiği sade yol; JWT yenileme yükü yok |
+| Test | Vitest (engine + birim), Supertest (API) | Ekip raporundaki seçim; Playwright sadece zaman kalırsa |
+| Canlılık | Sayfa yenileme / 3 sn polling | WebSocket gereksiz risk |
+| Dağıtım | Yerel: backend 3000, frontend 5173 (Vite proxy `/api`) | İnternet bağımsız demo |
+
+#### Modüller (backend)
+
+`auth`, `users`, `waste` (türler, noktalar, teslimler), `rewards` (puan defteri), `analytics` (özetler), `audit`. Hesaplar `engine/` altında saf fonksiyonlardır; HTTP ve veritabanını bilmez.
+
+---
+
+### 7. Repo yapısı
+
+```
+WASTE/
+├── AGENTS.md  CLAUDE.md  README.md  MIMARI.md  WASTE.md
+├── package.json                    # npm workspaces: backend, frontend · check/dev/db betikleri
+├── .github/workflows/check.yml     # CI: install → typecheck → test → build
+├── .github/pull_request_template.md
+├── scripts/{setup.ps1,check.ps1}   # Windows kurulum ve kalite kapısı (ASCII)
+├── contracts/openapi.yaml          # v0.0'da donar
+├── config/coefficients.json        # Tüm katsayılar ve kaynakları (sürümlü)
+├── backend/
+│   ├── src/
+│   │   ├── app.ts  server.ts
+│   │   ├── config/{env.ts,coefficients.ts}      # Zod ile doğrulanır; geçersizse başlamaz
+│   │   ├── middleware/{auth.ts,error.ts}        # Oturum, rol, tek tip hata
+│   │   ├── shared/{db.ts,errors.ts,units.ts}
+│   │   ├── engine/                              # HAZIR: puan, CO₂e, enerji (saf, testli)
+│   │   └── modules/                             # V1'den itibaren (modules/README.md)
+│   ├── prisma/{schema.prisma,seed.ts}           # HAZIR
+│   └── tests/                                   # engine, katsayı, health testleri
+├── frontend/
+│   └── src/{app,layouts,components/ui,services,features}/   # Router, marka teması, API istemcisi
+├── device/scale/                   # P1: ESP32 + HX711
+└── docs/{TASKS.md,SUNUM.md}
+```
+
+---
+
+### 8. Veri modeli (Prisma, SQLite)
+
+| Tablo | Alanlar | Kural |
+|---|---|---|
+| `User` | id, name, email (unique), passwordHash, role, createdAt | Rol sunucuda atanır |
+| `WasteType` | id, code, name, pointFactor, ts, vs, bmp, climateFactorKey, active | Katsayılar `coefficients.json`'dan seed |
+| `CollectionPoint` | id, name, address, capacityKg, operatorId, active | |
+| `Deposit` | id, userId, wasteTypeId, pointId, declaredWeightG, verifiedWeightG?, quality?, status, weightSource?, isDemo, rejectReason?, co2eAvoidedG?, methaneL?, energyWh?, coefficientVersion?, createdAt, verifiedAt? | Ağırlık **tamsayı gram**; hesaplar doğrulamada yazılır |
+| `PointTransaction` | id, userId, depositId, amount, type (EARN/REVERSAL), idempotencyKey (unique), createdAt | Teslim başına tek EARN |
+| `AuditLog` | id, actorId, action, entityType, entityId, createdAt | Hassas veri yok |
+
+- Durumlar: `PENDING → VERIFIED` veya `PENDING → REJECTED`. Başka geçiş yok.
+- Doğrulama: `UPDATE ... WHERE status = 'PENDING'` koşullu güncelleme + puan + hesaplar + audit **tek transaction**. Yarışan iki istekten sadece biri kazanır.
+- Gösterimde gram → kg (Türkçe sayı biçimi: `2,8 kg`).
+
+---
+
+### 9. WASTE Engine
+
+Tüm katsayılar `config/coefficients.json` içinde, `version` alanıyla. Her hesap sonucuna kullanılan sürüm yazılır.
+
+#### 9.1 Puan
+
+```
+P = floor(M × Kt × Kq)
+```
+
+M doğrulanmış kg, Kt tür katsayısı, Kq kalite çarpanı. Sebze/meyve 10, kahve posası 12, uygun yemek atığı 15 WP/kg. Kalite: iyi 1,2 · normal 1 · düşük 0,5 · ret 0. Örnek: 5 kg × 10 × 1,2 = **60 WP**. Katsayılar deneyseldir, parasal karşılığı yoktur.
+
+#### 9.2 Önlenen emisyon (iklim, ana metrik)
+
+```
+önlenen_kg_co2e = M_kg × (F_depolama − F_biyogaz) / 907,185 × 1000
+```
+
+- Kaynak: US EPA WARM v16 (Aralık 2023), Management Practices, Exhibit 1-1, "Food Waste" satırı (MTCO₂E / short ton): düzenli depolama **+0,50**, kuru anaerobik çürütme + olgunlaştırma **−0,04**, ıslak AD + olgunlaştırma −0,06, kompost −0,15.
+- WASTE'in yönü biyogaz olduğu için **kuru AD + olgunlaştırma** seçildi; AD seçenekleri içinde en düşük faydayı verdiği için temkinli.
+- Faktör: (0,50 − (−0,04)) / 0,907185 = **0,595 ≈ 0,60 kg CO₂e / kg** karma gıda atığı.
+- Örnek: 100 kg → **59,5 kg CO₂e** (test C-02).
+- Atık türüne göre farklı WARM satırları (ekmek, meyve-sebze) P1'dir; V2'de tüm türler "karma gıda atığı" faktörünü kullanır ve bu arayüzde yazar.
+- **Sınırlamalar (arayüzde ve sunumda):** ABD ortalaması, Türkiye saha katsayısı değildir. Değer **tahmini potansiyeldir**; tesis teslimi doğrulanmadığı için gerçekleşmiş azaltım değildir. "Karbon kredisi" veya "kesin azaltım" denmez.
+
+#### 9.3 Teorik enerji
+
+```
+V(CH₄) [m³] = M × TS × VS × BMP
+E [kWh]     = V(CH₄) × H      (H = 9,97 kWh/m³)
+```
+
+Örnek: 100 kg × 0,25 × 0,85 × 0,40 = 8,5 m³ → **84,75 kWh** brüt kimyasal enerji. Bu elektrik üretimi değildir; tesis kayıpları hariçtir. TS/VS/BMP değerleri ekip raporundaki örnek değerlerdir ve **kaynakla doğrulanmadı**; doğrulanana kadar arayüzde "örnek katsayı" etiketi görünür.
+
+#### 9.4 Toplama önceliği (P1)
+
+`S = 0,45F + 0,35T + 0,20E` (0–100). 75+ yüksek, 45+ orta. Ağırlıklar varsayımsaldır. Doluluk sensör değil, bekleyen teslimlerden tahmin edilir.
+
+#### 9.5 Çift sayım ve dürüstlük kuralları
+
+- Sadece **VERIFIED** teslimler toplamlara, puana ve iklim hesabına girer.
+- Aynı teslim ikinci kez doğrulanamaz; puan `idempotencyKey = deposit:<id>:earn` ile tekildir.
+- SIMULATED kaynaklı ağırlık ve `isDemo` kayıtlar arayüzde metinle "DEMO" olarak etiketlenir.
+
+---
+
+### 10. API sözleşmesi (özet)
+
+Tam tanım `contracts/openapi.yaml`. Taban yol `/api/v1`. v0.0'dan sonra değişiklik üç kişinin onayıyla yapılır.
+
+| Uç | Rol | Sürüm |
+|---|---|---|
+| `GET /health` | herkes | V0 |
+| `POST /auth/register` · `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` | – / oturumlu | V1 |
+| `GET /waste-types` · `GET /collection-points` | oturumlu | V1 |
+| `POST /deposits` | CITIZEN | V1 |
+| `GET /deposits/me` · `GET /deposits/{id}` | sahibi / OPERATOR / ADMIN | V1 |
+| `GET /operator/deposits?status=PENDING` | OPERATOR (atandığı nokta), ADMIN | V1 |
+| `POST /operator/deposits/{id}/verify` | OPERATOR, ADMIN | V1 (hesaplar V2) |
+| `POST /operator/deposits/{id}/reject` | OPERATOR, ADMIN | V1 |
+| `GET /me/summary` | CITIZEN | V2 |
+| `GET /rewards/transactions` | CITIZEN | V2 |
+| `GET /admin/dashboard` | ADMIN | V3 |
+| `POST /scale/readings` · `GET /scale/latest?pointId=` | cihaz anahtarı / OPERATOR | P1 |
+
+**Hata formatı (tek tip):**
+
+```json
+{ "error": { "code": "DEPOSIT_ALREADY_VERIFIED", "message": "Bu atık teslimi daha önce doğrulanmıştır." } }
+```
+
+400 veri, 401 oturum, 403 yetki, 404 yok, 409 çakışma (zaten doğrulanmış), 422 doğrulama, 429 hız sınırı. Üretimde stack trace dönülmez.
+
+---
+
+### 11. Arayüz
+
+Mobil öncelikli vatandaş ekranları; masaüstü ağırlıklı görevli ve yönetici panelleri.
+
+**Marka renkleri (ekip raporu):** ana `#0F5D3A`, vurgu `#7CC242`, metin `#2E3A3F`, zemin `#FAFCF8`, destek `#F0F6EA`, koyu `#182C25`, beyaz `#FFFFFF`, hata `#DC2626`. Logolar: `WASTE_Growtogether_Final/Marka/`.
+
+| Ekran | İçerik |
+|---|---|
+| Giriş / kayıt | Türkçe hata, yükleniyor durumu |
+| Vatandaş ana sayfa | **Önlenen CO₂e (büyük)**, puan, doğrulanmış kg, kWh, son teslimler ve durumları |
+| Teslim oluştur | Tür, nokta, tahmini kg, tahmini puan |
+| Görevli paneli | Bekleyen liste; gerçek kg, kalite, ağırlık kaynağı; doğrula / reddet (gerekçe zorunlu) |
+| Yönetici paneli | Toplam CO₂e, kg, kWh, kullanıcı, bekleyen; tür dağılımı grafiği |
+
+Her ekranda boş, yükleniyor, hata ve yetkisiz durum tasarlanır. Çift tıklama arayüzde engellenir; asıl koruma backend'dedir. Demo ve tahmini değerler renkle **ve metinle** ayrılır.
+
+### 12. Güvenlik (hackathon minimumu)
+
+- bcrypt ile parola hash; HttpOnly + SameSite cookie; girişte rate limit ve genel hata mesajı.
+- Her istekte rol ve sahiplik kontrolü (IDOR testi). Arayüzde butonu gizlemek yetki değildir.
+- Zod ile girdi doğrulama; ağırlık > 0 ve ≤ 50 kg.
+- `.env`, `*.db`, `device/secrets.h` `.gitignore`'da. Seed parolaları sadece demo içindir.
+- KVKK minimizasyonu: sadece ad, e-posta, parola hash'i. T.C. kimlik no ve konum yok.
+
+### 13. Ekip
+
+| Kişi | Alan | Klasörler |
+|---|---|---|
+| **A — Backend** | API, veritabanı, oturum, transaction | `backend/` (engine hariç), `contracts/` |
+| **B — Arayüz** | Tüm ekranlar, API istemcisi | `frontend/` |
+| **C — Engine + entegrasyon** | WASTE Engine, katsayılar, seed, test, tartı (P1), sunum ve demo | `backend/src/engine/`, `config/`, `backend/prisma/seed.ts`, `device/`, `docs/SUNUM.md` |
+
+Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
+
+### 14. Karar kaydı
+
+| # | Karar | Durum |
+|---|---|---|
+| K-01 | Tek repo; ekip raporundaki yığın (Express/TS, React/Vite/Tailwind, Prisma) | Ekip raporuyla uyumlu |
+| K-02 | Ana iklim metriği önlenen CO₂e; yöntem biyogaz (kuru AD + olgunlaştırma), faktör 0,60 kg CO₂e/kg (EPA WARM v16) | Önceki kompost (0,72) kararının yerine geçer |
+| K-03 | V1'de ağırlık görevli tartımıyla (MANUAL) girilir. ESP32 tartı P1; 12. saatte çalışmıyorsa bırakılır | Ekip raporu ile uyumlu |
+| K-04 | PostgreSQL yerine SQLite (Prisma) | Raporla fark; gerekçe kurulum riski |
+| K-05 | Yeni özellik 17. saatte kapanır, kod dondurma 20. saat (raporda 21) | V0–V4 düzeni; son 7 saat stabilizasyon ve prova |
+| K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
+
+### 15. Riskler
+
+| Risk | Önlem |
+|---|---|
+| Teslim zinciri 7. saatte bitmez | P1'in tamamı iptal; engine C tarafından paralel ve hazır |
+| Yarışma kuralı önceden yazılmış koda izin vermiyor | S0'dan önce jüriye/kurallara bakılır; yasaksa repo sadece belgelerle başlatılır, kod S0'da yeniden yazılır |
+| Çift puan | Koşullu güncelleme + unique key + test |
+| Bilimsel yanlış iddia | "Tahmini potansiyel" etiketi, kaynak ve sürüm her ekranda |
+| Donanım zaman yer | K-03 kesme noktası |
+| Wi-Fi yok | Her şey yerelde; telefon hotspot'u; yedek ekran kaydı |
+| Yorgunluk | Dönüşümlü uyku (TASKS.md) |
+
+### 16. Hackathon sonrası büyüme
+
+Yapı, 24 saatten sonra yeniden yazılmadan büyüyecek şekilde kuruldu:
+
+| İhtiyaç | Yol | Değişen yer |
+|---|---|---|
+| Gerçek pilot, çok kullanıcı | SQLite → PostgreSQL | `schema.prisma` içinde `provider` ve `DATABASE_URL` |
+| Mobil uygulama | Aynı `/api/v1` sözleşmesini kullanan yeni istemci (`mobile/` workspace) | Backend değişmez |
+| Gerçek tartı ve sensörler | `device/` ayrı repoya (`waste-firmware`) taşınır | `scale` modülü ve sözleşme |
+| Yerel emisyon faktörü, türe göre faktör | `coefficients.json` yeni sürüm | Engine değişmez; eski kayıtlar kendi `coefficientVersion` değerini korur |
+| Tesis entegrasyonu, ödül kataloğu | Yeni modül (`modules/<ad>`) | Mevcut modüllere dokunulmaz |
+| Ekip büyür | Klasör sahipliği → GitHub CODEOWNERS; zorunlu PR kontrolü | `.github/` |
+
+Kural: yeni karar önce §14'e yazılır, sonra koda girer.
+
+---
+
+## 4. 24 saatlik görev listesi ve testler
+
+S0 = yarışma başlangıcı. A backend, B arayüz, C engine + entegrasyon + sunum.
+Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu düşer. Planlanan sürenin iki katını aşan görev ekibe söylenir.
+
+---
+
+### V0 · İskelet (S0–S2)
+
+> Altyapı yarışma öncesi hazırlandı (K-06): repo, backend/frontend iskeleti, Prisma şeması, seed, engine + testler, CI. S0'daki iş: kurulum ve doğrulama.
+
+- [ ] **T-00** (hepsi, 15 dk) `WASTE.md` okunur. Yığın ve kapsam itirazı varsa şimdi; sonra değişmez.
+- [ ] **T-01** (A) `npm install` (kökte), `package-lock.json` commit; `npm run check` yeşil; `GET /api/v1/health` 200.
+- [ ] **T-02** (A) `npm run db:migrate` ile ilk migration; şema hazır (`backend/prisma/schema.prisma`).
+- [ ] **T-03** (B) `npm run dev:frontend` açılıyor; marka renkleri ve proxy hazır; logolar `frontend/public/brand/` içine kopyalanır.
+- [ ] **T-04** (C) Engine testleri (`npm test -w backend`) yeşil; katsayılar gözden geçirilir.
+- [ ] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
+- [ ] **T-06** (hepsi, 15 dk) `contracts/openapi.yaml` gözden geçirilir ve **dondurulur**.
+
+**Kapı G0 (S2):** health 200, frontend açılıyor, seed çalışıyor, sözleşme donmuş → `v0.0`.
+
+### V1 · Teslim zinciri (S2–S7)
+
+**A**
+- [ ] **T-10** Auth: register / login / logout / me; bcrypt; HttpOnly cookie; giriş rate limit.
+- [ ] **T-11** Rol ve sahiplik middleware'i.
+- [ ] **T-12** `GET /waste-types`, `GET /collection-points`.
+- [ ] **T-13** `POST /deposits`, `GET /deposits/me`, `GET /deposits/{id}`.
+- [ ] **T-14** `GET /operator/deposits`, `POST .../verify` (şimdilik hesapsız), `POST .../reject` (gerekçe zorunlu).
+- [ ] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409.
+
+**B**
+- [ ] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme.
+- [ ] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri).
+- [ ] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe).
+- [ ] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli.
+
+**C**
+- [ ] **T-30** Engine: `reward.engine.ts`, `climate.engine.ts`, `energy.engine.ts` + birim testleri (E-01…E-05).
+- [ ] **T-31** API testleri (Supertest): A-01…A-06.
+- [ ] **T-32** (P1, sadece parçalar S0'da eldeyse) ESP32 + HX711 kalibrasyonu. **S12'de çalışmıyorsa bırakılır.**
+
+**Dinlenme:** C, S5–S7 arası.
+
+**Kapı G1 (S7):** demo adım 1–2 çalışıyor; yanlış rol 403; veri yeniden başlatmada duruyor → `v0.1`.
+
+### V2 · WASTE Engine (S7–S12)
+
+**A**
+- [ ] **T-40** Doğrulama transaction'ı: durum + `PointTransaction` (idempotencyKey) + CO₂e + metan + enerji + `coefficientVersion` + AuditLog.
+- [ ] **T-41** `GET /me/summary`, `GET /rewards/transactions`.
+
+**B**
+- [ ] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı.
+- [ ] **T-51** Teslim formunda tahmini puan gösterimi (sunucudan gelen katsayıyla).
+- [ ] **T-52** DEMO / SIMULATED etiketleri.
+
+**C**
+- [ ] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08).
+- [ ] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`).
+- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) taslağı.
+
+**Dinlenme:** B, S9–S11 arası.
+
+**Kapı G2 (S12):** demo adım 1–4 ve 6; 100 kg → 59,5 kg CO₂e ve 84,75 kWh testleri geçiyor → `v0.2`.
+
+### V3 · Yönetim paneli (S12–S17)
+
+**A**
+- [ ] **T-70** `GET /admin/dashboard`: toplam kg, CO₂e, kWh, kullanıcı sayısı, bekleyen, tür dağılımı (sadece VERIFIED).
+- [ ] **T-71** (P1) Toplama önceliği ucu.
+- [ ] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
+
+**B**
+- [ ] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı.
+- [ ] **T-81** Mobil görünüm ve kontrast kontrolü.
+- [ ] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi.
+
+**C**
+- [ ] **T-90** Demo seed verisinin son hali; uçtan uca elle deneme.
+
+**Dinlenme:** A, S13–S15 arası.
+
+**Kapı G3 (S17) — YENİ ÖZELLİK KAPANIR:** demo adım 1–6 eksiksiz → `v0.3`.
+
+### V4 · Kararlı sürüm (S17–S20)
+
+- [ ] **T-95** (A, B) Sadece hata düzeltme; her düzeltmeden sonra demo akışı baştan.
+- [ ] **T-96** (C) Test listesinin tamamı çalıştırılır; sonuç bu dosyanın sonuna yazılır.
+- [ ] **T-97** (C) README ile temiz klasörde sıfırdan kurulum.
+- [ ] **T-98** (C) Yedek: demo akışının ekran kaydı; gerçek ekran görüntüleri `WASTE.pptx` slayt 07 ve 08'e.
+
+**Kapı G4 (S20) — KOD DONDURMA:** test listesi yeşil, temiz kurulum çalışıyor → `v0.4-rc`.
+
+### Teslim (S20–S24)
+
+- [ ] **T-100** (A, B) Sadece kritik hata düzeltme.
+- [ ] **T-102** (hepsi) Prova 1 (S21), düzeltmeler, Prova 2 (S23).
+- [ ] **T-103** (hepsi) `v0.4-demo` etiketi; şarj, hotspot, yedek video hazır.
+
+**Dinlenme:** Sunumu yapacak kişi S19–S21 arası uyur.
+
+---
+
+### Test listesi (minimum)
+
+| ID | Senaryo | Beklenen | Sürüm |
+|---|---|---|---|
+| E-01 | Puan: 5 kg, Kt 10, iyi (1,2) | 60 | V1 |
+| E-02 | Puan: ret | 0 | V1 |
+| E-03 | CO₂e: 100 kg karma gıda | 59,5 kg (±0,1) | V1 |
+| E-04 | Enerji: 100 kg, TS 0,25 VS 0,85 BMP 0,40 | 8,5 m³ · 84,75 kWh | V1 |
+| E-05 | Eksik/geçersiz katsayı | Hata; sessiz varsayılan yok | V1 |
+| A-01 | Ağırlık ≤ 0 veya > 50 kg | 422, kayıt yok | V1 |
+| A-02 | Vatandaş doğrulama ucunu çağırır | 403 | V1 |
+| A-03 | Başkasının teslimini okuma | 404/403 | V1 |
+| A-04 | Ret gerekçesiz | 422 | V1 |
+| A-05 | Yeniden başlatma sonrası veri | Duruyor | V1 |
+| A-06 | Yanlış parola tekrarları | 429 | V1 |
+| A-07 | Aynı teslimi iki kez doğrulama (eşzamanlı dahil) | Biri 200, diğeri 409; tek puan | V2 |
+| A-08 | Reddedilen teslim toplamlarda | Görünmez | V2 |
+| A-09 | Dashboard toplamı = VERIFIED kayıt toplamı | Eşit | V3 |
+
+### Zaman kalırsa (sadece kendi görevi bitmişse)
+
+P1 listesi (`MIMARI.md` §4). Yetişmeyecekler listesi kesinlikle kodlanmaz.
+
+---
+
+## 5. API sözleşmesi
+
+Dosya karşılığı: `contracts/openapi.yaml`. v0.0'da donar.
+
+```yaml
+openapi: 3.1.0
+info:
+  title: WASTE API (Growtogether)
+  version: 0.0.0
+  description: >
+    KodRota 2026 hackathon sozlesmesi. v0.0'da donar; degisiklik icin uc kisinin onayi gerekir.
+    Agirliklar istek/yanitta kg (number), veritabaninda tamsayi gram. Emisyon kg CO2e, enerji kWh.
+    Zaman ISO 8601 UTC. Oturum HttpOnly cookie (cookieAuth).
+servers:
+  - url: http://127.0.0.1:3000/api/v1
+security:
+  - cookieAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: Saglik kontrolu
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { status: { type: string, const: ok } } } } } }
+  /auth/register:
+    post:
+      security: []
+      summary: Vatandas kaydi (rol her zaman CITIZEN)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RegisterIn" } } } }
+      responses:
+        "201": { description: Olusturuldu, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /auth/login:
+    post:
+      security: []
+      summary: Giris; cookie ayarlar
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/LoginIn" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      summary: Cikis
+      responses: { "204": { description: Cikildi } }
+  /auth/me:
+    get:
+      summary: Oturumdaki kullanici
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /waste-types:
+    get:
+      summary: Aktif atik turleri
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/WasteType" } } } } }
+  /collection-points:
+    get:
+      summary: Aktif toplama noktalari
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/CollectionPoint" } } } } }
+  /deposits:
+    post:
+      summary: Teslim talebi (CITIZEN). Kullanici kimligi oturumdan gelir.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DepositIn" } } } }
+      responses:
+        "201": { description: Olusturuldu (PENDING), content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /deposits/me:
+    get:
+      summary: Kendi teslimlerim (yeniden eskiye)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+  /deposits/{id}:
+    get:
+      summary: Tek teslim (sahibi, OPERATOR, ADMIN)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /operator/deposits:
+    get:
+      summary: Gorevlinin noktasindaki teslimler (ADMIN tumunu gorur)
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/DepositStatus" } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /operator/deposits/{id}/verify:
+    post:
+      summary: Dogrula. Tek transaction - durum, puan, CO2e, enerji, audit.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VerifyIn" } } } }
+      responses:
+        "200": { description: Dogrulandi, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { description: "DEPOSIT_ALREADY_VERIFIED veya DEPOSIT_ALREADY_REJECTED", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+  /operator/deposits/{id}/reject:
+    post:
+      summary: Gerekceli ret; puan 0
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string, minLength: 3, maxLength: 300 } } } } }
+      responses:
+        "200": { description: Reddedildi, content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /me/summary:
+    get:
+      summary: Vatandas ozeti (yalniz VERIFIED)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/CitizenSummary" } } } }
+  /rewards/transactions:
+    get:
+      summary: Puan defteri
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PointTransaction" } } } } }
+  /admin/dashboard:
+    get:
+      summary: Yonetim ozeti (yalniz VERIFIED; ADMIN)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AdminDashboard" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /scale/readings:
+    post:
+      summary: "P1 - ESP32 tarti okumasi. X-Device-Key basligi zorunlu."
+      security: [ { deviceKey: [] } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [pointId, weightKg, eventId], properties: { pointId: { type: string }, weightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }, eventId: { type: string, description: Ayni eventId ikinci kez kaydedilmez } } } } }
+      responses:
+        "201": { description: Kaydedildi }
+        "401": { $ref: "#/components/responses/Error" }
+  /scale/latest:
+    get:
+      summary: P1 - Noktanin son tarti okumasi (OPERATOR)
+      parameters:
+        - { name: pointId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { weightKg: { type: number }, receivedAt: { type: string, format: date-time } } } } } }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    cookieAuth: { type: apiKey, in: cookie, name: waste_session }
+    deviceKey: { type: apiKey, in: header, name: X-Device-Key }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+  responses:
+    Error:
+      description: Hata
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [DEPOSIT_ALREADY_VERIFIED] }
+            message: { type: string, examples: ["Bu atik teslimi daha once dogrulanmistir."] }
+    Role: { type: string, enum: [CITIZEN, OPERATOR, ADMIN] }
+    DepositStatus: { type: string, enum: [PENDING, VERIFIED, REJECTED] }
+    Quality: { type: string, enum: [good, normal, low] }
+    WeightSource: { type: string, enum: [MANUAL, SCALE, SIMULATED] }
+    RegisterIn:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    LoginIn:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email }, password: { type: string } }
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties: { id: { type: string }, name: { type: string }, email: { type: string }, role: { $ref: "#/components/schemas/Role" } }
+    WasteType:
+      type: object
+      required: [id, code, name, pointFactor]
+      properties: { id: { type: string }, code: { type: string }, name: { type: string }, pointFactor: { type: number } }
+    CollectionPoint:
+      type: object
+      required: [id, name, capacityKg]
+      properties: { id: { type: string }, name: { type: string }, address: { type: string }, capacityKg: { type: number } }
+    DepositIn:
+      type: object
+      required: [wasteTypeId, collectionPointId, declaredWeightKg]
+      properties:
+        wasteTypeId: { type: string }
+        collectionPointId: { type: string }
+        declaredWeightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }
+    VerifyIn:
+      type: object
+      required: [verifiedWeightKg, quality, weightSource]
+      properties:
+        verifiedWeightKg: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        quality: { $ref: "#/components/schemas/Quality" }
+        weightSource: { $ref: "#/components/schemas/WeightSource" }
+        notes: { type: string, maxLength: 300 }
+    Deposit:
+      type: object
+      required: [id, wasteType, collectionPoint, declaredWeightKg, status, isDemo, createdAt]
+      properties:
+        id: { type: string }
+        wasteType: { $ref: "#/components/schemas/WasteType" }
+        collectionPoint: { $ref: "#/components/schemas/CollectionPoint" }
+        declaredWeightKg: { type: number }
+        verifiedWeightKg: { type: [number, "null"] }
+        quality: { oneOf: [ { $ref: "#/components/schemas/Quality" }, { type: "null" } ] }
+        weightSource: { oneOf: [ { $ref: "#/components/schemas/WeightSource" }, { type: "null" } ] }
+        status: { $ref: "#/components/schemas/DepositStatus" }
+        rejectReason: { type: [string, "null"] }
+        points: { type: [integer, "null"] }
+        co2eAvoidedKg: { type: [number, "null"], description: Tahmini potansiyel }
+        energyKwh: { type: [number, "null"], description: Teorik brut kimyasal enerji }
+        coefficientVersion: { type: [string, "null"] }
+        isDemo: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        verifiedAt: { type: [string, "null"], format: date-time }
+    PointTransaction:
+      type: object
+      required: [id, depositId, amount, type, createdAt]
+      properties: { id: { type: string }, depositId: { type: string }, amount: { type: integer }, type: { type: string, enum: [EARN, REVERSAL] }, createdAt: { type: string, format: date-time } }
+    Methodology:
+      type: object
+      required: [coefficientVersion, climateSource, note]
+      properties: { coefficientVersion: { type: string }, climateSource: { type: string }, note: { type: string } }
+    CitizenSummary:
+      type: object
+      required: [pointsBalance, verifiedKg, co2eAvoidedKg, energyKwh, pendingCount, methodology]
+      properties:
+        pointsBalance: { type: integer }
+        verifiedKg: { type: number }
+        co2eAvoidedKg: { type: number }
+        energyKwh: { type: number }
+        pendingCount: { type: integer }
+        methodology: { $ref: "#/components/schemas/Methodology" }
+    AdminDashboard:
+      type: object
+      required: [verifiedKg, co2eAvoidedKg, energyKwh, userCount, pendingCount, byWasteType, includesDemoData, methodology]
+      properties:
+        verifiedKg: { type: number }
+        co2eAvoidedKg: { type: number }
+        energyKwh: { type: number }
+        userCount: { type: integer }
+        pendingCount: { type: integer }
+        byWasteType:
+          type: array
+          items: { type: object, properties: { code: { type: string }, name: { type: string }, verifiedKg: { type: number } } }
+        includesDemoData: { type: boolean }
+        methodology: { $ref: "#/components/schemas/Methodology" }
+```
+
+---
+
+## 6. Katsayılar
+
+Dosya karşılığı: `config/coefficients.json`.
+
+```json
+{
+  "version": "2026-12-19.1",
+  "climate": {
+    "method": "Landfill baseline vs dry anaerobic digestion with curing",
+    "unit": "MTCO2E per US short ton",
+    "short_ton_kg": 907.18474,
+    "source": "US EPA WARM v16 (Dec 2023), Management Practices Chapters, Exhibit 1-1",
+    "source_url": "https://www.epa.gov/system/files/documents/2024-01/warm_management_practices_v16_dec.pdf",
+    "factors": {
+      "food_waste_mixed": { "landfill": 0.50, "anaerobic_digestion_dry_curing": -0.04 }
+    },
+    "note": "Estimated potential, US average. Not a verified local reduction."
+  },
+  "energy": {
+    "methane_lhv_kwh_per_m3": 9.97,
+    "note": "Theoretical gross chemical energy, not electricity. TS/VS/BMP are example values from the team report and are NOT yet verified."
+  },
+  "quality_multipliers": { "good": 1.2, "normal": 1.0, "low": 0.5, "rejected": 0 },
+  "waste_types": [
+    { "code": "FRUIT_VEG", "name": "Sebze ve meyve atığı", "point_factor": 10, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" },
+    { "code": "COFFEE", "name": "Kahve posası", "point_factor": 12, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" },
+    { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
+  ],
+  "limits": { "max_weight_kg": 50 },
+  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45 }
+}
+```
+
+---
+
+## 7. Kurulum ve çalıştırma
+
+Organik atığın teslimi, görevli doğrulaması, tek seferlik puan ve doğrulanmış her kilogram için **önlenen emisyon (kg CO₂e)** ile teorik biyogaz enerjisi.
+KodRota 2026 · İklim Eylemi · 24 saat · 3 kişi. *Bugünün atıkları, yarının enerjisi.*
+
+**Önce oku:** `WASTE.md` (her şey tek dosyada) veya sırasıyla `AGENTS.md` → `MIMARI.md` → `docs/TASKS.md`.
+
+### Gereksinimler
+
+Node.js LTS, npm, Git. (Veritabanı SQLite; ayrı kurulum yok.)
+
+### Çalıştırma
+
+İlk kurulum (Windows, kök klasörde):
+
+```powershell
+powershell -File scripts/setup.ps1   # .env (rastgele AUTH_SECRET), npm install, migration, seed
+```
+
+Geliştirme (iki terminal):
+
+```powershell
+npm run dev:backend    # http://127.0.0.1:3000/api/v1/health
+npm run dev:frontend   # http://127.0.0.1:5173  (/api istekleri backend'e proxy)
+```
+
+Kalite kapısı (birleştirmeden önce zorunlu):
+
+```powershell
+powershell -File scripts/check.ps1   # typecheck + test + build
+```
+
+Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (veritabanını sıfırlar).
+
+> İlk `npm install` sonrası oluşan `package-lock.json` commit edilir (T-01). Paket sürümleri aralık olarak yazıldı ve bu kurulumda doğrulanacak.
+
+### Demo hesapları
+
+`vatandas@demo.waste`, `gorevli@demo.waste`, `yonetici@demo.waste` · parola `Demo1234!` (sadece yerel demo; `backend/prisma/seed.ts`).
+
+### Klasörler
+
+| Klasör | İçerik | Sahip |
+|---|---|---|
+| `backend/` | Express + Prisma (SQLite) | A |
+| `backend/src/engine/`, `config/` | Puan, CO₂e, enerji motoru ve katsayılar | C |
+| `contracts/` | API sözleşmesi | A |
+| `frontend/` | React + Vite + Tailwind | B |
+| `device/` | ESP32 + HX711 tartı (P1) | C |
+| `docs/` | Görevler, sunum | Ortak / C |
+
+### İklim hesabı
+
+0,60 kg CO₂e / kg organik atık: düzenli depolama yerine biyogaz (EPA WARM v16). Tahmini potansiyeldir; ayrıntı ve sınırlamalar `MIMARI.md` §9.
+
+---
+
+## 8. Sunum ve demo
+
+Sahip: C. Temel: mevcut `WASTE_Growtogether_Final/WASTE.pptx` ve `WASTE_Konusmaci_Notlari.md` (14 slayt). Bu dosya onları değiştirmez; iklim temasına göre **eklenecekleri** ve demo senaryosunu tanımlar.
+
+### Mevcut sunuma eklenecekler
+
+| Slayt | Değişiklik |
+|---|---|
+| 06 — Çözüm | Bir cümle ekle: "Her doğrulanmış kilogram için önlenen emisyonu hesaplıyoruz." |
+| 07 — Çalışan ürün | Gerçek ekran görüntüleri (vatandaş ana sayfası, teslim, görevli). Ana sayfada CO₂e sayısı görünmeli. |
+| 08 — WASTE Engine | Gerçek yönetici paneli görüntüsü; puan, CO₂e, enerji formülleri tek satır |
+| **Yeni: İklim etkisi** (08'den sonra) | Çöp sahası metan üretir → biyogaz yolu → EPA WARM v16: 0,50 − (−0,04) = 0,54 t CO₂e/short ton → **0,60 kg CO₂e/kg**. "Tahmini potansiyel, ABD ortalaması" notu. |
+| 11 — 24 saatlik geliştirme | Yarışma sonunda gerçekten tamamlananlarla güncelle (TASKS.md'den) |
+| 13 — Başarı ölçütleri | "Önlenen kg CO₂e (tahmini)" ölçütünü ekle |
+
+### Canlı demo (2 dakika)
+
+1. Vatandaş girişi → "3 kg sebze-meyve, Kampüs Yemekhane" teslimi → BEKLİYOR.
+2. Görevli girişi → tartım 2,8 kg, kalite iyi → DOĞRULA.
+3. Vatandaş ana sayfası: puan, kg, **önlenen CO₂e** ve kWh arttı.
+4. Yönetici paneli: toplamlar ve tür dağılımı güncellendi.
+5. Aynı teslimi tekrar doğrulama denemesi → "Bu atık teslimi daha önce doğrulanmıştır." Puan artmadı.
+
+Rakamlar (2,8 kg için, sebze-meyve Kt 10, iyi 1,2): puan floor(2,8 × 10 × 1,2) = **33 WP**; CO₂e ≈ **1,67 kg**. Enerji, sebze-meyve türünün TS/VS/BMP değerine göre değişir; provada ekrandaki değer not edilir.
+
+### Yedek planlar
+
+- Wi-Fi yoksa: her şey dizüstünde yerel; telefonla gösterilecekse hotspot.
+- Demo çökerse: T-92 ekran kaydı.
+- Tartı çalışmazsa: manuel giriş (zaten V1 varsayılanı).
+
+### Olası jüri soruları
+
+| Soru | Cevap |
+|---|---|
+| 0,60 nereden geliyor? | EPA WARM v16, gıda atığı: düzenli depolama +0,50, kuru anaerobik çürütme −0,04 t CO₂e/short ton. AD seçenekleri içinde en temkinlisi. ABD ortalaması; Türkiye saha katsayısı değil. |
+| Bu gerçek azaltım mı? | Hayır, tahmini potansiyel. Tesise teslim ve işleme doğrulanmadığı için gerçekleşmiş azaltım iddia etmiyoruz. |
+| Enerji değerleri gerçek mi? | Teorik brüt kimyasal enerji; elektrik değil, tesis kayıpları hariç. Katsayılar örnek, kaynakla doğrulanacak. |
+| Puan israfı teşvik etmez mi? | Puan sadece doğrulanmış, kaçınılmaz organik atığa verilir; yenilebilir gıda bağış ve azaltım önceliğindedir. Günlük sınır pilotta belirlenecek. |
+| Sahte teslim? | Görevli tartar ve doğrular; teslim başına tek puan; her işlem denetim kaydında. |
+| Ölçeklenir mi? | Modüler backend; SQLite'tan PostgreSQL'e geçiş Prisma ile tek ayar. |
+
+### Söylenmeyecekler
+
+- Ölçülmemiş saha sonucu ("şu kadar ton azalttık").
+- Kaynaksız eşdeğerlik ("şu kadar ağaç").
+- İBB Kemerburgaz veya başka tesisle ortaklık varmış gibi bir ifade.

@@ -1,0 +1,26 @@
+{
+  "version": "2026-12-19.1",
+  "climate": {
+    "method": "Landfill baseline vs dry anaerobic digestion with curing",
+    "unit": "MTCO2E per US short ton",
+    "short_ton_kg": 907.18474,
+    "source": "US EPA WARM v16 (Dec 2023), Management Practices Chapters, Exhibit 1-1",
+    "source_url": "https://www.epa.gov/system/files/documents/2024-01/warm_management_practices_v16_dec.pdf",
+    "factors": {
+      "food_waste_mixed": { "landfill": 0.50, "anaerobic_digestion_dry_curing": -0.04 }
+    },
+    "note": "Estimated potential, US average. Not a verified local reduction."
+  },
+  "energy": {
+    "methane_lhv_kwh_per_m3": 9.97,
+    "note": "Theoretical gross chemical energy, not electricity. TS/VS/BMP are example values from the team report and are NOT yet verified."
+  },
+  "quality_multipliers": { "good": 1.2, "normal": 1.0, "low": 0.5, "rejected": 0 },
+  "waste_types": [
+    { "code": "FRUIT_VEG", "name": "Sebze ve meyve atığı", "point_factor": 10, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" },
+    { "code": "COFFEE", "name": "Kahve posası", "point_factor": 12, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" },
+    { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
+  ],
+  "limits": { "max_weight_kg": 50 },
+  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45 }
+}
