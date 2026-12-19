@@ -14,9 +14,11 @@ import {
   findOperatorDepositById,
   updatePendingDeposit,
   insertDepositDecisionAudit,
+  summarizeUserDeposits,
   type DepositDecision,
   type CollectionPointRow,
   type DepositRow,
+  type UserDepositSummaryTotals,
 } from './repository.ts';
 import {
   collectionPointOutSchema,
@@ -146,4 +148,11 @@ export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Prom
 
 export function rejectDeposit(user: AuthUser, id: string, input: RejectIn): Promise<DepositOut> {
   return decideDeposit(user, id, { status: 'REJECTED', rejectReason: input.reason });
+}
+
+export type { UserDepositSummaryTotals };
+
+/** Baska modullerin Deposit tablosuna dogrudan erismeden kullanici ozetini okumasi icindir. */
+export function getUserDepositSummary(userId: string): Promise<UserDepositSummaryTotals> {
+  return summarizeUserDeposits(userId);
 }

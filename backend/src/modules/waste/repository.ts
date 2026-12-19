@@ -163,3 +163,34 @@ export function insertDepositDecisionAudit(
     data: { actorId, entityId, entityType: 'Deposit', action: `DEPOSIT_${status}` },
   });
 }
+
+export interface UserDepositSummaryTotals {
+  verifiedWeightG: number;
+  co2eAvoidedG: number;
+  energyWh: number;
+  pendingCount: number;
+}
+
+/** Kullanicinin yalniz VERIFIED teslim toplamlarini ve PENDING sayisini okur. */
+export async function summarizeUserDeposits(userId: string): Promise<UserDepositSummaryTotals> {
+  const [verified, pendingCount] = await Promise.all([
+    prisma.deposit.aggregate({
+      where: { userId, status: 'VERIFIED' },
+      _sum: {
+        verifiedWeightG: true,
+        co2eAvoidedG: true,
+        energyWh: true,
+      },
+    }),
+    prisma.deposit.count({
+      where: { userId, status: 'PENDING' },
+    }),
+  ]);
+
+  return {
+    verifiedWeightG: verified._sum.verifiedWeightG ?? 0,
+    co2eAvoidedG: verified._sum.co2eAvoidedG ?? 0,
+    energyWh: verified._sum.energyWh ?? 0,
+    pendingCount,
+  };
+}
