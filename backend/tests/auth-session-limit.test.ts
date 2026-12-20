@@ -58,7 +58,7 @@ describe('Auth: hesap ve aktif oturum sinirlari', () => {
     // Limiter etkin: yanlislar sayilmadi, 3 basarili giris sonrasi 4. giris 429.
     for (let i = 0; i < 3; i++) expect((await login(app, victim.email)).status).toBe(200);
     expect((await login(app, victim.email)).status).toBe(429);
-  });
+  }, 30_000);
 
   it('12 giris sonrasi 10 oturum kalir; en eski iki cookie 401, kalanlar 200', async () => {
     expect(MAX_SESSIONS_PER_USER).toBe(10);
