@@ -88,6 +88,11 @@ export interface AppendLedgerEventInput {
   co2eAvoidedG?: number;
   energyWh?: number;
   isDemo?: boolean;
+  /**
+   * YALNIZ seed/bakim: olayi gecmis (UTC) bir gune yazar. Istek yollari (waste verify, rewards redeem)
+   * bunu KULLANMAZ; gun her zaman yazim anindan alinir. Muhurlenmis gun ya da uretimde reddedilir.
+   */
+  backfillDay?: string;
 }
 
 export interface AppendLedgerEventResult {
@@ -95,6 +100,20 @@ export interface AppendLedgerEventResult {
   eventId: string;
   hash: string;
   day: string;
+}
+
+/** Olayin gunu: normalde yazim ani; yalniz seed/bakim icin acik gecmis gun (uretimde kapali). */
+function resolveEventDay(input: AppendLedgerEventInput): { writtenAt: Date; day: string } {
+  const now = new Date();
+  const backfill = input.backfillDay;
+  if (backfill === undefined) return { writtenAt: now, day: utcDayString(now) };
+  if (process.env.NODE_ENV === 'production') {
+    throw new AppError(500, 'LEDGER_BACKFILL_FORBIDDEN', 'Gecmis gune yazim uretimde kapali.');
+  }
+  if (!isValidIsoDay(backfill) || backfill >= utcDayString(now)) {
+    throw new AppError(400, 'LEDGER_BACKFILL_INVALID', 'Gecmis gun gecerli bir gecmis UTC gunu olmali.');
+  }
+  return { writtenAt: input.occurredAt ?? new Date(`${backfill}T12:00:00.000Z`), day: backfill };
 }
 
 /**
@@ -111,8 +130,7 @@ export async function appendEvent(
   const prevHash = last ? last.hash : ZERO_HASH;
   const nextSeq = last ? last.seq + 1 : 1;
 
-  const writtenAt = new Date();
-  const day = utcDayString(writtenAt);
+  const { writtenAt, day } = resolveEventDay(input);
   if (await tx.dailyRoot.findUnique({ where: { day }, select: { day: true } })) {
     throw new AppError(409, 'LEDGER_DAY_SEALED', 'Muhurlenmis gune olay eklenemez.');
   }
