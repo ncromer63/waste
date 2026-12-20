@@ -277,7 +277,7 @@ export function HomePage() {
       <div className="border-t border-ink/10 pt-14">
         {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
         {loading ? (
-          <LoadingState label="Canlı etki verileri yükleniyor…" />
+          <LoadingState compact label="Canlı etki verileri yükleniyor…" />
         ) : data ? (
           <HomeImpactSection summary={data.summary} stats={data.stats} />
         ) : null}

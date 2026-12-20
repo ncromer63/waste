@@ -34,7 +34,7 @@ import type {
   TransparencySummary,
 } from '../services/types.ts';
 import { CelebrationCard } from '../features/deposits/VerifiedCelebration.tsx';
-import { newlyVerified } from '../features/deposits/verifiedWatch.ts';
+import { newlyVerified, trackVerified } from '../features/deposits/verifiedWatch.ts';
 import { AppRoutes } from './App.tsx';
 import { destinationAfterLogin } from './RequireRole.tsx';
 import { AuthContext, type AuthContextValue } from './AuthContext.tsx';
@@ -635,6 +635,14 @@ describe('teslim kutlamasi', () => {
     const deposits = [verified, { ...verified, id: 'd2' }, { ...verified, id: 'd3', status: 'PENDING' as const }];
     expect(newlyVerified(new Map(), deposits)).toEqual([]);
     expect(newlyVerified(new Map([['d1', 'PENDING'], ['d2', 'VERIFIED'], ['d3', 'PENDING']]), deposits)).toEqual([verified]);
+  });
+
+  it('eski liste araya girse de ayni teslimi iki kez kutlamaz', () => {
+    const waiting = { ...verified, status: 'PENDING' as const };
+    expect(trackVerified('test-k', [waiting])).toEqual([]);
+    expect(trackVerified('test-k', [verified])).toEqual([verified]);
+    expect(trackVerified('test-k', [waiting])).toEqual([]);
+    expect(trackVerified('test-k', [verified])).toEqual([]);
   });
 
   it('sunucu puanini yazar; puan yoksa uydurmaz', () => {

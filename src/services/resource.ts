@@ -6,6 +6,28 @@ export interface ResourceState<T> {
   loading: boolean;
 }
 
+/** Sayfaya donunce bos ekran yerine son veri gorunsun diye yalniz bellekte tutulur. */
+const cache = new Map<unknown, unknown>();
+let epoch = 0;
+
+/** Oturum veya mod degisince cagrilir: onceki kullanicinin verisi ve yoldaki yanitlari kalmaz. */
+export function clearResourceCache(): void {
+  cache.clear();
+  epoch++;
+}
+
+/** Istek baslarken alinir; arada oturum degistiyse gelen yanit saklanmaz. */
+export function cacheWriter(key: unknown): (value: unknown) => void {
+  const started = epoch;
+  return (value) => {
+    if (started === epoch) cache.set(key, value);
+  };
+}
+
+export function cachedResource<T>(key: unknown): T | null {
+  return (cache.get(key) as T | undefined) ?? null;
+}
+
 /**
  * Veri yukler, istenirse araliklarla yeniler. Yenileme hatasinda eski veri korunur.
  * Gec gelen eski yanit, daha yeni istegin sonucunu ezmez.
@@ -18,7 +40,7 @@ export function createResource<T>(
 ) {
   let latest = 0;
   let stopped = false;
-  let data: T | null = null;
+  let data: T | null = cachedResource<T>(load);
   let shown = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -36,10 +58,12 @@ export function createResource<T>(
     const current = ++latest;
     if (data === null) onChange({ data, error: null, loading: true });
     let error: string | null = null;
+    const remember = cacheWriter(load);
     try {
       const result = await load();
       if (stopped || current !== latest) return;
       data = result;
+      remember(result);
     } catch (e) {
       if (stopped || current !== latest) return;
       error = errorMessage(e);

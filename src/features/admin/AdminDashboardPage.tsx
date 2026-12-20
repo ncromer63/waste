@@ -100,7 +100,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         ) : (
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <div className="h-72 w-full lg:col-span-2">
-              <Suspense fallback={<LoadingState label="Grafik yükleniyor…" />}>
+              <Suspense fallback={<LoadingState compact label="Grafik yükleniyor…" />}>
                 <WasteTypeChart rows={dashboard.byWasteType} />
               </Suspense>
             </div>

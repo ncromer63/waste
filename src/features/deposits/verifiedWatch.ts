@@ -9,7 +9,12 @@ export function newlyVerified(previous: ReadonlyMap<string, DepositStatus>, depo
 }
 
 export function trackVerified(userKey: string, deposits: Deposit[]): Deposit[] {
-  const fresh = newlyVerified(seen.get(userKey) ?? new Map(), deposits);
-  seen.set(userKey, new Map(deposits.map((d) => [d.id, d.status])));
+  const previous = seen.get(userKey) ?? new Map<string, DepositStatus>();
+  const fresh = newlyVerified(previous, deposits);
+  // Bellekteki eski liste dogrulanmis kaydi 'bekliyor'a cevirmesin; yoksa ayni teslim iki kez kutlanir.
+  seen.set(
+    userKey,
+    new Map(deposits.map((d) => [d.id, previous.get(d.id) === 'VERIFIED' ? 'VERIFIED' : d.status])),
+  );
   return fresh;
 }

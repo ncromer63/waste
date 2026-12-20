@@ -1,8 +1,16 @@
 import { Link, useLocation } from 'react-router';
 import { Icon } from './Icon.tsx';
 
-export function LoadingState({ label = 'Veriler yükleniyor…' }: { label?: string }) {
+/** Bekleme kisa surerse hic gorunmez. Sayfa boyu yer tutar ki icerik gelince alt kisim ziplamasin. */
+export function LoadingState({
+  label = 'Veriler yükleniyor…',
+  compact = false,
+}: {
+  label?: string;
+  compact?: boolean;
+}) {
   return (
+    <div className={`loading-fade ${compact ? '' : 'min-h-dvh'}`}>
     <div
       role="status"
       aria-live="polite"
@@ -19,6 +27,7 @@ export function LoadingState({ label = 'Veriler yükleniyor…' }: { label?: str
         <div className="h-4 rounded bg-support sm:col-span-3" />
         <div className="h-4 w-2/3 rounded bg-support sm:col-span-3" />
       </div>
+    </div>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedba
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api, errorMessage } from '../../services/api.ts';
+import { cacheWriter, cachedResource } from '../../services/resource.ts';
 import { formatCo2e, formatDate, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
 import type { Membership, OrgDashboard, OrgInvite, OrganizationType } from '../../services/types.ts';
 
@@ -215,9 +216,8 @@ export function OrgDashboardPanel({
 
 export function OrgPage() {
   const { data: memberships, error: loadError, loading, refresh } = useResource(api.myOrgs);
-  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
-  const [dashboard, setDashboard] = useState<OrgDashboard | null>(null);
-  const [dashLoading, setDashLoading] = useState(false);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(memberships?.[0]?.organization.id ?? null);
+  const [dashboard, setDashboard] = useState<OrgDashboard | null>(() => cachedResource(`org:${selectedOrgId}`));
   const [dashError, setDashError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -237,7 +237,8 @@ export function OrgPage() {
 
   // Ilk kurumu otomatik sec
   useEffect(() => {
-    if (!memberships || memberships.length === 0) {
+    if (!memberships) return;
+    if (memberships.length === 0) {
       setSelectedOrgId(null);
       setDashboard(null);
       return;
@@ -256,21 +257,20 @@ export function OrgPage() {
     }
     let active = true;
     // Baska kurumun verisi, yeni kurumun panelinde (veya hatasinda) gorunmesin.
-    setDashboard((prev) => (prev?.organization.id === selectedOrgId ? prev : null));
-    setDashLoading(true);
+    setDashboard((prev) => (prev?.organization.id === selectedOrgId ? prev : cachedResource(`org:${selectedOrgId}`)));
+    const remember = cacheWriter(`org:${selectedOrgId}`);
     setDashError(null);
     setInvite(null);
     clearInviteError();
     api
       .orgDashboard(selectedOrgId)
       .then((res) => {
-        if (active) setDashboard(res);
+        if (!active) return;
+        remember(res);
+        setDashboard(res);
       })
       .catch((err: unknown) => {
         if (active) setDashError(errorMessage(err));
-      })
-      .finally(() => {
-        if (active) setDashLoading(false);
       });
     return () => {
       active = false;
@@ -382,7 +382,7 @@ export function OrgPage() {
               {inviteError ? <ErrorAlert message={inviteError} /> : null}
               {dashError ? <ErrorAlert message={dashError} onRetry={handleRefresh} /> : null}
 
-              {dashLoading && !dashboard ? (
+              {!dashboard && !dashError ? (
                 <LoadingState label="Kurum paneli yükleniyor…" />
               ) : dashboard && selectedMembership ? (
                 <OrgDashboardPanel
@@ -400,7 +400,7 @@ export function OrgPage() {
       ) : null}
 
       {/* Kurum olustur & Kodla katil formlari */}
-      <div className="grid gap-6 border-t border-ink/10 pt-8 md:grid-cols-2">
+      <div hidden={loading} className="grid gap-6 border-t border-ink/10 pt-8 md:grid-cols-2">
         <form
           onSubmit={handleCreateOrg}
           className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"

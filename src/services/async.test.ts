@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api.ts';
-import { createResource, type ResourceState } from './resource.ts';
+import { cachedResource, clearResourceCache, createResource, type ResourceState } from './resource.ts';
 import { singleFlight } from './singleFlight.ts';
 
 beforeEach(() => void vi.useFakeTimers());
@@ -46,6 +46,27 @@ describe('veri yukleme', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(onChange).toHaveBeenCalledTimes(first + 1);
     resource.stop();
+  });
+
+  it('sayfaya donunce son veriyi gosterir, oturum degisince siler', async () => {
+    const load = vi.fn(async () => 'ada');
+    await createResource(load, () => {}).refresh();
+    expect(cachedResource(load)).toBe('ada');
+    const states: ResourceState<string>[] = [];
+    await createResource(load, (s) => states.push(s)).refresh();
+    expect(states.some((s) => s.loading)).toBe(false);
+    clearResourceCache();
+    expect(cachedResource(load)).toBeNull();
+  });
+
+  it('oturum degisirken yoldaki yanit yeni kullaniciya saklanmaz', async () => {
+    let finish: (v: string) => void = () => {};
+    const load = () => new Promise<string>((resolve) => (finish = resolve));
+    const pending = createResource(load, () => {}).refresh();
+    clearResourceCache();
+    finish('onceki kullanici');
+    await pending;
+    expect(cachedResource(load)).toBeNull();
   });
 
   it('sekme arka plandayken istek atmaz, donunce surdurur', async () => {
