@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api } from '../../services/api.ts';
@@ -40,7 +41,6 @@ export function DepositPage() {
   const [weightError, setWeightError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const { pending: submitting, error: requestError, run } = useSubmit();
-  const submitError = weightError ?? requestError;
 
   useEffect(() => {
     if (!data) return;
@@ -57,7 +57,10 @@ export function DepositPage() {
     e.preventDefault();
     setSubmitSuccess(null);
     setWeightError(weight.ok ? null : weight.error);
-    if (!weight.ok) return;
+    if (!weight.ok) {
+      document.getElementById('deposit-weight')?.focus();
+      return;
+    }
     const input = { wasteTypeId, collectionPointId, declaredWeightKg: weight.value };
     void run(async () => {
       const created = await api.createDeposit(input);
@@ -82,11 +85,14 @@ export function DepositPage() {
       {/* T-24 zorunlu gida israfi uyarisi */}
       <div
         role="note"
-        className="rounded-[var(--radius-card)] border border-brand/20 bg-support/65 p-5 text-sm text-deep"
+        className="flex items-start gap-3 rounded-[var(--radius-card)] border border-gold/25 bg-gold-soft p-5 text-sm text-deep"
       >
-        <strong className="font-semibold">Önemli Hatırlatma: </strong>
-        Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
-        uygun yemek artığı) kabul edilir.
+        <Icon name="info" className="mt-0.5 h-5 w-5 text-gold" />
+        <p>
+          <strong className="font-semibold">Önemli Hatırlatma: </strong>
+          Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
+          uygun yemek artığı) kabul edilir.
+        </p>
       </div>
 
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
@@ -103,7 +109,7 @@ export function DepositPage() {
           >
             <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Teslim Talebi</h2>
 
-            {submitError ? <ErrorAlert message={submitError} /> : null}
+            {requestError ? <ErrorAlert message={requestError} /> : null}
             {submitSuccess ? (
               <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-sm text-deep">
                 {submitSuccess}
@@ -158,23 +164,31 @@ export function DepositPage() {
                 inputMode="decimal"
                 autoComplete="off"
                 value={declaredWeight}
-                onChange={(e) => setDeclaredWeight(e.target.value)}
+                onChange={(e) => {
+                  setDeclaredWeight(e.target.value);
+                  setWeightError(null);
+                }}
+                aria-invalid={weightError !== null}
+                aria-describedby={weightError ? 'deposit-weight-error deposit-weight-hint' : 'deposit-weight-hint'}
                 placeholder="Örn. 2,85"
-                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas aria-invalid:border-danger px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
-              <p className="mt-1 text-xs text-ink/75">0 ile 50 kg arasında girin.</p>
+              <FieldError id="deposit-weight-error" message={weightError} />
+              <p id="deposit-weight-hint" className="mt-1 text-xs text-ink/75">
+                0 ile 50 kg arasında girin.
+              </p>
             </div>
 
             {/* T-51 Tahmini Puan Onizlemesi */}
-            <div className="rounded-2xl border border-dashed border-ink/15 bg-support/50 p-4">
+            <div className="rounded-2xl border border-dashed border-gold/40 bg-gold-soft/70 p-4">
               <div className="flex items-center justify-between text-xs font-medium text-ink/75">
                 <span>Tahmini Puan (Normal kalite)</span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-deep">TAHMİNİ</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-deep">TAHMİNİ</span>
               </div>
-              <div className="mt-1.5 text-2xl font-semibold tracking-tight text-brand">
+              <div className="mt-1.5 text-2xl font-semibold tracking-tight text-gold">
                 {estimatedPointsNormal !== null ? `~${formatPoints(estimatedPointsNormal)}` : '—'}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-ink/75">
+              <p className="mt-1.5 text-xs leading-relaxed text-ink/75">
                 Kesin puan, görevli tartımı ve kalite doğrulaması sonrası sunucuda hesaplanır. Puanların parasal değeri
                 yoktur.
               </p>
@@ -196,8 +210,9 @@ export function DepositPage() {
               <button
                 type="button"
                 onClick={refresh}
-                className="rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
               >
+                <Icon name="refresh-cw" className="h-3.5 w-3.5" />
                 Yenile
               </button>
             </div>
@@ -241,12 +256,12 @@ export function DepositPage() {
                           </span>
                         ) : null}
                         {d.points != null ? (
-                          <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-deep">
+                          <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold">
                             +{formatPoints(d.points)}
                           </span>
                         ) : null}
                         {d.energyKwh != null ? (
-                          <span className="rounded-full bg-canvas px-2.5 py-1 text-ink/75">
+                          <span className="rounded-full bg-sprout-soft px-2.5 py-1 text-sprout">
                             {formatKwh(d.energyKwh)} (örnek katsayı)
                           </span>
                         ) : null}

@@ -50,7 +50,7 @@ export function StoreOfferCard({
           <span className="text-xs font-semibold uppercase tracking-wider text-brand">
             {offer.partnerName}
           </span>
-          <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink/80">
+          <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
             {REWARD_TYPE_LABELS[offer.type]}
           </span>
         </div>

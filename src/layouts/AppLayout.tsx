@@ -1,9 +1,11 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
 import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../components/ui/SystemStatusChip.tsx';
+import { Icon } from '../components/ui/Icon.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
 import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 import type { Role } from '../services/types.ts';
@@ -36,11 +38,32 @@ function getNavLinks(role: Role | null): NavItem[] {
   return links;
 }
 
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Ana sayfa',
+  '/seffaflik': 'Şeffaflık',
+  '/vatandas': 'Panelim',
+  '/durum': 'Sistem durumu',
+  '/cuzdan': 'Cüzdan',
+  '/teslim': 'Teslim',
+  '/magaza': 'Mağaza',
+  '/kurum': 'Kurum',
+  '/gorevli': 'Görevli',
+  '/yonetim': 'Yönetim',
+  '/hesabim': 'Hesabım',
+  '/giris': 'Giriş',
+  '/kvkk': 'KVKK Aydınlatma Metni',
+};
+
 export function AppLayout() {
   const { user, mode, logout, login, switchMode } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { pending: busy, error, run } = useSubmit();
   const navLinks = getNavLinks(user?.role ?? null);
+
+  useEffect(() => {
+    document.title = `${PAGE_TITLES[pathname] ?? 'Sayfa bulunamadı'} · WASTE`;
+  }, [pathname]);
 
   // Cikis basarisizsa kullanici oturumda kalir ve hatayi gorur.
   function handleLogout() {
@@ -59,9 +82,16 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+      <a
+        href="#icerik"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand"
+      >
+        İçeriğe geç
+      </a>
+
       {/* Ince ve sade DEMO / Canli API ust cubugu */}
       <div className="bg-deep text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {mode === 'demo' ? (
               <>
@@ -84,7 +114,7 @@ export function AppLayout() {
                       type="button"
                       disabled={busy}
                       onClick={() => handleDemoRoleSwitch(acc.email, acc.password)}
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
                         active
                           ? 'bg-accent text-deep'
                           : 'bg-white/10 text-white/90 hover:bg-white/20'
@@ -101,7 +131,7 @@ export function AppLayout() {
               type="button"
               disabled={busy}
               onClick={() => void run(() => switchMode(mode === 'demo' ? 'live' : 'demo'))}
-              className="rounded-full border border-white/25 px-2.5 py-0.5 text-[11px] font-medium text-white/95 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+              className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/95 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             >
               {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
             </button>
@@ -166,8 +196,9 @@ export function AppLayout() {
                   type="button"
                   disabled={busy}
                   onClick={handleLogout}
-                  className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-deep transition hover:border-brand/30 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-deep transition hover:border-brand/30 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
+                  <Icon name="log-out" className="h-3.5 w-3.5" />
                   Çıkış
                 </button>
               </>
@@ -183,7 +214,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
+      <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12 focus:outline-none">
         {error ? (
           <div className="mb-6">
             <ErrorAlert message={error} />

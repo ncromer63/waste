@@ -1,14 +1,24 @@
 import { Link } from 'react-router';
+import { Icon } from './Icon.tsx';
 
 export function LoadingState({ label = 'Veriler yükleniyor…' }: { label?: string }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex items-center gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 text-sm text-ink/80 shadow-[var(--shadow-card)]"
+      className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 text-sm text-ink/80 shadow-[var(--shadow-card)]"
     >
-      <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-      <span>{label}</span>
+      <div className="flex items-center gap-3">
+        <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" />
+        <span>{label}</span>
+      </div>
+      {/* Iskelet gosterim: icerik gelince sayfa daha az ziplar (shadcn/ui Skeleton yaklasimi) */}
+      <div aria-hidden="true" className="mt-5 grid animate-pulse gap-3 sm:grid-cols-3">
+        <div className="h-20 rounded-xl bg-support sm:col-span-2" />
+        <div className="h-20 rounded-xl bg-support" />
+        <div className="h-4 rounded bg-support sm:col-span-3" />
+        <div className="h-4 w-2/3 rounded bg-support sm:col-span-3" />
+      </div>
     </div>
   );
 }
@@ -26,6 +36,9 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/50 p-8 text-center">
+      <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-white text-brand">
+        <Icon name="inbox" className="h-5 w-5" />
+      </span>
       <h3 className="text-base font-semibold text-deep">{title}</h3>
       <p className="mx-auto mt-1.5 max-w-md text-sm text-ink/75">{description}</p>
       {actionTo && actionLabel ? (
@@ -46,9 +59,12 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
       role="alert"
       className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-danger/25 bg-danger/5 p-4 text-sm text-danger"
     >
-      <div>
-        <span className="font-semibold">Hata: </span>
-        <span>{message}</span>
+      <div className="flex min-w-0 items-start gap-2">
+        <Icon name="info" className="mt-0.5 h-4 w-4" />
+        <div className="min-w-0">
+          <span className="font-semibold">Hata: </span>
+          <span>{message}</span>
+        </div>
       </div>
       {onRetry ? (
         <button
@@ -60,6 +76,17 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
         </button>
       ) : null}
     </div>
+  );
+}
+
+/** Alan hatasi: ilgili alanin hemen altinda. Alan aria-describedby ile bu id'ye baglanir. */
+export function FieldError({ id, message }: { id: string; message: string | null }) {
+  if (!message) return null;
+  return (
+    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger">
+      <Icon name="circle-x" className="mt-px h-3.5 w-3.5" />
+      {message}
+    </p>
   );
 }
 

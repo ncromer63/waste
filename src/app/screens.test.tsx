@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
 import { EraseAccountSection, finishAfterErase } from '../features/account/AccountPage.tsx';
+import { FieldError } from '../components/ui/Feedback.tsx';
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
 import { HomeImpactSection } from '../features/home/HomePage.tsx';
@@ -374,6 +375,25 @@ describe('V5 ekranlari', () => {
     expect(panelHtml).toContain('Yeşil Kampüs');
     expect(panelHtml).toContain('Yeşil Filiz #14');
     expect(panelHtml).toContain('Davet Kodu Üret');
+  });
+});
+
+describe('erisilebilirlik', () => {
+  it('icerige gec baglantisi ilk baglantidir ve ana icerigi hedefler', () => {
+    const html = renderAt('/kvkk');
+    expect(/<a [^>]*href="([^"]*)"/.exec(html)?.[1]).toBe('#icerik');
+    expect(html).toContain('<main id="icerik"');
+  });
+
+  it('alan hatasi id ile baglanabilir, hata yoksa yer kaplamaz', () => {
+    expect(renderToStaticMarkup(<FieldError id="x-error" message="Ağırlığı girin." />)).toContain('id="x-error"');
+    expect(renderToStaticMarkup(<FieldError id="x-error" message={null} />)).toBe('');
+  });
+
+  it('parola varsayilan olarak gizlidir ve gosterme dugmesi vardir', () => {
+    const html = renderAt('/giris');
+    expect(html).toMatch(/id="auth-password"[^>]*type="password"/);
+    expect(html).toContain('aria-label="Parolayı göster"');
   });
 });
 

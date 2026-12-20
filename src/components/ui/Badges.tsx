@@ -8,16 +8,19 @@ import type {
   WeightSource,
 } from '../../services/types.ts';
 
-const STATUS_META: Record<DepositStatus, { label: string; className: string }> = {
-  PENDING: { label: 'BEKLİYOR', className: 'border-accent/50 bg-support text-deep' },
-  VERIFIED: { label: 'DOĞRULANDI', className: 'border-brand/25 bg-brand text-white' },
-  REJECTED: { label: 'REDDEDİLDİ', className: 'border-danger/30 bg-danger/10 text-danger' },
+import { Icon, type IconName } from './Icon.tsx';
+
+const STATUS_META: Record<DepositStatus, { label: string; icon: IconName; className: string }> = {
+  PENDING: { label: 'BEKLİYOR', icon: 'clock', className: 'border-gold/30 bg-gold-soft text-gold' },
+  VERIFIED: { label: 'DOĞRULANDI', icon: 'circle-check', className: 'border-brand/30 bg-brand text-white' },
+  REJECTED: { label: 'REDDEDİLDİ', icon: 'circle-x', className: 'border-danger/30 bg-danger/10 text-danger' },
 };
 
 export function StatusBadge({ status }: { status: DepositStatus }) {
   const meta = STATUS_META[status];
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
+      <Icon name={meta.icon} className="h-3.5 w-3.5" />
       {meta.label}
     </span>
   );
@@ -26,7 +29,7 @@ export function StatusBadge({ status }: { status: DepositStatus }) {
 export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-deep/20 bg-support px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-deep"
+      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-deep/20 bg-support px-2.5 py-0.5 text-xs font-semibold tracking-wide text-deep"
       title="Sentetik veya simülasyon verisi"
     >
       {label}

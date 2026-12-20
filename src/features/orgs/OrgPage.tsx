@@ -137,7 +137,7 @@ export function OrgDashboardPanel({
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
             {formatPoints(dashboard.points)}
           </p>
-          <p className="mt-0.5 text-[11px] text-ink/70">{dashboard.memberCount} aktif üye</p>
+          <p className="mt-0.5 text-xs text-ink/70">{dashboard.memberCount} aktif üye</p>
         </div>
       </div>
       )}

@@ -240,9 +240,9 @@ export function ReceiptRow({ item }: { item: ReceiptSummary }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-deep">{EVENT_TYPE_LABELS[item.type]}</span>
-          <span className="font-mono text-xs text-ink/65">#{item.seq}</span>
+          <span className="font-mono text-xs text-ink/75">#{item.seq}</span>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
               item.closed ? 'bg-support text-brand' : 'bg-ink/5 text-ink/75'
             }`}
           >

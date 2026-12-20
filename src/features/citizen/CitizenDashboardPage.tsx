@@ -91,7 +91,7 @@ export function CitizenDashboardPage() {
             <section className="space-y-4 lg:col-span-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-semibold tracking-tight text-deep">Son Teslimlerim</h2>
-                <Link to="/teslim" className="text-xs font-semibold text-brand underline hover:text-deep">
+                <Link to="/teslim" className="inline-block py-1.5 text-xs font-semibold text-brand underline hover:text-deep">
                   Tümünü gör / yeni oluştur
                 </Link>
               </div>
@@ -156,7 +156,7 @@ export function CitizenDashboardPage() {
                         </div>
                         <div className="text-ink/75">{formatDateTime(tx.createdAt)}</div>
                       </div>
-                      <span className="font-semibold text-brand">
+                      <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold tabular-nums">
                         {tx.type === 'EARN' ? '+' : '-'}
                         {formatPoints(tx.amount)}
                       </span>
@@ -178,10 +178,11 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
     <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
         emphasis
+        icon="leaf"
         label="Önlenen Emisyon (Tahmini Potansiyel)"
         value={formatCo2e(summary.co2eAvoidedKg)}
         badge={
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand">
             ANA İKLİM METRİĞİ
           </span>
         }
@@ -189,22 +190,28 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
       />
 
       <StatCard
+        icon="award"
+        tone="gold"
         label="WASTE Puanı"
         value={formatPoints(summary.pointsBalance)}
         hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
       />
 
       <StatCard
+        icon="scale"
+        tone="lagoon"
         label="Doğrulanmış Atık"
         value={formatKg(summary.verifiedKg)}
         hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
       />
 
       <StatCard
+        icon="zap"
+        tone="sprout"
         label="Teorik Biyogaz Enerjisi"
         value={formatKwh(summary.energyKwh)}
         badge={
-          <span className="rounded-full bg-support px-2.5 py-0.5 text-[11px] font-medium text-deep">
+          <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
             Örnek katsayı
           </span>
         }

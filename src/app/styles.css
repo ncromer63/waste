@@ -12,8 +12,72 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
   --radius-card: 1.5rem;
   --shadow-card: 0 1px 2px rgb(24 44 37 / 0.04), 0 10px 28px -16px rgb(24 44 37 / 0.12);
+
+  /* Yardimci tonlar: her biri tek anlam tasir. Koyu ton metin/ikon, -soft zemin icindir. */
+  --color-forest: #163B2C; /* logo ve sunumdaki koyu yesil */
+  --color-gold: #75601A; /* puan ve bekleyen; sunumdaki #B8A75D'nin okunur hali */
+  --color-gold-soft: #FAF5E4;
+  --color-sprout: #47701A; /* enerji; logodaki filiz yesilinin okunur hali */
+  --color-sprout-soft: #EEF7DE;
+  --color-lagoon: #1F5F6B; /* tartim ve sistem bilgisi; sakin petrol */
+  --color-lagoon-soft: #E9F3F4;
 }
 
 body {
   @apply bg-canvas font-sans text-ink antialiased;
+}
+
+/* Ortak etkilesim gorunumu (shadcn/ui odak halkasi yaklasimindan uyarlandi). */
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :is(a, button):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  :is(.bg-deep, .bg-brand) :is(a, button):focus-visible {
+    outline-color: var(--color-accent);
+  }
+
+  :is(input, select, textarea):focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 20%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Telefon: iOS 16px alti alanlarda sayfayi yakinlastirir; dokunma hedefleri 44px (WCAG 2.5.5). */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  main :is(button, input:not([type="radio"], [type="checkbox"]), select) {
+    min-height: 44px;
+  }
+
+  .bg-deep button {
+    min-height: 36px;
+  }
+
+  header :is(nav a, a.rounded-full, button) {
+    align-items: center;
+    display: inline-flex;
+    justify-content: center;
+    min-height: 40px;
+  }
 }

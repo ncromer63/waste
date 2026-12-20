@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { api } from '../../services/api.ts';
@@ -24,6 +25,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
       <section aria-label="Toplu etki kartları" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           emphasis
+          icon="leaf"
           label="Toplam Önlenen Emisyon (Tahmini Potansiyel)"
           value={formatCo2e(dashboard.co2eAvoidedKg)}
           badge={
@@ -35,12 +37,16 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         />
 
         <StatCard
+          icon="scale"
+          tone="lagoon"
           label="Doğrulanmış Toplam Atık"
           value={formatKg(dashboard.verifiedKg)}
           hint="Reddedilen ve bekleyen kayıtlar hariçtir."
         />
 
         <StatCard
+          icon="zap"
+          tone="sprout"
           label="Teorik Biyogaz Enerjisi"
           value={formatKwh(dashboard.energyKwh)}
           badge={
@@ -52,12 +58,16 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         />
 
         <StatCard
+          icon="users"
+          tone="lagoon"
           label="Kayıtlı Kullanıcı"
           value={String(dashboard.userCount)}
           hint="Sistemdeki kayıtlı vatandaş/kullanıcı sayısı"
         />
 
         <StatCard
+          icon="clock"
+          tone="gold"
           label="Bekleyen Teslim"
           value={String(dashboard.pendingCount)}
           hint="Görevli doğrulaması bekleyen kayıtlar"
@@ -154,8 +164,9 @@ export function AdminDashboardPage() {
         <button
           type="button"
           onClick={loadDashboard}
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
+          <Icon name="refresh-cw" className="h-3.5 w-3.5" />
           Verileri Yenile
         </button>
       </div>

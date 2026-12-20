@@ -32,6 +32,7 @@ export function AuthPage() {
   const [inviteCode, setInviteCode] = useState('');
   const [accountCreated, setAccountCreated] = useState(false);
 
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -224,18 +225,29 @@ export function AuthPage() {
                 <label htmlFor="auth-password" className="block text-sm font-medium text-deep">
                   Parola
                 </label>
-                <input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={tab === 'register' ? 8 : 1}
-                  maxLength={128}
-                  autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={tab === 'register' ? 'En az 8 karakter' : 'Parolanız'}
-                  className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={tab === 'register' ? 8 : 1}
+                    maxLength={128}
+                    autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={tab === 'register' ? 'En az 8 karakter' : 'Parolanız'}
+                    className="w-full rounded-2xl border border-ink/15 bg-canvas py-2.5 pl-3.5 pr-20 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Parolayı gizle' : 'Parolayı göster'}
+                    aria-controls="auth-password"
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    className="absolute inset-y-0 right-0 rounded-r-2xl px-3.5 text-xs font-semibold text-brand hover:text-deep"
+                  >
+                    {showPassword ? 'Gizle' : 'Göster'}
+                  </button>
+                </div>
               </div>
             </>
           ) : null}

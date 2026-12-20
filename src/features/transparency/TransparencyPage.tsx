@@ -48,7 +48,7 @@ export function TransparencyDaysList({ days }: { days: TransparencyDay[] }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-semibold text-deep">{formatDate(day.date)}</h3>
-                <span className="font-mono text-xs text-ink/65">{day.date}</span>
+                <span className="font-mono text-xs text-ink/75">{day.date}</span>
                 {day.includesDemoData ? <DemoBadge /> : null}
               </div>
 
@@ -78,25 +78,25 @@ export function TransparencyDaysList({ days }: { days: TransparencyDay[] }) {
             ) : (
               <div className="flex flex-wrap gap-4 text-right text-xs">
                 <div>
-                  <span className="block text-ink/65">Olay</span>
+                  <span className="block text-ink/75">Olay</span>
                   <span className="font-semibold text-deep">
                     {day.eventCount !== null ? formatNumber(day.eventCount) : '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-ink/65">Atık</span>
+                  <span className="block text-ink/75">Atık</span>
                   <span className="font-semibold text-deep">
                     {day.verifiedKg !== null ? formatKg(day.verifiedKg) : '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-ink/65">CO₂e (tahmini)</span>
+                  <span className="block text-ink/75">CO₂e (tahmini)</span>
                   <span className="font-semibold text-brand">
                     {day.co2eAvoidedKg !== null ? formatCo2e(day.co2eAvoidedKg) : '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-ink/65">Kazanılan / Harcanan</span>
+                  <span className="block text-ink/75">Kazanılan / Harcanan</span>
                   <span className="font-semibold text-deep">
                     {day.pointsEarned !== null ? formatPoints(day.pointsEarned) : '—'} /{' '}
                     {day.pointsRedeemed !== null ? formatPoints(day.pointsRedeemed) : '—'}
@@ -256,7 +256,7 @@ function TransparencySummaryBody({ summary }: { summary: TransparencySummary }) 
         <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
           {summary.eventCount !== null ? formatNumber(summary.eventCount) : '—'}
         </p>
-        <p className="mt-1 font-mono text-[11px] text-ink/70">
+        <p className="mt-1 font-mono text-xs text-ink/70">
           {summary.lastHash ? `#${summary.lastSeq ?? '—'} · ${shortenHash(summary.lastHash, 6, 4)}` : 'Henüz kayıt yok'}
         </p>
       </div>

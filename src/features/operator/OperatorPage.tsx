@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
-import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
@@ -49,15 +49,16 @@ export function OperatorPage() {
   const [needsReviewNote, setNeedsReviewNote] = useState(false);
   const { pending: actionBusy, error: requestError, run, clearError } = useSubmit();
   const [formError, setFormError] = useState<string | null>(null);
+  const [reviewNoteError, setReviewNoteError] = useState<string | null>(null);
   const [scaleNote, setScaleNote] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-  const actionError = formError ?? requestError;
 
   function closeForm() {
     setActiveId(null);
     setActiveAction(null);
     setScaleNote(null);
     setNeedsReviewNote(false);
+    setReviewNoteError(null);
   }
 
   function openVerify(deposit: Deposit) {
@@ -68,6 +69,7 @@ export function OperatorPage() {
     setScaleNote(null);
     setActionSuccess(null);
     setNeedsReviewNote(false);
+    setReviewNoteError(null);
     setDraft({
       weight: '',
       quality: 'good',
@@ -105,6 +107,14 @@ export function OperatorPage() {
     });
   }
 
+  /** Tartidan okunan deger elle degistirilirse kaynak artik tarti degil, gorevlidir. */
+  function changeWeight(weight: string) {
+    const overridesScale = scaleNote !== null;
+    setScaleNote(null);
+    setFormError(null);
+    setDraft((p) => ({ ...p, weight, weightSource: overridesScale ? 'MANUAL' : p.weightSource }));
+  }
+
   /** 409: kayit baska yerde sonuclanmis. Form kapanir, liste yenilenir, sunucunun mesaji gosterilir. */
   function settle(action: () => Promise<string>) {
     void run(async () => {
@@ -127,8 +137,12 @@ export function OperatorPage() {
     const weight = parseWeight(draft.weight);
     setActionSuccess(null);
     const noteError = needsReviewNote ? validateReviewNote(draft.reviewNote) : null;
-    setFormError(weight.ok ? noteError : weight.error);
-    if (!weight.ok || noteError) return;
+    setFormError(weight.ok ? null : weight.error);
+    setReviewNoteError(noteError);
+    if (!weight.ok || noteError) {
+      document.getElementById(`${weight.ok ? 'review' : 'weight'}-${depositId}`)?.focus();
+      return;
+    }
     const input = {
       verifiedWeightKg: weight.value,
       quality: draft.quality,
@@ -143,7 +157,10 @@ export function OperatorPage() {
     const error = validateReason(draft.rejectReason);
     setActionSuccess(null);
     setFormError(error);
-    if (error) return;
+    if (error) {
+      document.getElementById(`reject-${depositId}`)?.focus();
+      return;
+    }
     const reason = draft.rejectReason.trim();
     settle(async () => {
       await api.rejectDeposit(depositId, { reason });
@@ -194,7 +211,8 @@ export function OperatorPage() {
           {actionSuccess}
         </div>
       ) : null}
-      {actionError ? <ErrorAlert message={actionError} /> : null}
+      {/* Form acikken istek hatasi formun icinde gosterilir. */}
+      {requestError && !activeId ? <ErrorAlert message={requestError} /> : null}
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (
@@ -284,9 +302,12 @@ export function OperatorPage() {
                           autoComplete="off"
                           placeholder="Tartıda okunan"
                           value={draft.weight}
-                          onChange={(e) => setDraft((p) => ({ ...p, weight: e.target.value }))}
-                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          onChange={(e) => changeWeight(e.target.value)}
+                          aria-invalid={formError !== null}
+                          aria-describedby={formError ? `weight-error-${d.id}` : undefined}
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink aria-invalid:border-danger focus:border-brand focus:outline-none"
                         />
+                        <FieldError id={`weight-error-${d.id}`} message={formError} />
                       </div>
 
                       <div>
@@ -347,13 +368,20 @@ export function OperatorPage() {
                           rows={2}
                           maxLength={300}
                           value={draft.reviewNote}
-                          onChange={(e) => setDraft((p) => ({ ...p, reviewNote: e.target.value }))}
+                          onChange={(e) => {
+                            setReviewNoteError(null);
+                            setDraft((p) => ({ ...p, reviewNote: e.target.value }));
+                          }}
+                          aria-invalid={reviewNoteError !== null}
+                          aria-describedby={reviewNoteError ? `review-error-${d.id}` : undefined}
                           placeholder="Örn. Hane toplantısından kaynaklı, tartım iki kez doğrulandı."
-                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink aria-invalid:border-danger focus:border-brand focus:outline-none"
                         />
+                        <FieldError id={`review-error-${d.id}`} message={reviewNoteError} />
                       </div>
                     ) : null}
 
+                    {requestError ? <ErrorAlert message={requestError} /> : null}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -386,10 +414,17 @@ export function OperatorPage() {
                       rows={2}
                       maxLength={300}
                       value={draft.rejectReason}
-                      onChange={(e) => setDraft((p) => ({ ...p, rejectReason: e.target.value }))}
+                      onChange={(e) => {
+                        setFormError(null);
+                        setDraft((p) => ({ ...p, rejectReason: e.target.value }));
+                      }}
+                      aria-invalid={formError !== null}
+                      aria-describedby={formError ? `reject-error-${d.id}` : undefined}
                       placeholder="Örn. Ambalaj ve plastik karışımı bulunduğu için kabul edilmedi."
                       className="w-full rounded-xl border border-danger/30 bg-white px-3 py-2 text-sm text-ink focus:border-danger focus:outline-none"
                     />
+                    <FieldError id={`reject-error-${d.id}`} message={formError} />
+                    {requestError ? <ErrorAlert message={requestError} /> : null}
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -420,7 +455,7 @@ export function OperatorPage() {
                       </span>
                     ) : null}
                     {d.points != null ? (
-                      <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-deep">
+                      <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold">
                         {formatPoints(d.points)}
                       </span>
                     ) : null}

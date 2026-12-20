@@ -106,7 +106,7 @@ export function HomeImpactSection({
             <div className="rounded-[var(--radius-card)] border border-brand/20 bg-support/60 p-6 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-ink/75">Önlenen Emisyon</p>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-brand">Tahmini</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-brand">Tahmini</span>
               </div>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-brand">
                 {summary.co2eAvoidedKg !== null ? formatCo2e(summary.co2eAvoidedKg) : '—'}
@@ -117,7 +117,7 @@ export function HomeImpactSection({
             <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-medium text-ink/70">Teorik Biyogaz Enerjisi</p>
-                <span className="rounded-full bg-support px-2 py-0.5 text-[11px] font-medium text-deep">Tahmini</span>
+                <span className="rounded-full bg-support px-2 py-0.5 text-xs font-medium text-deep">Tahmini</span>
               </div>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-deep">
                 {summary.energyKwh !== null ? formatKwh(summary.energyKwh) : '—'}
@@ -160,7 +160,7 @@ export function HomeImpactSection({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-ink/70">{stat.year}</span>
-                    <span className="rounded-full bg-support px-2.5 py-0.5 text-[11px] font-medium text-deep">
+                    <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
                       Resmi
                     </span>
                   </div>
