@@ -57,10 +57,10 @@ export function DepositPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-deep">Atık Teslimi Oluştur</h1>
-        <p className="mt-1 text-sm text-ink/80">
+        <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Atık Teslimi Oluştur</h1>
+        <p className="mt-2 text-sm text-ink/80">
           Organik atığınızı toplama noktasına götürmeden önce kayıt oluşturun; görevli tartımı sonrası doğrulanır.
         </p>
       </div>
@@ -68,7 +68,7 @@ export function DepositPage() {
       {/* T-24 zorunlu gida israfi uyarisi */}
       <div
         role="note"
-        className="rounded-xl border border-brand/30 bg-support p-4 text-sm text-deep"
+        className="rounded-[var(--radius-card)] border border-brand/20 bg-support/65 p-5 text-sm text-deep"
       >
         <strong className="font-semibold">Önemli Hatırlatma: </strong>
         Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
@@ -80,18 +80,18 @@ export function DepositPage() {
       {loading ? (
         <LoadingState />
       ) : data ? (
-        <div className="grid gap-6 lg:grid-cols-5">
+        <div className="grid gap-8 lg:grid-cols-5">
           {/* Teslim Formu */}
           <form
             noValidate
             onSubmit={handleSubmit}
-            className="space-y-4 rounded-2xl border border-support bg-white p-5 shadow-sm lg:col-span-2"
+            className="space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] lg:col-span-2"
           >
-            <h2 className="text-lg font-semibold text-deep">Yeni Teslim Talebi</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Teslim Talebi</h2>
 
             {submitError ? <ErrorAlert message={submitError} /> : null}
             {submitSuccess ? (
-              <div role="status" className="rounded-xl border border-brand/30 bg-support p-3 text-sm text-deep">
+              <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-sm text-deep">
                 {submitSuccess}
               </div>
             ) : null}
@@ -105,7 +105,7 @@ export function DepositPage() {
                 required
                 value={wasteTypeId}
                 onChange={(e) => setWasteTypeId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               >
                 {wasteTypes.map((wt) => (
                   <option key={wt.id} value={wt.id}>
@@ -124,7 +124,7 @@ export function DepositPage() {
                 required
                 value={collectionPointId}
                 onChange={(e) => setCollectionPointId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               >
                 {points.map((cp) => (
                   <option key={cp.id} value={cp.id}>
@@ -146,21 +146,21 @@ export function DepositPage() {
                 value={declaredWeight}
                 onChange={(e) => setDeclaredWeight(e.target.value)}
                 placeholder="Örn. 2,85"
-                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
-              <p className="mt-1 text-xs text-ink/80">0 ile 50 kg arasında girin.</p>
+              <p className="mt-1 text-xs text-ink/75">0 ile 50 kg arasında girin.</p>
             </div>
 
             {/* T-51 Tahmini Puan Onizlemesi */}
-            <div className="rounded-xl border border-dashed border-accent bg-support/60 p-3.5">
-              <div className="flex items-center justify-between text-xs font-medium text-ink/80">
+            <div className="rounded-2xl border border-dashed border-ink/15 bg-support/50 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-ink/75">
                 <span>Tahmini Puan (Normal kalite)</span>
-                <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-deep">TAHMİNİ</span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-deep">TAHMİNİ</span>
               </div>
-              <div className="mt-1 text-xl font-bold text-brand">
+              <div className="mt-1.5 text-2xl font-semibold tracking-tight text-brand">
                 {estimatedPointsNormal !== null ? `~${formatPoints(estimatedPointsNormal)}` : '—'}
               </div>
-              <p className="mt-1 text-[11px] text-ink/80">
+              <p className="mt-1.5 text-[11px] leading-relaxed text-ink/75">
                 Kesin puan, görevli tartımı ve kalite doğrulaması sonrası sunucuda hesaplanır. Puanların parasal değeri
                 yoktur.
               </p>
@@ -169,20 +169,20 @@ export function DepositPage() {
             <button
               type="submit"
               disabled={submitting || wasteTypes.length === 0 || points.length === 0}
-              className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Gönderiliyor…' : 'Teslim Talebi Oluştur'}
             </button>
           </form>
 
           {/* Teslim Gecmisi */}
-          <section className="space-y-3 lg:col-span-3">
+          <section className="space-y-4 lg:col-span-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-deep">Teslim Geçmişim ({deposits.length})</h2>
+              <h2 className="text-xl font-semibold tracking-tight text-deep">Teslim Geçmişim ({deposits.length})</h2>
               <button
                 type="button"
                 onClick={refresh}
-                className="rounded-lg border border-ink/15 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-support"
+                className="rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
               >
                 Yenile
               </button>
@@ -198,7 +198,7 @@ export function DepositPage() {
                 {deposits.map((d) => (
                   <article
                     key={d.id}
-                    className="rounded-2xl border border-support bg-white p-4 shadow-sm"
+                    className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -207,48 +207,42 @@ export function DepositPage() {
                           <StatusBadge status={d.status} />
                           {isDemoDeposit(d) ? <DemoBadge /> : null}
                         </div>
-                        <p className="mt-1 text-xs text-ink/80">
+                        <p className="mt-1 text-xs text-ink/75">
                           {d.collectionPoint.name} · {formatDateTime(d.createdAt)}
                         </p>
                       </div>
                       <div className="text-right text-sm">
-                        <div className="font-semibold text-ink">
-                          Beyan: {formatKg(d.declaredWeightKg)}
-                        </div>
+                        <div className="font-medium text-ink">Beyan: {formatKg(d.declaredWeightKg)}</div>
                         {d.verifiedWeightKg != null ? (
-                          <div className="font-bold text-brand">
-                            Doğrulanan: {formatKg(d.verifiedWeightKg)}
-                          </div>
+                          <div className="font-semibold text-brand">Doğrulanan: {formatKg(d.verifiedWeightKg)}</div>
                         ) : null}
                       </div>
                     </div>
 
                     {d.status === 'VERIFIED' ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-support pt-3 text-xs">
+                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3 text-xs">
                         {d.co2eAvoidedKg != null ? (
-                          <span className="rounded-md bg-support px-2 py-1 font-semibold text-brand">
+                          <span className="rounded-full bg-support px-2.5 py-1 font-semibold text-brand">
                             Önlenen: {formatCo2e(d.co2eAvoidedKg)} (tahmini)
                           </span>
                         ) : null}
                         {d.points != null ? (
-                          <span className="rounded-md bg-canvas px-2 py-1 font-semibold text-deep">
+                          <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-deep">
                             +{formatPoints(d.points)}
                           </span>
                         ) : null}
                         {d.energyKwh != null ? (
-                          <span className="rounded-md bg-canvas px-2 py-1 text-ink/80">
+                          <span className="rounded-full bg-canvas px-2.5 py-1 text-ink/75">
                             {formatKwh(d.energyKwh)} (örnek katsayı)
                           </span>
                         ) : null}
-                        {d.quality ? (
-                          <span className="text-ink/80">Kalite: {qualityLabel(d.quality)}</span>
-                        ) : null}
+                        {d.quality ? <span className="text-ink/75">Kalite: {qualityLabel(d.quality)}</span> : null}
                         {d.weightSource ? <WeightSourceBadge source={d.weightSource} /> : null}
                       </div>
                     ) : null}
 
                     {d.status === 'REJECTED' && d.rejectReason ? (
-                      <div className="mt-3 rounded-lg border border-danger/25 bg-danger/5 p-2.5 text-xs text-danger">
+                      <div className="mt-3 rounded-2xl border border-danger/20 bg-danger/5 p-3 text-xs text-danger">
                         <strong>Ret gerekçesi:</strong> {d.rejectReason}
                       </div>
                     ) : null}

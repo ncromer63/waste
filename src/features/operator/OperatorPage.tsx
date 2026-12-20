@@ -141,11 +141,11 @@ export function OperatorPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-deep">Görevli Doğrulama Paneli</h1>
-          <p className="mt-1 text-sm text-ink/80">
+          <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Görevli Doğrulama Paneli</h1>
+          <p className="mt-2 text-sm text-ink/80">
             Toplama noktasındaki bekleyen atık teslimlerini tartın, kalite seçin ve doğrulayın veya gerekçeyle reddedin.
           </p>
         </div>
@@ -163,7 +163,7 @@ export function OperatorPage() {
               key={item.key}
               type="button"
               onClick={() => setFilter(item.key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === item.key
                   ? 'bg-brand text-white'
                   : 'border border-ink/15 bg-white text-ink hover:bg-support'
@@ -176,7 +176,10 @@ export function OperatorPage() {
       </div>
 
       {actionSuccess ? (
-        <div role="status" className="rounded-xl border border-brand/30 bg-support p-4 text-sm font-medium text-deep">
+        <div
+          role="status"
+          className="rounded-[var(--radius-card)] border border-brand/25 bg-support p-4 text-sm font-medium text-deep"
+        >
           {actionSuccess}
         </div>
       ) : null}
@@ -195,15 +198,18 @@ export function OperatorPage() {
           {deposits.map((d) => {
             const isEditing = activeId === d.id;
             return (
-              <article key={d.id} className="rounded-2xl border border-support bg-white p-5 shadow-sm">
+              <article
+                key={d.id}
+                className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
+              >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-bold text-deep">{d.wasteType.name}</h2>
+                      <h2 className="text-lg font-semibold text-deep">{d.wasteType.name}</h2>
                       <StatusBadge status={d.status} />
                       {isDemoDeposit(d) ? <DemoBadge /> : null}
                     </div>
-                    <p className="mt-1 text-xs text-ink/80">
+                    <p className="mt-1 text-xs text-ink/75">
                       Kayıt: <code>{d.id}</code> · {d.collectionPoint.name} · {formatDateTime(d.createdAt)}
                     </p>
                   </div>
@@ -211,24 +217,24 @@ export function OperatorPage() {
                   <div className="text-right text-sm">
                     <div className="font-medium text-ink">Beyan: {formatKg(d.declaredWeightKg)}</div>
                     {d.verifiedWeightKg != null ? (
-                      <div className="font-bold text-brand">Tartım: {formatKg(d.verifiedWeightKg)}</div>
+                      <div className="font-semibold text-brand">Tartım: {formatKg(d.verifiedWeightKg)}</div>
                     ) : null}
                   </div>
                 </div>
 
                 {d.status === 'PENDING' && !isEditing ? (
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-support pt-4">
+                  <div className="mt-5 flex flex-wrap gap-2.5 border-t border-ink/10 pt-4">
                     <button
                       type="button"
                       onClick={() => openVerify(d)}
-                      className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-deep"
+                      className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep"
                     >
                       Tart ve Doğrula
                     </button>
                     <button
                       type="button"
                       onClick={() => openReject(d)}
-                      className="rounded-xl border border-danger/35 bg-white px-4 py-2 text-sm font-semibold text-danger transition hover:bg-danger/5"
+                      className="rounded-full border border-danger/35 bg-white px-5 py-2 text-sm font-semibold text-danger transition hover:bg-danger/5"
                     >
                       Gerekçeyle Reddet
                     </button>
@@ -237,14 +243,14 @@ export function OperatorPage() {
 
                 {/* Dogrulama Formu */}
                 {isEditing && activeAction === 'verify' ? (
-                  <div className="mt-4 space-y-4 rounded-xl border border-brand/25 bg-support/50 p-4">
+                  <div className="mt-5 space-y-4 rounded-2xl border border-brand/20 bg-support/50 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-bold text-deep">Doğrulama Bilgileri</h3>
+                      <h3 className="text-sm font-semibold text-deep">Doğrulama Bilgileri</h3>
                       <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => handleReadScale(d.collectionPoint.id)}
-                        className="rounded-lg border border-brand/30 bg-white px-3 py-1.5 text-xs font-semibold text-brand hover:bg-support disabled:opacity-60"
+                        className="rounded-full border border-brand/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-support disabled:opacity-60"
                       >
                         {actionBusy ? 'Okunuyor…' : 'Tartıdan al (ESP32)'}
                       </button>
@@ -268,7 +274,7 @@ export function OperatorPage() {
                           placeholder="Tartıda okunan"
                           value={draft.weight}
                           onChange={(e) => setDraft((p) => ({ ...p, weight: e.target.value }))}
-                          className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         />
                       </div>
 
@@ -280,7 +286,7 @@ export function OperatorPage() {
                           id={`quality-${d.id}`}
                           value={draft.quality}
                           onChange={(e) => setDraft((p) => ({ ...p, quality: e.target.value as Quality }))}
-                          className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         >
                           <option value="good">İyi (×1,2)</option>
                           <option value="normal">Normal (×1,0)</option>
@@ -296,7 +302,7 @@ export function OperatorPage() {
                           id={`source-${d.id}`}
                           value={draft.weightSource}
                           onChange={(e) => setDraft((p) => ({ ...p, weightSource: e.target.value as WeightSource }))}
-                          className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         >
                           <option value="MANUAL">Görevli tartımı (MANUAL)</option>
                           <option value="SCALE">ESP32 tartı (SCALE)</option>
@@ -316,7 +322,7 @@ export function OperatorPage() {
                         value={draft.notes}
                         onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
                         placeholder="Örn. Temiz ayrıştırılmış organik atık"
-                        className="mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                        className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                       />
                     </div>
 
@@ -325,7 +331,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => submitVerify(d.id)}
-                        className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
+                        className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
                       >
                         {actionBusy ? 'Doğrulanıyor…' : 'Onayla ve Doğrula'}
                       </button>
@@ -333,7 +339,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={closeForm}
-                        className="rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
                       </button>
@@ -343,7 +349,7 @@ export function OperatorPage() {
 
                 {/* Reddetme Formu */}
                 {isEditing && activeAction === 'reject' ? (
-                  <div className="mt-4 space-y-3 rounded-xl border border-danger/25 bg-danger/5 p-4">
+                  <div className="mt-5 space-y-3 rounded-2xl border border-danger/25 bg-danger/5 p-5">
                     <label htmlFor={`reject-${d.id}`} className="block text-xs font-semibold text-danger">
                       Ret Gerekçesi (zorunlu, en az 3 karakter)
                     </label>
@@ -354,14 +360,14 @@ export function OperatorPage() {
                       value={draft.rejectReason}
                       onChange={(e) => setDraft((p) => ({ ...p, rejectReason: e.target.value }))}
                       placeholder="Örn. Ambalaj ve plastik karışımı bulunduğu için kabul edilmedi."
-                      className="w-full rounded-lg border border-danger/30 bg-white px-3 py-2 text-sm text-ink focus:border-danger focus:outline-none"
+                      className="w-full rounded-xl border border-danger/30 bg-white px-3 py-2 text-sm text-ink focus:border-danger focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         disabled={actionBusy}
                         onClick={() => submitReject(d.id)}
-                        className="rounded-xl bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="rounded-full bg-danger px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
                       >
                         {actionBusy ? 'Reddediliyor…' : 'Reddi Onayla (0 WP)'}
                       </button>
@@ -369,7 +375,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={closeForm}
-                        className="rounded-xl border border-ink/20 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
                       </button>
@@ -379,24 +385,24 @@ export function OperatorPage() {
 
                 {/* Tamamlanmis kayit ozeti */}
                 {d.status === 'VERIFIED' ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-support pt-3 text-xs">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3 text-xs">
                     {d.co2eAvoidedKg != null ? (
-                      <span className="rounded-md bg-support px-2 py-1 font-semibold text-brand">
+                      <span className="rounded-full bg-support px-2.5 py-1 font-semibold text-brand">
                         {formatCo2e(d.co2eAvoidedKg)} (tahmini)
                       </span>
                     ) : null}
                     {d.points != null ? (
-                      <span className="rounded-md bg-canvas px-2 py-1 font-semibold text-deep">
+                      <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-deep">
                         {formatPoints(d.points)}
                       </span>
                     ) : null}
-                    {d.quality ? <span className="text-ink/80">{qualityLabel(d.quality)}</span> : null}
+                    {d.quality ? <span className="text-ink/75">{qualityLabel(d.quality)}</span> : null}
                     {d.weightSource ? <WeightSourceBadge source={d.weightSource} /> : null}
                   </div>
                 ) : null}
 
                 {d.status === 'REJECTED' && d.rejectReason ? (
-                  <p className="mt-3 border-t border-support pt-2.5 text-xs text-danger">
+                  <p className="mt-4 border-t border-ink/10 pt-3 text-xs text-danger">
                     <strong>Ret gerekçesi:</strong> {d.rejectReason}
                   </p>
                 ) : null}

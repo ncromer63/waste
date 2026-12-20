@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Marka renkleri: ekip teknik raporu (7 Aralik 2026). Tek kaynak burasi. */
+/* Marka renkleri: docs/brand/marka-kilavuzu.png. Tek kaynak burasi. */
 @theme {
   --color-brand: #0F5D3A;
   --color-accent: #7CC242;
@@ -9,8 +9,11 @@
   --color-support: #F0F6EA;
   --color-deep: #182C25;
   --color-danger: #DC2626;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
+  --radius-card: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(24 44 37 / 0.04), 0 10px 28px -16px rgb(24 44 37 / 0.12);
 }
 
 body {
-  @apply bg-canvas text-ink antialiased;
+  @apply bg-canvas font-sans text-ink antialiased;
 }

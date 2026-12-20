@@ -96,7 +96,7 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
       weightSource: 'MANUAL',
     });
     expect(first.status).toBe('VERIFIED');
-    expect(first.points).toBe(33); // floor(2.8 * 10 * 1.2) = 33
+    expect(first.points).toBe(33);
 
     await expect(
       api.verifyDeposit('dep-1004', {
@@ -127,6 +127,52 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
       expect(e).toBeInstanceOf(ApiError);
       expect((e as ApiError).status).toBe(403);
     }
+  });
+});
+
+describe('V5 0.2.0 DEMO akislari (mockApi)', () => {
+  beforeEach(() => {
+    setApiMode('demo');
+    resetMockStore('u-citizen');
+  });
+
+  it('seffaflik gunleri gizlenmis gunu null sayilarla, koku dolu doner', async () => {
+    const days = await api.transparencyDays();
+    const suppressedDay = days.find((d) => d.suppressed);
+    expect(suppressedDay).toBeDefined();
+    expect(suppressedDay!.eventCount).toBeNull();
+    expect(suppressedDay!.verifiedKg).toBeNull();
+    expect(suppressedDay!.merkleRoot).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('odul harcama ayni idempotencyKey ile tekrar edilince ayni kodu doner, farkli teklifte 409, kapali teklifte 422 verir', async () => {
+    const key = 'idem-test-key-0001';
+    const first = await api.redeemOffer('off-cafe', { idempotencyKey: key });
+    const repeat = await api.redeemOffer('off-cafe', { idempotencyKey: key });
+    expect(repeat.code).toBe(first.code);
+    expect(repeat.id).toBe(first.id);
+
+    await expect(api.redeemOffer('off-bakery', { idempotencyKey: key })).rejects.toMatchObject({ status: 409 });
+    await expect(api.redeemOffer('off-gift', { idempotencyKey: 'idem-test-key-0002' })).rejects.toMatchObject({
+      status: 422,
+    });
+  });
+
+  it('kurum olusturma, davet kodu uretme ve katilma calisir', async () => {
+    const org = await api.createOrg({ name: 'Test Okulu', type: 'OKUL' });
+    const invite = await api.createOrgInvite(org.id);
+    expect(invite.code.length).toBeGreaterThanOrEqual(8);
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const membership = await api.joinOrg({ code: invite.code });
+    expect(membership.organization.id).toBe(org.id);
+    expect(membership.role).toBe('MEMBER');
+  });
+
+  it('erase SIL olmadan 422, SIL ile oturumu kapatir', async () => {
+    await expect(api.eraseMe({ confirm: 'HAYIR' as 'SIL' })).rejects.toMatchObject({ status: 422 });
+    await expect(api.eraseMe({ confirm: 'SIL' })).resolves.toBeUndefined();
+    await expect(api.me()).rejects.toMatchObject({ status: 401 });
   });
 });
 

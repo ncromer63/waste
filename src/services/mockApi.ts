@@ -1,7 +1,13 @@
 // Bellek ici sahte API (yalnizca DEMO modunda calisir; gercek backend'i taklit eder).
-// Tum kayitlar isDemo: true ile isaretlenir. Kisisel veri localStorage'a yazilmaz.
+// Tum kayitlar isDemo: true ile isaretlenir. Kisisel veri tarayicida kalici saklanmaz.
 
 import { ApiError } from './apiError.ts';
+import {
+  GENESIS_PREV_HASH,
+  buildMerkleTree,
+  computeEventHash,
+  computeHmacHex,
+} from './ledgerVerify.ts';
 import type {
   AdminDashboard,
   CitizenSummary,
@@ -9,13 +15,33 @@ import type {
   Deposit,
   DepositIn,
   DepositStatus,
+  EraseIn,
+  LedgerEventType,
   LoginIn,
+  Loyalty,
+  LoyaltyLevel,
+  Membership,
   Methodology,
+  OrgDashboard,
+  OrgInvite,
+  OrgJoinIn,
+  Organization,
+  OrganizationIn,
+  OrganizationType,
   PointTransaction,
+  PublicStat,
   Quality,
+  Receipt,
+  ReceiptPage,
+  ReceiptSummary,
+  RedeemIn,
+  Redemption,
   RegisterIn,
   RejectIn,
+  RewardOffer,
   ScaleLatest,
+  TransparencyDay,
+  TransparencySummary,
   User,
   VerifyIn,
   WasteType,
@@ -27,19 +53,55 @@ const DEMO_METHODOLOGY: Methodology = {
   note: 'Değerler tahmini potansiyeldir; tesis teslimi doğrulanmadığı için gerçekleşmiş azaltım değildir. Enerji hesabında örnek katsayı kullanılmıştır.',
 };
 
-const CO2E_FACTOR_PER_KG = 0.5952479; // (0.50 - (-0.04)) / 0.907185 -> 100 kg => 59.52 kg CO2e
-const ENERGY_KWH_PER_KG = 0.84745; // 0.25 * 0.85 * 0.40 * 9.97 -> 100 kg => 84.75 kWh
+const CO2E_FACTOR_PER_KG = 0.5952479;
+const ENERGY_KWH_PER_KG = 0.84745;
 const QUALITY_MULTIPLIER: Record<Quality, number> = {
   good: 1.2,
   normal: 1.0,
   low: 0.5,
 };
 
+const VALID_ORG_TYPES: ReadonlySet<string> = new Set<OrganizationType>([
+  'KAMPUS',
+  'BELEDIYE',
+  'ISLETME',
+  'OKUL',
+  'APARTMAN',
+]);
+
 interface MockUserRecord extends User {
   password: string;
 }
 
 interface MockDepositRecord extends Deposit {
+  ownerId: string;
+}
+
+interface MockLedgerEvent {
+  eventId: string;
+  ownerId: string;
+  seq: number;
+  type: LedgerEventType;
+  points: number;
+  grams: number;
+  day: string;
+  createdAt: string;
+  closed: boolean;
+  canonical: string;
+  commitment: string;
+  hash: string;
+  prevHash: string;
+  merkleRoot: string | null;
+  proof: Receipt['proof'];
+}
+
+interface MockInviteRecord {
+  orgId: string;
+  code: string;
+  expiresAt: string;
+}
+
+interface MockRedemptionRecord extends Redemption {
   ownerId: string;
 }
 
@@ -54,7 +116,43 @@ const COLLECTION_POINTS: CollectionPoint[] = [
   { id: 'cp-kutuphane', name: 'Kütüphane Önü', address: 'Merkez Kampüs, Kütüphane Girişi', capacityKg: 80 },
 ];
 
-// Backend seed'i ile ayni parola (waste-backend/backend/prisma/seed.ts); Canli moda gecince de calisir.
+const PUBLIC_STATS: PublicStat[] = [
+  {
+    key: 'tr_annual_food_waste_mt',
+    label: 'Türkiye yıllık tahmini hane gıda atığı',
+    value: 7.7,
+    unit: 'milyon ton/yıl',
+    year: 2024,
+    source: 'UNEP Food Waste Index Report 2024',
+    sourceUrl: 'https://www.unep.org/resources/publication/food-waste-index-report-2024',
+    retrievedAt: '2026-12-01',
+    license: 'CC BY 4.0',
+  },
+  {
+    key: 'tr_per_capita_food_waste_kg',
+    label: 'Kişi başı yıllık tahmini gıda atığı (hane)',
+    value: 89,
+    unit: 'kg/kişi/yıl',
+    year: 2024,
+    source: 'UNEP Food Waste Index Report 2024',
+    sourceUrl: 'https://www.unep.org/resources/publication/food-waste-index-report-2024',
+    retrievedAt: '2026-12-01',
+    license: 'CC BY 4.0',
+  },
+  {
+    key: 'tr_municipal_organic_share',
+    label: 'Belediye atıklarında organik bileşen payı (yaklaşık)',
+    value: 52,
+    unit: '%',
+    year: 2022,
+    source: 'TÜİK Belediye Atık İstatistikleri',
+    sourceUrl: 'https://data.tuik.gov.tr/',
+    retrievedAt: '2026-12-01',
+    license: 'Açık Kamu Verisi',
+  },
+];
+
+// Backend seed'i ile ayni parola; Canli moda gecince de calisir.
 export const DEMO_PASSWORD = 'Demo1234!';
 
 export const DEMO_ACCOUNTS = [
@@ -170,18 +268,328 @@ function createInitialTransactions(): PointTransaction[] {
   ];
 }
 
+function createInitialOffers(): RewardOffer[] {
+  return [
+    {
+      id: 'off-cafe',
+      partnerName: 'Kampüs Kafe',
+      title: 'Sıcak içeceklerde %15 indirim',
+      description: 'Kendi termosunuzla geldiğinizde tüm sıcak içeceklerde tek kullanımlık indirim kodu.',
+      type: 'DISCOUNT_CODE',
+      pointCost: 40,
+      stock: 25,
+      validUntil: '2027-06-30T23:59:59.000Z',
+      enabled: true,
+      disabledReason: null,
+    },
+    {
+      id: 'off-bakery',
+      partnerName: 'Yerel Ekşi Maya Fırını',
+      title: '100 TL alışverişte %10 indirim',
+      description: 'Kampüs çevresi anlaşmalı mahalle fırınında geçerli tek kullanımlık indirim kodu.',
+      type: 'DISCOUNT_CODE',
+      pointCost: 60,
+      stock: 12,
+      validUntil: '2027-05-31T23:59:59.000Z',
+      enabled: true,
+      disabledReason: null,
+    },
+    {
+      id: 'off-bike',
+      partnerName: 'Pedal Atölyesi',
+      title: 'Bisiklet bakımında %20 indirim',
+      description: 'Mevsimlik fren, zincir ve lastik bakımında geçerli indirim kodu.',
+      type: 'DISCOUNT_CODE',
+      pointCost: 150,
+      stock: 5,
+      validUntil: '2027-08-31T23:59:59.000Z',
+      enabled: true,
+      disabledReason: null,
+    },
+    {
+      id: 'off-gift',
+      partnerName: 'Anlaşmalı Market Ağı',
+      title: '50 TL Hediye Çeki',
+      description: 'Seçili gıda ve temizlik ürünlerinde geçerli hediye çeki.',
+      type: 'GIFT_CARD',
+      pointCost: 250,
+      stock: 100,
+      validUntil: '2027-12-31T23:59:59.000Z',
+      enabled: false,
+      disabledReason: 'Hediye çeki kategorisi Faz 1’de kapalıdır; hukuki onay sürecinin ardından açılacaktır.',
+    },
+    {
+      id: 'off-utility',
+      partnerName: 'Belediye Su ve Enerji Desteği',
+      title: 'Fatura İndirim Desteği',
+      description: 'Su veya elektrik faturanıza yansıyan indirim desteği.',
+      type: 'UTILITY_BILL',
+      pointCost: 500,
+      stock: 50,
+      validUntil: '2027-12-31T23:59:59.000Z',
+      enabled: false,
+      disabledReason: 'Fatura desteği EPDK ve belediye entegrasyonu tamamlandıktan sonra açılacaktır.',
+    },
+  ];
+}
+
+function createInitialOrgs(): {
+  orgs: Organization[];
+  memberships: Array<{ userId: string; orgId: string; role: Membership['role']; joinedAt: string }>;
+  invites: MockInviteRecord[];
+} {
+  const orgKampus: Organization = {
+    id: 'org-kampus',
+    name: 'Yeşil Kampüs Topluluğu',
+    type: 'KAMPUS',
+    createdAt: '2026-12-01T09:00:00.000Z',
+  };
+  const orgBelediye: Organization = {
+    id: 'org-belediye',
+    name: 'Kadıköy Pilot Mahalle',
+    type: 'BELEDIYE',
+    createdAt: '2026-12-05T10:30:00.000Z',
+  };
+  return {
+    orgs: [orgKampus, orgBelediye],
+    memberships: [
+      { userId: 'u-citizen', orgId: orgKampus.id, role: 'ORG_ADMIN', joinedAt: '2026-12-01T09:00:00.000Z' },
+    ],
+    invites: [
+      {
+        orgId: orgBelediye.id,
+        code: 'BELEDIYE2026',
+        expiresAt: '2027-01-31T23:59:59.000Z',
+      },
+    ],
+  };
+}
+
 let users: MockUserRecord[] = createInitialUsers();
 let deposits: MockDepositRecord[] = createInitialDeposits();
 let transactions: PointTransaction[] = createInitialTransactions();
+let offers: RewardOffer[] = createInitialOffers();
+let redemptions: MockRedemptionRecord[] = [];
+let idempotencyMap = new Map<string, { offerId: string; redemption: MockRedemptionRecord }>();
+let orgState = createInitialOrgs();
 let currentUserId: string | null = 'u-citizen';
 let seq = 2000;
+
+let ledgerEvents: MockLedgerEvent[] = [];
+let transparencyDays: TransparencyDay[] = [];
+let ledgerReadyPromise: Promise<void> | null = null;
+
+async function buildInitialLedger(): Promise<void> {
+  const seedSpecs: Array<{
+    eventId: string;
+    ownerId: string;
+    type: LedgerEventType;
+    grams: number;
+    points: number;
+    day: string;
+    createdAt: string;
+    closed: boolean;
+    nonce: string;
+  }> = [
+    {
+      eventId: 'evt-0999',
+      ownerId: 'u-community-1',
+      type: 'EARN',
+      grams: 2400,
+      points: 24,
+      day: '2026-12-15',
+      createdAt: '2026-12-15T14:10:00.000Z',
+      closed: true,
+      nonce: 'n-0999',
+    },
+    {
+      eventId: 'evt-1001',
+      ownerId: 'u-citizen',
+      type: 'EARN',
+      grams: 4200,
+      points: 50,
+      day: '2026-12-16',
+      createdAt: '2026-12-16T09:22:00.000Z',
+      closed: true,
+      nonce: 'n-1001',
+    },
+    {
+      eventId: 'evt-1001b',
+      ownerId: 'u-community-2',
+      type: 'EARN',
+      grams: 8600,
+      points: 92,
+      day: '2026-12-16',
+      createdAt: '2026-12-16T16:45:00.000Z',
+      closed: true,
+      nonce: 'n-1001b',
+    },
+    {
+      eventId: 'evt-1002',
+      ownerId: 'u-citizen',
+      type: 'EARN',
+      grams: 1800,
+      points: 21,
+      day: '2026-12-17',
+      createdAt: '2026-12-17T13:50:00.000Z',
+      closed: true,
+      nonce: 'n-1002',
+    },
+    {
+      eventId: 'evt-1002b',
+      ownerId: 'u-community-3',
+      type: 'EARN',
+      grams: 6100,
+      points: 70,
+      day: '2026-12-17',
+      createdAt: '2026-12-17T15:05:00.000Z',
+      closed: true,
+      nonce: 'n-1002b',
+    },
+    {
+      eventId: 'evt-1002c',
+      ownerId: 'u-community-4',
+      type: 'EARN',
+      grams: 5300,
+      points: 58,
+      day: '2026-12-17',
+      createdAt: '2026-12-17T18:12:00.000Z',
+      closed: true,
+      nonce: 'n-1002c',
+    },
+    {
+      eventId: 'evt-1003',
+      ownerId: 'u-citizen',
+      type: 'EARN',
+      grams: 3400,
+      points: 61,
+      day: '2026-12-18',
+      createdAt: '2026-12-18T11:25:00.000Z',
+      closed: true,
+      nonce: 'n-1003',
+    },
+    {
+      eventId: 'evt-1003b',
+      ownerId: 'u-community-5',
+      type: 'EARN',
+      grams: 10800,
+      points: 118,
+      day: '2026-12-18',
+      createdAt: '2026-12-18T17:30:00.000Z',
+      closed: true,
+      nonce: 'n-1003b',
+    },
+    {
+      eventId: 'evt-1005',
+      ownerId: 'u-citizen',
+      type: 'EARN',
+      grams: 1500,
+      points: 15,
+      day: '2026-12-19',
+      createdAt: '2026-12-19T16:10:00.000Z',
+      closed: false,
+      nonce: 'n-1005',
+    },
+  ];
+
+  const events: MockLedgerEvent[] = [];
+  let prevHash = GENESIS_PREV_HASH;
+  let eventSeq = 0;
+
+  for (const spec of seedSpecs) {
+    eventSeq += 1;
+    const canonical = JSON.stringify({
+      v: 1,
+      eventId: spec.eventId,
+      type: spec.type,
+      grams: spec.grams,
+      points: spec.points,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      day: spec.day,
+      nonce: spec.nonce,
+    });
+    const commitment = await computeHmacHex(`demo-key-${spec.ownerId}`, canonical);
+    const hash = await computeEventHash(prevHash, eventSeq, spec.type, commitment);
+    events.push({
+      eventId: spec.eventId,
+      ownerId: spec.ownerId,
+      seq: eventSeq,
+      type: spec.type,
+      points: spec.points,
+      grams: spec.grams,
+      day: spec.day,
+      createdAt: spec.createdAt,
+      closed: spec.closed,
+      canonical,
+      commitment,
+      hash,
+      prevHash,
+      merkleRoot: null,
+      proof: null,
+    });
+    prevHash = hash;
+  }
+
+  const closedDayOrder = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15'];
+  const builtDays: TransparencyDay[] = [];
+
+  for (const date of closedDayOrder) {
+    const dayEvents = events.filter((e) => e.day === date && e.closed);
+    if (dayEvents.length === 0) continue;
+    const { root, proofs } = await buildMerkleTree(dayEvents.map((e) => e.hash));
+    dayEvents.forEach((ev, idx) => {
+      ev.merkleRoot = root;
+      ev.proof = proofs[idx] ?? [];
+    });
+
+    const lastEvent = dayEvents[dayEvents.length - 1]!;
+    const suppressed = date === '2026-12-15';
+    const totalKg = round2(dayEvents.reduce((acc, e) => acc + e.grams / 1000, 0));
+    const earned = dayEvents.filter((e) => e.type === 'EARN').reduce((acc, e) => acc + e.points, 0);
+    const redeemed = dayEvents.filter((e) => e.type === 'REDEEM').reduce((acc, e) => acc + e.points, 0);
+
+    builtDays.push({
+      date,
+      suppressed,
+      eventCount: suppressed ? null : dayEvents.length,
+      verifiedKg: suppressed ? null : totalKg,
+      co2eAvoidedKg: suppressed ? null : round2(totalKg * CO2E_FACTOR_PER_KG),
+      energyKwh: suppressed ? null : round2(totalKg * ENERGY_KWH_PER_KG),
+      pointsEarned: suppressed ? null : earned,
+      pointsRedeemed: suppressed ? null : redeemed,
+      merkleRoot: root,
+      lastSeq: lastEvent.seq,
+      lastHash: lastEvent.hash,
+      publishedAt: `${date}T23:59:59.000Z`,
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+    });
+  }
+
+  ledgerEvents = events;
+  transparencyDays = builtDays;
+}
+
+function ensureLedgerReady(): Promise<void> {
+  if (!ledgerReadyPromise) {
+    ledgerReadyPromise = buildInitialLedger();
+  }
+  return ledgerReadyPromise;
+}
 
 export function resetMockStore(initialUserId: string | null = 'u-citizen'): void {
   users = createInitialUsers();
   deposits = createInitialDeposits();
   transactions = createInitialTransactions();
+  offers = createInitialOffers();
+  redemptions = [];
+  idempotencyMap = new Map();
+  orgState = createInitialOrgs();
   currentUserId = initialUserId;
   seq = 2000;
+  ledgerEvents = [];
+  transparencyDays = [];
+  ledgerReadyPromise = null;
 }
 
 function stripDeposit(d: MockDepositRecord): Deposit {
@@ -193,6 +601,11 @@ function stripUser(u: MockUserRecord): User {
   return { id: u.id, name: u.name, email: u.email, role: u.role };
 }
 
+function stripRedemption(r: MockRedemptionRecord): Redemption {
+  const { ownerId: _ownerId, ...rest } = r;
+  return { ...rest };
+}
+
 function requireAuth(): MockUserRecord {
   const user = users.find((u) => u.id === currentUserId);
   if (!user) {
@@ -201,7 +614,6 @@ function requireAuth(): MockUserRecord {
   return user;
 }
 
-// Agirlik gercek backend'deki gibi gram hassasiyetinde tutulur.
 const toGrams = (kg: number): number => Math.round(kg * 1000) / 1000;
 
 function validateWeight(weightKg: number): void {
@@ -210,8 +622,46 @@ function validateWeight(weightKg: number): void {
   }
 }
 
+function computeLoyaltyForUser(userId: string): Loyalty {
+  const mine = deposits.filter((d) => d.ownerId === userId && d.status === 'VERIFIED');
+  const verifiedKg = toGrams(mine.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0));
+  const earned = mine.reduce((acc, d) => acc + (d.points ?? 0), 0);
+  const spent = redemptions.filter((r) => r.ownerId === userId).reduce((acc, r) => acc + r.pointCost, 0);
+  const balance = Math.max(0, earned - spent);
+
+  let level: LoyaltyLevel = 'FIDAN';
+  let nextLevel: Loyalty['nextLevel'] = 'FILIZ';
+  let nextLevelKg: number | null = 10;
+
+  if (verifiedKg >= 200) {
+    level = 'ORMAN';
+    nextLevel = null;
+    nextLevelKg = null;
+  } else if (verifiedKg >= 50) {
+    level = 'AGAC';
+    nextLevel = 'ORMAN';
+    nextLevelKg = 200;
+  } else if (verifiedKg >= 10) {
+    level = 'FILIZ';
+    nextLevel = 'AGAC';
+    nextLevelKg = 50;
+  }
+
+  const expiringPoints = balance > 0 ? Math.min(balance, 20) : 0;
+
+  return {
+    balance,
+    level,
+    nextLevel,
+    nextLevelKg,
+    verifiedKg,
+    expiringPoints,
+    expiringAt: expiringPoints > 0 ? '2027-01-14T23:59:59.000Z' : null,
+    coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+  };
+}
+
 export async function mockRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
-  // Gercekci ama hizli gecikme yok; testlerde deterministik calisir.
   const url = new URL(path, 'http://demo.local');
   const pathname = url.pathname;
 
@@ -246,7 +696,6 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       role: 'CITIZEN',
     };
     users.push(created);
-    // Sozlesme: kayit oturum acmaz; cookie'yi yalnizca /auth/login ayarlar. Sahte API de ayni davranir.
     return stripUser(created) as T;
   }
 
@@ -441,8 +890,9 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const user = requireAuth();
     const mine = deposits.filter((d) => d.ownerId === user.id);
     const verified = mine.filter((d) => d.status === 'VERIFIED');
+    const loyalty = computeLoyaltyForUser(user.id);
     const summary: CitizenSummary = {
-      pointsBalance: verified.reduce((acc, d) => acc + (d.points ?? 0), 0),
+      pointsBalance: loyalty.balance,
       verifiedKg: toGrams(verified.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0)),
       co2eAvoidedKg: round2(verified.reduce((acc, d) => acc + (d.co2eAvoidedKg ?? 0), 0)),
       energyKwh: round2(verified.reduce((acc, d) => acc + (d.energyKwh ?? 0), 0)),
@@ -497,6 +947,338 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       receivedAt: new Date().toISOString(),
     };
     return latest as T;
+  }
+
+  // --- 0.2.0 (V5) ---
+
+  if (method === 'GET' && pathname === '/transparency/days') {
+    await ensureLedgerReady();
+    const limitParam = Number(url.searchParams.get('limit') ?? '30');
+    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 90) : 30;
+    return transparencyDays.slice(0, limit) as T;
+  }
+
+  const dayMatch = /^\/transparency\/days\/([^/]+)$/.exec(pathname);
+  if (method === 'GET' && dayMatch) {
+    await ensureLedgerReady();
+    const date = decodeURIComponent(dayMatch[1]!);
+    const found = transparencyDays.find((d) => d.date === date);
+    if (!found) {
+      throw new ApiError(404, 'NOT_FOUND', 'Bu tarihe ait yayımlanmış şeffaflık kaydı bulunamadı.');
+    }
+    return found as T;
+  }
+
+  if (method === 'GET' && pathname === '/transparency/summary') {
+    await ensureLedgerReady();
+    const closedEvents = ledgerEvents.filter((e) => e.closed);
+    const totalKg = round2(closedEvents.reduce((acc, e) => acc + e.grams / 1000, 0));
+    const latestClosed = closedEvents[closedEvents.length - 1] ?? null;
+    const summary: TransparencySummary = {
+      suppressed: false,
+      days: transparencyDays.length,
+      eventCount: closedEvents.length,
+      verifiedKg: totalKg,
+      co2eAvoidedKg: round2(totalKg * CO2E_FACTOR_PER_KG),
+      energyKwh: round2(totalKg * ENERGY_KWH_PER_KG),
+      lastSeq: latestClosed?.seq ?? null,
+      lastHash: latestClosed?.hash ?? null,
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+    };
+    return summary as T;
+  }
+
+  if (method === 'GET' && pathname === '/transparency/stats') {
+    return [...PUBLIC_STATS] as T;
+  }
+
+  if (method === 'GET' && pathname === '/me/receipts') {
+    const user = requireAuth();
+    await ensureLedgerReady();
+    const limitParam = Number(url.searchParams.get('limit') ?? '20');
+    const limit = Number.isFinite(limitParam) ? Math.min(Math.max(limitParam, 1), 100) : 20;
+    const cursor = url.searchParams.get('cursor');
+
+    const mine = ledgerEvents
+      .filter((e) => e.ownerId === user.id)
+      .slice()
+      .sort((a, b) => b.seq - a.seq);
+
+    let startIndex = 0;
+    if (cursor) {
+      const idx = mine.findIndex((e) => e.eventId === cursor);
+      startIndex = idx >= 0 ? idx + 1 : mine.length;
+    }
+
+    const slice = mine.slice(startIndex, startIndex + limit);
+    const hasMore = startIndex + limit < mine.length;
+    const items: ReceiptSummary[] = slice.map((e) => ({
+      eventId: e.eventId,
+      seq: e.seq,
+      type: e.type,
+      points: e.points,
+      createdAt: e.createdAt,
+      day: e.day,
+      closed: e.closed,
+    }));
+
+    const page: ReceiptPage = {
+      items,
+      nextCursor: hasMore ? slice[slice.length - 1]!.eventId : null,
+    };
+    return page as T;
+  }
+
+  const receiptMatch = /^\/me\/receipts\/([^/]+)$/.exec(pathname);
+  if (method === 'GET' && receiptMatch) {
+    const user = requireAuth();
+    await ensureLedgerReady();
+    const eventId = decodeURIComponent(receiptMatch[1]!);
+    const ev = ledgerEvents.find((e) => e.eventId === eventId && e.ownerId === user.id);
+    if (!ev) {
+      throw new ApiError(404, 'NOT_FOUND', 'Makbuz kaydı bulunamadı.');
+    }
+    const receipt: Receipt = {
+      eventId: ev.eventId,
+      seq: ev.seq,
+      type: ev.type,
+      canonical: ev.canonical,
+      commitment: ev.commitment,
+      hash: ev.hash,
+      prevHash: ev.prevHash,
+      day: ev.day,
+      merkleRoot: ev.merkleRoot,
+      proof: ev.proof,
+    };
+    return receipt as T;
+  }
+
+  if (method === 'POST' && pathname === '/me/erase') {
+    const user = requireAuth();
+    const input = body as EraseIn;
+    if (input?.confirm !== 'SIL') {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Silme işlemini onaylamak için SIL yazmalısınız.');
+    }
+    users = users.filter((u) => u.id !== user.id);
+    orgState.memberships = orgState.memberships.filter((m) => m.userId !== user.id);
+    currentUserId = null;
+    return undefined as T;
+  }
+
+  if (method === 'GET' && pathname === '/me/loyalty') {
+    const user = requireAuth();
+    return computeLoyaltyForUser(user.id) as T;
+  }
+
+  if (method === 'POST' && pathname === '/orgs') {
+    const user = requireAuth();
+    const input = body as OrganizationIn;
+    const name = input?.name?.trim() ?? '';
+    const type = input?.type;
+    if (name.length < 2 || name.length > 120) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Kurum adı 2 ile 120 karakter arasında olmalıdır.');
+    }
+    if (!type || !VALID_ORG_TYPES.has(type)) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Geçerli bir kurum türü seçin.');
+    }
+    const now = new Date().toISOString();
+    const org: Organization = {
+      id: `org-${++seq}`,
+      name,
+      type,
+      createdAt: now,
+    };
+    orgState.orgs.push(org);
+    orgState.memberships.push({ userId: user.id, orgId: org.id, role: 'ORG_ADMIN', joinedAt: now });
+    return org as T;
+  }
+
+  if (method === 'GET' && pathname === '/orgs/me') {
+    const user = requireAuth();
+    const list: Membership[] = orgState.memberships
+      .filter((m) => m.userId === user.id)
+      .map((m) => {
+        const organization = orgState.orgs.find((o) => o.id === m.orgId);
+        if (!organization) return null;
+        return { organization, role: m.role, joinedAt: m.joinedAt };
+      })
+      .filter((m): m is Membership => m !== null);
+    return list as T;
+  }
+
+  const orgInviteMatch = /^\/orgs\/([^/]+)\/invites$/.exec(pathname);
+  if (method === 'POST' && orgInviteMatch) {
+    const user = requireAuth();
+    const orgId = decodeURIComponent(orgInviteMatch[1]!);
+    const membership = orgState.memberships.find((m) => m.userId === user.id && m.orgId === orgId);
+    if (!membership || membership.role !== 'ORG_ADMIN') {
+      throw new ApiError(403, 'FORBIDDEN', 'Davet kodu yalnızca kurum yöneticisi tarafından üretilebilir.');
+    }
+    const code = `WST-${(++seq).toString(36).toUpperCase()}-${Math.floor(1000 + (seq % 8999))}`;
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    orgState.invites.push({ orgId, code, expiresAt });
+    const invite: OrgInvite = { code, expiresAt };
+    return invite as T;
+  }
+
+  if (method === 'POST' && pathname === '/orgs/join') {
+    const user = requireAuth();
+    const input = body as OrgJoinIn;
+    const code = input?.code?.trim() ?? '';
+    if (code.length < 8 || code.length > 64) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Davet kodu 8 ile 64 karakter arasında olmalıdır.');
+    }
+    const invite = orgState.invites.find((i) => i.code.toUpperCase() === code.toUpperCase());
+    if (!invite) {
+      throw new ApiError(404, 'INVITE_NOT_FOUND', 'Davet kodu bulunamadı veya süresi dolmuş.');
+    }
+    const existing = orgState.memberships.find((m) => m.userId === user.id && m.orgId === invite.orgId);
+    if (existing) {
+      throw new ApiError(409, 'ALREADY_MEMBER', 'Bu kuruma zaten üyesiniz.');
+    }
+    const org = orgState.orgs.find((o) => o.id === invite.orgId);
+    if (!org) {
+      throw new ApiError(404, 'ORG_NOT_FOUND', 'Kurum bulunamadı.');
+    }
+    const joinedAt = new Date().toISOString();
+    orgState.memberships.push({ userId: user.id, orgId: org.id, role: 'MEMBER', joinedAt });
+    const membership: Membership = { organization: org, role: 'MEMBER', joinedAt };
+    return membership as T;
+  }
+
+  const orgDashMatch = /^\/orgs\/([^/]+)\/dashboard$/.exec(pathname);
+  if (method === 'GET' && orgDashMatch) {
+    const user = requireAuth();
+    const orgId = decodeURIComponent(orgDashMatch[1]!);
+    const membership = orgState.memberships.find((m) => m.userId === user.id && m.orgId === orgId);
+    const org = orgState.orgs.find((o) => o.id === orgId);
+    if (!membership || !org) {
+      throw new ApiError(403, 'FORBIDDEN', 'Bu kurumun paneline erişim yetkiniz yok.');
+    }
+    const memberCount = Math.max(
+      orgState.memberships.filter((m) => m.orgId === orgId).length,
+      orgId === 'org-kampus' ? 14 : 6,
+    );
+    const baseKg = orgId === 'org-kampus' ? 68.4 : 24.8;
+    const dashboard: OrgDashboard = {
+      organization: org,
+      memberCount,
+      verifiedKg: baseKg,
+      co2eAvoidedKg: round2(baseKg * CO2E_FACTOR_PER_KG),
+      energyKwh: round2(baseKg * ENERGY_KWH_PER_KG),
+      points: Math.round(baseKg * 11),
+      leaderboard: [
+        { alias: 'Yeşil Filiz #14', verifiedKg: 14.2 },
+        { alias: 'Doğa Dostu #07', verifiedKg: 11.6 },
+        { alias: 'Toprak Gönüllüsü #23', verifiedKg: 9.4 },
+        { alias: 'Enerji Köprüsü #03', verifiedKg: 7.8 },
+      ],
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+    };
+    return dashboard as T;
+  }
+
+  if (method === 'GET' && pathname === '/rewards/offers') {
+    return offers.map((o) => ({ ...o })) as T;
+  }
+
+  const redeemMatch = /^\/rewards\/offers\/([^/]+)\/redeem$/.exec(pathname);
+  if (method === 'POST' && redeemMatch) {
+    const user = requireAuth();
+    await ensureLedgerReady();
+    const offerId = decodeURIComponent(redeemMatch[1]!);
+    const input = body as RedeemIn;
+    const key = input?.idempotencyKey?.trim() ?? '';
+    if (key.length < 8 || key.length > 64) {
+      throw new ApiError(422, 'VALIDATION_ERROR', 'Geçerli bir işlem anahtarı (idempotencyKey) gerekli.');
+    }
+
+    const cacheKey = `${user.id}:${key}`;
+    const existing = idempotencyMap.get(cacheKey);
+    if (existing) {
+      if (existing.offerId !== offerId) {
+        throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'Aynı işlem anahtarı farklı bir teklif için kullanılamaz.');
+      }
+      return stripRedemption(existing.redemption) as T;
+    }
+
+    const offer = offers.find((o) => o.id === offerId);
+    if (!offer) {
+      throw new ApiError(404, 'OFFER_NOT_FOUND', 'Ödül teklifi bulunamadı.');
+    }
+    if (!offer.enabled) {
+      throw new ApiError(
+        422,
+        'OFFER_DISABLED',
+        offer.disabledReason ?? 'Bu ödül kategorisi şu anda kullanıma kapalıdır.',
+      );
+    }
+    if (offer.stock <= 0) {
+      throw new ApiError(409, 'OUT_OF_STOCK', 'Bu teklifin stoğu tükenmiştir.');
+    }
+
+    const loyalty = computeLoyaltyForUser(user.id);
+    if (loyalty.balance < offer.pointCost) {
+      throw new ApiError(409, 'INSUFFICIENT_POINTS', 'Bu teklif için yeterli puan bakiyeniz bulunmuyor.');
+    }
+
+    offer.stock -= 1;
+    const now = new Date().toISOString();
+    const day = now.slice(0, 10);
+    const eventId = `evt-rdm-${++seq}`;
+    const lastEv = ledgerEvents[ledgerEvents.length - 1];
+    const nextEventSeq = (lastEv?.seq ?? 0) + 1;
+    const prevHash = lastEv?.hash ?? GENESIS_PREV_HASH;
+    const canonical = JSON.stringify({
+      v: 1,
+      eventId,
+      type: 'REDEEM',
+      grams: 0,
+      points: offer.pointCost,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      day,
+      nonce: `n-${seq}`,
+    });
+    const commitment = await computeHmacHex(`demo-key-${user.id}`, canonical);
+    const hash = await computeEventHash(prevHash, nextEventSeq, 'REDEEM', commitment);
+
+    ledgerEvents.push({
+      eventId,
+      ownerId: user.id,
+      seq: nextEventSeq,
+      type: 'REDEEM',
+      points: offer.pointCost,
+      grams: 0,
+      day,
+      createdAt: now,
+      closed: false,
+      canonical,
+      commitment,
+      hash,
+      prevHash,
+      merkleRoot: null,
+      proof: null,
+    });
+
+    const record: MockRedemptionRecord = {
+      id: `rdm-${seq}`,
+      ownerId: user.id,
+      offer: { ...offer },
+      pointCost: offer.pointCost,
+      code: `WASTE-${offer.id.slice(4, 8).toUpperCase()}-${String(seq).slice(-4)}`,
+      createdAt: now,
+      eventId,
+    };
+    redemptions = [record, ...redemptions];
+    idempotencyMap.set(cacheKey, { offerId, redemption: record });
+    return stripRedemption(record) as T;
+  }
+
+  if (method === 'GET' && pathname === '/rewards/redemptions') {
+    const user = requireAuth();
+    return redemptions.filter((r) => r.ownerId === user.id).map(stripRedemption) as T;
   }
 
   throw new ApiError(404, 'NOT_FOUND', `Bilinmeyen uç: ${method} ${pathname}`);

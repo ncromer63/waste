@@ -1,20 +1,37 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { ROLE_HOME } from '../../app/RequireRole.tsx';
-import { DemoBadge } from '../../components/ui/Badges.tsx';
+import { DemoBadge, ORG_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { ErrorAlert } from '../../components/ui/Feedback.tsx';
-import { ApiError } from '../../services/api.ts';
+import { ApiError, api } from '../../services/api.ts';
 import { DEMO_ACCOUNTS } from '../../services/mockApi.ts';
+import type { OrganizationType } from '../../services/types.ts';
+
+const ORG_TYPES: OrganizationType[] = ['KAMPUS', 'BELEDIYE', 'ISLETME', 'OKUL', 'APARTMAN'];
 
 export function AuthPage() {
   const { login, register, mode } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const initialAudience = searchParams.get('tab') === 'corporate' ? 'corporate' : 'personal';
+  const [audience, setAudience] = useState<'personal' | 'corporate'>(initialAudience);
+  const [tab, setTab] = useState<'login' | 'register'>(
+    initialAudience === 'corporate' ? 'register' : 'login',
+  );
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // Kurumsal kayit alanlari
+  const [orgAction, setOrgAction] = useState<'create' | 'join'>('create');
+  const [orgName, setOrgName] = useState('');
+  const [orgType, setOrgType] = useState<OrganizationType>('KAMPUS');
+  const [inviteCode, setInviteCode] = useState('');
+  const [accountCreated, setAccountCreated] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,14 +39,33 @@ export function AuthPage() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
-
     setSubmitting(true);
+
     try {
-      const user =
-        tab === 'login'
-          ? await login({ email: email.trim(), password })
-          : await register({ name: name.trim(), email: email.trim(), password });
-      navigate(ROLE_HOME[user.role]);
+      if (tab === 'login') {
+        const loggedIn = await login({ email: email.trim(), password });
+        navigate(audience === 'corporate' ? '/kurum' : ROLE_HOME[loggedIn.role]);
+        return;
+      }
+
+      if (audience === 'personal') {
+        const created = await register({ name: name.trim(), email: email.trim(), password });
+        navigate(ROLE_HOME[created.role]);
+        return;
+      }
+
+      // Kurumsal kayit: once hesap olustur (henuz acilmadiysa), sonra kurum olustur veya davet koduyla katil.
+      if (!accountCreated) {
+        await register({ name: name.trim(), email: email.trim(), password });
+        setAccountCreated(true);
+      }
+
+      if (orgAction === 'create') {
+        await api.createOrg({ name: orgName.trim(), type: orgType });
+      } else {
+        await api.joinOrg({ code: inviteCode.trim() });
+      }
+      navigate('/kurum');
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'İşlem sırasında beklenmeyen bir hata oluştu.');
     } finally {
@@ -52,14 +88,58 @@ export function AuthPage() {
   }
 
   return (
-    <section className="mx-auto max-w-md space-y-6">
+    <section className="mx-auto max-w-md space-y-8">
       <div className="flex flex-col items-center text-center">
-        <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-16 w-auto object-contain" />
-        <p className="mt-2 text-sm text-ink/80">Bugünün atıkları, yarının enerjisi.</p>
+        <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-14 w-auto object-contain" />
+        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-deep">
+          {audience === 'corporate' ? 'Kurumsal Giriş ve Kayıt' : 'WASTE Hesabınız'}
+        </h1>
+        <p className="mt-1.5 text-sm text-ink/75">Bugünün atıkları, yarının enerjisi.</p>
       </div>
 
-      <div className="rounded-2xl border border-support bg-white p-6 shadow-sm">
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-support p-1" role="tablist" aria-label="Oturum türü">
+      {/* Bireysel / Kurumsal sekmeleri */}
+      <div className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] sm:p-7">
+        <div
+          className="grid grid-cols-2 gap-1 rounded-full bg-support p-1"
+          role="tablist"
+          aria-label="Hesap kapsamı"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={audience === 'personal'}
+            onClick={() => {
+              setAudience('personal');
+              setError(null);
+            }}
+            className={`rounded-full py-2 text-xs font-semibold transition ${
+              audience === 'personal' ? 'bg-brand text-white' : 'text-ink/80 hover:text-deep'
+            }`}
+          >
+            Bireysel
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={audience === 'corporate'}
+            onClick={() => {
+              setAudience('corporate');
+              setError(null);
+            }}
+            className={`rounded-full py-2 text-xs font-semibold transition ${
+              audience === 'corporate' ? 'bg-brand text-white' : 'text-ink/80 hover:text-deep'
+            }`}
+          >
+            Kurumsal
+          </button>
+        </div>
+
+        {/* Giris Yap / Kayit Ol */}
+        <div
+          className="grid grid-cols-2 gap-2 border-b border-ink/10 pb-3"
+          role="tablist"
+          aria-label="Oturum türü"
+        >
           <button
             type="button"
             role="tab"
@@ -68,8 +148,8 @@ export function AuthPage() {
               setTab('login');
               setError(null);
             }}
-            className={`rounded-lg py-2 text-sm font-semibold transition ${
-              tab === 'login' ? 'bg-brand text-white shadow-sm' : 'text-ink/80 hover:text-deep'
+            className={`rounded-xl py-2 text-sm font-semibold transition ${
+              tab === 'login' ? 'bg-support text-brand' : 'text-ink/75 hover:text-deep'
             }`}
           >
             Giriş Yap
@@ -82,18 +162,28 @@ export function AuthPage() {
               setTab('register');
               setError(null);
             }}
-            className={`rounded-lg py-2 text-sm font-semibold transition ${
-              tab === 'register' ? 'bg-brand text-white shadow-sm' : 'text-ink/80 hover:text-deep'
+            className={`rounded-xl py-2 text-sm font-semibold transition ${
+              tab === 'register' ? 'bg-support text-brand' : 'text-ink/75 hover:text-deep'
             }`}
           >
-            Kayıt Ol
+            {audience === 'corporate' ? 'Kurumsal Kayıt' : 'Kayıt Ol'}
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           {error ? <ErrorAlert message={error} /> : null}
 
-          {tab === 'register' ? (
+          {accountCreated && audience === 'corporate' && tab === 'register' ? (
+            <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-xs text-deep">
+              Hesabınız oluşturuldu ve oturumunuz açıldı. Kurum bilgilerinizi düzeltip tekrar gönderebilir veya{' '}
+              <Link to="/kurum" className="font-semibold text-brand underline">
+                Kurum sayfasına geçebilirsiniz
+              </Link>
+              .
+            </div>
+          ) : null}
+
+          {tab === 'register' && !accountCreated ? (
             <div>
               <label htmlFor="auth-name" className="block text-sm font-medium text-deep">
                 Ad Soyad
@@ -107,75 +197,170 @@ export function AuthPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Örn. Ayşe Yılmaz"
-                className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
             </div>
           ) : null}
 
-          <div>
-            <label htmlFor="auth-email" className="block text-sm font-medium text-deep">
-              E-posta
-            </label>
-            <input
-              id="auth-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ornek@eposta.com"
-              className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
-          </div>
+          {!(tab === 'register' && accountCreated) ? (
+            <>
+              <div>
+                <label htmlFor="auth-email" className="block text-sm font-medium text-deep">
+                  E-posta
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="ornek@eposta.com"
+                  className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+              </div>
 
-          <div>
-            <label htmlFor="auth-password" className="block text-sm font-medium text-deep">
-              Parola
-            </label>
-            <input
-              id="auth-password"
-              type="password"
-              required
-              minLength={tab === 'register' ? 8 : 1}
-              maxLength={128}
-              autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={tab === 'register' ? 'En az 8 karakter' : 'Parolanız'}
-              className="mt-1 w-full rounded-xl border border-ink/20 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
-          </div>
+              <div>
+                <label htmlFor="auth-password" className="block text-sm font-medium text-deep">
+                  Parola
+                </label>
+                <input
+                  id="auth-password"
+                  type="password"
+                  required
+                  minLength={tab === 'register' ? 8 : 1}
+                  maxLength={128}
+                  autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={tab === 'register' ? 'En az 8 karakter' : 'Parolanız'}
+                  className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                />
+              </div>
+            </>
+          ) : null}
+
+          {/* Kurumsal kayit ek adimi */}
+          {audience === 'corporate' && tab === 'register' ? (
+            <div className="space-y-4 border-t border-ink/10 pt-4">
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-semibold uppercase tracking-wider text-brand">
+                  Kurum Adımı
+                </legend>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-ink/15 bg-canvas px-3 py-2 text-xs font-medium text-deep">
+                    <input
+                      type="radio"
+                      name="org-action"
+                      checked={orgAction === 'create'}
+                      onChange={() => setOrgAction('create')}
+                    />
+                    <span>Kurum oluştur</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-ink/15 bg-canvas px-3 py-2 text-xs font-medium text-deep">
+                    <input
+                      type="radio"
+                      name="org-action"
+                      checked={orgAction === 'join'}
+                      onChange={() => setOrgAction('join')}
+                    />
+                    <span>Kodla katıl</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              {orgAction === 'create' ? (
+                <>
+                  <div>
+                    <label htmlFor="auth-org-name" className="block text-sm font-medium text-deep">
+                      Kurum Adı
+                    </label>
+                    <input
+                      id="auth-org-name"
+                      type="text"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
+                      placeholder="Örn. Merkez Kampüs"
+                      className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="auth-org-type" className="block text-sm font-medium text-deep">
+                      Kurum Türü
+                    </label>
+                    <select
+                      id="auth-org-type"
+                      value={orgType}
+                      onChange={(e) => setOrgType(e.target.value as OrganizationType)}
+                      className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                    >
+                      {ORG_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {ORG_TYPE_LABELS[t]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <label htmlFor="auth-invite-code" className="block text-sm font-medium text-deep">
+                    Kurum Davet Kodu
+                  </label>
+                  <input
+                    id="auth-invite-code"
+                    type="text"
+                    required
+                    minLength={8}
+                    maxLength={64}
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Örn. BELEDIYE2026"
+                    className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 font-mono text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  />
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {tab === 'register' ? (
-            // Aydinlatma metni bilgilendirmedir, onay kutusu (riza) degildir: KVKK Kurulu 2026 ilke karari,
-            // waste-backend/docs/UYGULANABILIRLIK.md §2.
-            <p className="rounded-xl border border-support bg-support/50 p-3 text-xs text-ink/85">
+            <p className="rounded-2xl border border-ink/10 bg-support/55 p-3.5 text-xs leading-relaxed text-ink/85">
               Kişisel verilerinizin nasıl işlendiğini{' '}
               <Link to="/kvkk" className="font-semibold text-brand underline hover:text-deep">
                 KVKK Aydınlatma Metni
               </Link>
-              ’nde okuyabilirsiniz. Yalnızca ad, e-posta ve parolanızın şifrelenmiş özeti saklanır. Yeni kayıtlar
-              Vatandaş rolüyle açılır.
+              ’nde okuyabilirsiniz. Yalnızca ad, e-posta ve parolanızın şifrelenmiş özeti saklanır.
             </p>
           ) : null}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting ? 'İşleniyor…' : tab === 'login' ? 'Giriş Yap' : 'Vatandaş Hesabı Oluştur'}
+            {submitting
+              ? 'İşleniyor…'
+              : tab === 'login'
+                ? 'Giriş Yap'
+                : audience === 'corporate'
+                  ? orgAction === 'create'
+                    ? 'Hesap ve Kurum Oluştur'
+                    : 'Hesap Oluştur ve Kuruma Katıl'
+                  : 'Vatandaş Hesabı Oluştur'}
           </button>
         </form>
       </div>
 
       {mode === 'demo' ? (
-        <div className="rounded-2xl border border-dashed border-accent bg-support/70 p-4">
+        <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/60 p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-deep">Hızlı Demo Hesapları</h2>
             <DemoBadge />
           </div>
-          <p className="mt-1 text-xs text-ink/80">
+          <p className="mt-1 text-xs text-ink/75">
             Demo akışını test etmek için tek tıkla farklı rollerle giriş yapabilirsiniz.
           </p>
           <div className="mt-3 grid gap-2">
@@ -185,10 +370,10 @@ export function AuthPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleDemoLogin(acc.email, acc.password)}
-                className="flex items-center justify-between rounded-xl border border-brand/15 bg-white px-3.5 py-2 text-left text-xs transition hover:border-brand hover:bg-canvas disabled:opacity-60"
+                className="flex items-center justify-between rounded-2xl border border-ink/10 bg-white px-4 py-2.5 text-left text-xs transition hover:border-brand/40 hover:bg-canvas disabled:opacity-50"
               >
                 <span className="font-semibold text-deep">{acc.label}</span>
-                <span className="text-ink/80">{acc.email}</span>
+                <span className="text-ink/75">{acc.email}</span>
               </button>
             ))}
           </div>

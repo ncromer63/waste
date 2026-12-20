@@ -26,9 +26,10 @@ describe('API istemcisi', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ wasteTypeId: 'w', collectionPointId: 'p', declaredWeightKg: 3 });
   });
 
-  it('204 yanitini kabul eder', async () => {
+  it('204 yanitini kabul eder (logout ve erase)', async () => {
     stubFetch(() => new Response(null, { status: 204 }));
     await expect(api.logout()).resolves.toBeUndefined();
+    await expect(api.eraseMe({ confirm: 'SIL' })).resolves.toBeUndefined();
   });
 
   it('sunucunun Turkce hata mesajini korur', async () => {
@@ -90,11 +91,35 @@ describe('API istemcisi', () => {
     await endpoints.adminDashboard();
     await endpoints.latestScaleReading('p');
     await endpoints.depositById('ID');
+    // 0.2.0 (V5) uclari
+    await endpoints.transparencyDays();
+    await endpoints.transparencyDay('DATE');
+    await endpoints.transparencySummary();
+    await endpoints.transparencyStats();
+    await endpoints.myReceipts();
+    await endpoints.receiptById('EVENT_ID');
+    await endpoints.eraseMe({ confirm: 'SIL' });
+    await endpoints.myLoyalty();
+    await endpoints.createOrg({ name: 'Test', type: 'KAMPUS' });
+    await endpoints.myOrgs();
+    await endpoints.createOrgInvite('ORG_ID');
+    await endpoints.joinOrg({ code: '12345678' });
+    await endpoints.orgDashboard('ORG_ID');
+    await endpoints.rewardOffers();
+    await endpoints.redeemOffer('OFFER_ID', { idempotencyKey: '12345678' });
+    await endpoints.myRedemptions();
     // Yeni uc eklenirse bu sayi tutmaz ve test guncellenmeden gecmez.
     expect(mock).toHaveBeenCalledTimes(Object.keys(endpoints).length + 1);
 
     for (const [url, init] of mock.mock.calls) {
-      const path = url.replace('/api/v1', '').replace(/\?.*/, '').replace(/\/ID\b/, '/{id}');
+      const path = url
+        .replace('/api/v1', '')
+        .replace(/\?.*/, '')
+        .replace(/\/ID\b/, '/{id}')
+        .replace(/\/DATE\b/, '/{date}')
+        .replace(/\/EVENT_ID\b/, '/{eventId}')
+        .replace(/\/ORG_ID\b/, '/{orgId}')
+        .replace(/\/OFFER_ID\b/, '/{offerId}');
       const block = contract.split(/\r?\n(?=  \/)/).find((b) => b.startsWith(`  ${path}:`));
       expect(block, path).toBeDefined();
       expect(block, path).toContain(`\n    ${String(init?.method).toLowerCase()}:`);

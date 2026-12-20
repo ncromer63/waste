@@ -1,8 +1,16 @@
-import type { Deposit, DepositStatus, Quality, Role, WeightSource } from '../../services/types.ts';
+import type {
+  Deposit,
+  DepositStatus,
+  OrganizationType,
+  Quality,
+  RewardType,
+  Role,
+  WeightSource,
+} from '../../services/types.ts';
 
 const STATUS_META: Record<DepositStatus, { label: string; className: string }> = {
-  PENDING: { label: 'BEKLİYOR', className: 'border-accent/60 bg-support text-deep' },
-  VERIFIED: { label: 'DOĞRULANDI', className: 'border-brand/30 bg-brand text-white' },
+  PENDING: { label: 'BEKLİYOR', className: 'border-accent/50 bg-support text-deep' },
+  VERIFIED: { label: 'DOĞRULANDI', className: 'border-brand/25 bg-brand text-white' },
   REJECTED: { label: 'REDDEDİLDİ', className: 'border-danger/30 bg-danger/10 text-danger' },
 };
 
@@ -18,7 +26,7 @@ export function StatusBadge({ status }: { status: DepositStatus }) {
 export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-deep/25 bg-support px-2 py-0.5 text-[11px] font-bold tracking-wide text-deep"
+      className="inline-flex items-center rounded-full border border-deep/20 bg-support px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-deep"
       title="Sentetik veya simülasyon verisi"
     >
       {label}
@@ -26,7 +34,7 @@ export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   );
 }
 
-/** Demo kaydi veya simule agirlik metinle DEMO etiketlenir (MIMARI.md §9.5). */
+/** Demo kaydi veya simule agirlik metinle DEMO etiketlenir. */
 export const isDemoDeposit = (d: Deposit): boolean => d.isDemo || d.weightSource === 'SIMULATED';
 
 const SOURCE_LABELS: Record<WeightSource, string> = {
@@ -37,7 +45,7 @@ const SOURCE_LABELS: Record<WeightSource, string> = {
 
 export function WeightSourceBadge({ source }: { source: WeightSource }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-ink/15 bg-canvas px-2 py-0.5 text-xs font-medium text-ink">
+    <span className="inline-flex items-center rounded-full border border-ink/15 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink">
       {SOURCE_LABELS[source]}
     </span>
   );
@@ -61,8 +69,22 @@ const ROLE_LABELS: Record<Role, string> = {
 
 export function RoleBadge({ role }: { role: Role }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-white/15 px-2 py-0.5 text-xs font-semibold text-white">
+    <span className="inline-flex items-center rounded-full border border-brand/20 bg-support px-2.5 py-0.5 text-xs font-semibold text-deep">
       {ROLE_LABELS[role]}
     </span>
   );
 }
+
+export const ORG_TYPE_LABELS: Record<OrganizationType, string> = {
+  KAMPUS: 'Kampüs',
+  BELEDIYE: 'Belediye',
+  ISLETME: 'İşletme',
+  OKUL: 'Okul',
+  APARTMAN: 'Apartman',
+};
+
+export const REWARD_TYPE_LABELS: Record<RewardType, string> = {
+  DISCOUNT_CODE: 'İndirim Kodu',
+  GIFT_CARD: 'Hediye Çeki',
+  UTILITY_BILL: 'Fatura Desteği',
+};

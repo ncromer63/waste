@@ -8,7 +8,7 @@ import { ApiError, api } from '../../services/api.ts';
 
 type HealthState = { kind: 'loading' } | { kind: 'ok' } | { kind: 'error'; message: string };
 
-/** V0 kapisi: frontend proxy uzerinden backend'e ulasiyor mu + hizli baslangic. */
+/** Sistem durumu ozeti (/durum). */
 export function StatusPage() {
   const { mode, user } = useAuth();
   const [liveState, setLiveState] = useState<HealthState>({ kind: 'loading' });
@@ -29,19 +29,18 @@ export function StatusPage() {
     liveState.kind === 'loading' ? 'Kontrol ediliyor…' : liveState.kind === 'ok' ? 'Çalışıyor' : 'Erişilemiyor';
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-brand/20 bg-white p-6 shadow-sm">
+    <div className="space-y-8">
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <img src="/brand/WASTE_Uygulama_Ikonu.png" alt="WASTE" className="h-14 w-14 rounded-xl object-contain" />
+            <img src="/brand/WASTE_Uygulama_Ikonu.png" alt="WASTE" className="h-14 w-14 rounded-2xl object-contain" />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-deep">WASTE · Growtogether</h1>
+                <h1 className="text-3xl font-semibold tracking-tight text-deep">Sistem Durumu</h1>
                 {mode === 'demo' ? <DemoBadge label="DEMO" /> : null}
               </div>
               <p className="mt-1 text-sm text-ink/80">
-                Bugünün atıkları, yarının enerjisi. Organik atık teslim, tartım doğrulama ve tahmini iklim etkisi
-                platformu.
+                Backend bağlantısı, veri modu ve aktif oturum bilgisi.
               </p>
             </div>
           </div>
@@ -49,15 +48,15 @@ export function StatusPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={user ? ROLE_HOME[user.role] : '/giris'}
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
               {user ? 'Panelime Git' : 'Giriş Yap / Kayıt Ol'}
             </Link>
             <Link
-              to="/gorevli"
-              className="rounded-xl border border-brand/30 bg-support px-4 py-2.5 text-sm font-semibold text-deep transition hover:bg-accent/25"
+              to="/"
+              className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
             >
-              Görevli Paneli
+              Ana Sayfa
             </Link>
           </div>
         </div>

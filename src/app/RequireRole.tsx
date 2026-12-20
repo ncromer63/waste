@@ -4,7 +4,7 @@ import type { Role } from '../services/types.ts';
 import { useAuth } from './AuthContext.tsx';
 
 export const ROLE_HOME: Record<Role, string> = {
-  CITIZEN: '/vatandas',
+  CITIZEN: '/cuzdan',
   OPERATOR: '/gorevli',
   ADMIN: '/yonetim',
 };

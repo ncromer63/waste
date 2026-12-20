@@ -12,7 +12,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
   return (
     <>
       {dashboard.includesDemoData ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-accent bg-support/70 p-3.5 text-xs text-deep">
+        <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/60 p-4 text-xs text-deep">
           <DemoBadge />
           <span>
             Bu özet sentetik demo teslim kayıtlarını içerir. Gerçek saha raporlamasında yalnızca doğrulanmış gerçek
@@ -27,7 +27,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
           label="Toplam Önlenen Emisyon (Tahmini Potansiyel)"
           value={formatCo2e(dashboard.co2eAvoidedKg)}
           badge={
-            <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand">
               ANA İKLİM METRİĞİ
             </span>
           }
@@ -44,7 +44,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
           label="Teorik Biyogaz Enerjisi"
           value={formatKwh(dashboard.energyKwh)}
           badge={
-            <span className="rounded-md bg-support px-2 py-0.5 text-xs font-semibold text-deep">
+            <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
               Örnek katsayı
             </span>
           }
@@ -65,24 +65,26 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
       </section>
 
       {/* Recharts Tur Dagilimi Grafigi + Tablo */}
-      <section className="rounded-2xl border border-support bg-white p-5 shadow-sm">
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold text-deep">Atık Türüne Göre Doğrulanmış Miktar (kg)</h2>
-            <p className="text-xs text-ink/80">Sadece doğrulanmış teslimlerin kilogram toplamı.</p>
+            <h2 className="text-xl font-semibold tracking-tight text-deep">
+              Atık Türüne Göre Doğrulanmış Miktar (kg)
+            </h2>
+            <p className="mt-1 text-xs text-ink/75">Sadece doğrulanmış teslimlerin kilogram toplamı.</p>
           </div>
           {dashboard.includesDemoData ? <DemoBadge /> : null}
         </div>
 
         {dashboard.byWasteType.length === 0 ? (
-          <div className="mt-4">
+          <div className="mt-5">
             <EmptyState
               title="Henüz doğrulanmış dağılım verisi yok"
               description="Teslimler doğrulandıkça atık türü bazlı grafik otomatik olarak oluşacaktır."
             />
           </div>
         ) : (
-          <div className="mt-5 grid gap-6 lg:grid-cols-3">
+          <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <div className="h-72 w-full lg:col-span-2">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dashboard.byWasteType} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
@@ -105,16 +107,16 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
             <div className="overflow-x-auto">
               <table aria-label="Atık türüne göre doğrulanmış miktar tablosu" className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-support text-xs text-ink/80">
+                  <tr className="border-b border-ink/10 text-xs text-ink/75">
                     <th className="py-2 font-semibold">Atık Türü</th>
                     <th className="py-2 text-right font-semibold">Miktar</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-support">
+                <tbody className="divide-y divide-ink/10">
                   {dashboard.byWasteType.map((row) => (
                     <tr key={row.code}>
-                      <td className="py-2.5 font-medium text-deep">{row.name}</td>
-                      <td className="py-2.5 text-right font-bold text-brand">{formatKg(row.verifiedKg)}</td>
+                      <td className="py-3 font-medium text-deep">{row.name}</td>
+                      <td className="py-3 text-right font-semibold text-brand">{formatKg(row.verifiedKg)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -124,7 +126,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         )}
       </section>
 
-      <section className="rounded-2xl border border-support bg-support/50 p-4 text-xs leading-relaxed text-ink/80">
+      <section className="rounded-[var(--radius-card)] border border-ink/10 bg-support/50 p-5 text-xs leading-relaxed text-ink/80">
         <strong className="font-semibold text-deep">Metodoloji ve Sınırlamalar: </strong>
         {dashboard.methodology.note} ({dashboard.methodology.climateSource} ·{' '}
         <code>{dashboard.methodology.coefficientVersion}</code>)
@@ -137,14 +139,14 @@ export function AdminDashboardPage() {
   const { data: dashboard, error, loading, refresh: loadDashboard } = useResource(api.adminDashboard);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-deep">Yönetici Paneli</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Yönetici Paneli</h1>
             {dashboard?.includesDemoData ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
           </div>
-          <p className="mt-1 text-sm text-ink/80">
+          <p className="mt-2 text-sm text-ink/80">
             Yalnızca doğrulanmış (VERIFIED) organik atık teslimlerinden hesaplanan toplu etki ve tür dağılımı.
           </p>
         </div>
@@ -152,7 +154,7 @@ export function AdminDashboardPage() {
         <button
           type="button"
           onClick={loadDashboard}
-          className="rounded-xl border border-ink/15 bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           Verileri Yenile
         </button>

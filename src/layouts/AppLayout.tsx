@@ -3,21 +3,44 @@ import { useAuth } from '../app/AuthContext.tsx';
 import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
+import { SystemStatusChip } from '../components/ui/SystemStatusChip.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
 import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
+import type { Role } from '../services/types.ts';
 
-const NAV_LINKS = [
-  { to: '/', label: 'Durum', end: true },
-  { to: '/vatandas', label: 'Vatandaş', end: false },
-  { to: '/teslim', label: 'Teslim', end: false },
-  { to: '/gorevli', label: 'Görevli', end: false },
-  { to: '/yonetim', label: 'Yönetim', end: false },
-];
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+}
+
+function getNavLinks(role: Role | null): NavItem[] {
+  const links: NavItem[] = [
+    { to: '/', label: 'Ana sayfa', end: true },
+    { to: '/seffaflik', label: 'Şeffaflık' },
+  ];
+  if (role === 'CITIZEN') {
+    links.push(
+      { to: '/cuzdan', label: 'Cüzdan' },
+      { to: '/teslim', label: 'Teslim' },
+      { to: '/magaza', label: 'Mağaza' },
+      { to: '/kurum', label: 'Kurum' },
+    );
+  }
+  if (role === 'OPERATOR' || role === 'ADMIN') {
+    links.push({ to: '/gorevli', label: 'Görevli' });
+  }
+  if (role === 'ADMIN') {
+    links.push({ to: '/yonetim', label: 'Yönetim' });
+  }
+  return links;
+}
 
 export function AppLayout() {
   const { user, mode, logout, login, switchMode } = useAuth();
   const navigate = useNavigate();
   const { pending: busy, error, run } = useSubmit();
+  const navLinks = getNavLinks(user?.role ?? null);
 
   // Cikis basarisizsa kullanici oturumda kalir ve hatayi gorur.
   function handleLogout() {
@@ -36,24 +59,23 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
-      {/* DEMO / Canli API mod cubugu */}
-      <div className="border-b border-support bg-deep text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Ince ve sade DEMO / Canli API ust cubugu */}
+      <div className="bg-deep text-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-[11px]">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {mode === 'demo' ? (
               <>
                 <DemoBadge label="DEMO MODU" />
-                <span className="text-white/85">Sahte veri ile çalışıyor (sözleşmeye uyumlu).</span>
+                <span className="truncate text-white/80">Örnek veri ile çalışıyor.</span>
               </>
             ) : (
-              <span className="font-semibold text-accent">CANLI API MODU (/api/v1)</span>
+              <span className="font-medium text-accent">Canlı API (/api/v1)</span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {mode === 'demo' ? (
               <div className="flex flex-wrap items-center gap-1">
-                <span className="mr-1 hidden text-white/70 sm:inline">Hızlı rol:</span>
                 {DEMO_ACCOUNTS.map((acc) => {
                   const active = user?.email === acc.email;
                   return (
@@ -62,10 +84,10 @@ export function AppLayout() {
                       type="button"
                       disabled={busy}
                       onClick={() => handleDemoRoleSwitch(acc.email, acc.password)}
-                      className={`rounded-md px-2 py-1 text-xs font-semibold transition ${
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
                         active
                           ? 'bg-accent text-deep'
-                          : 'bg-white/10 text-white hover:bg-white/20'
+                          : 'bg-white/10 text-white/90 hover:bg-white/20'
                       }`}
                     >
                       {acc.role === 'CITIZEN' ? 'Vatandaş' : acc.role === 'OPERATOR' ? 'Görevli' : 'Yönetici'}
@@ -79,7 +101,7 @@ export function AppLayout() {
               type="button"
               disabled={busy}
               onClick={() => void run(() => switchMode(mode === 'demo' ? 'live' : 'demo'))}
-              className="rounded-md border border-white/25 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/10"
+              className="rounded-full border border-white/25 px-2.5 py-0.5 text-[11px] font-medium text-white/95 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             >
               {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
             </button>
@@ -87,12 +109,15 @@ export function AppLayout() {
         </div>
       </div>
 
-      {/* Ana ust menu */}
-      <header className="bg-brand text-white shadow-sm">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2.5">
+      {/* Yapiskan yari saydam beyaz ust cubuk */}
+      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <Link
+            to="/"
+            className="flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+          >
             <img
-              src="/brand/WASTE_Logo_Beyaz.png"
+              src="/brand/WASTE_Ana_Logo.png"
               alt="WASTE"
               className="h-8 w-auto object-contain"
             />
@@ -100,34 +125,48 @@ export function AppLayout() {
 
           <nav
             aria-label="Ana gezinme"
-            className="order-3 flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:gap-2 sm:pb-0"
+            className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-0.5 md:order-none md:w-auto md:gap-1.5 md:pb-0"
           >
-            {NAV_LINKS.map((l) => (
+            {navLinks.map((item) => (
               <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
+                key={item.to}
+                to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
-                  `whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    isActive ? 'bg-white/25 font-semibold text-white' : 'text-white/90 hover:bg-white/15 hover:text-white'
+                  `shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                    isActive
+                      ? 'bg-support text-brand'
+                      : 'text-ink/80 hover:bg-ink/5 hover:text-deep'
                   }`
                 }
               >
-                {l.label}
+                {item.label}
               </NavLink>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex shrink-0 items-center gap-2 text-xs">
             {user ? (
               <>
-                <span className="hidden font-medium text-white/95 md:inline">{user.name}</span>
-                <RoleBadge role={user.role} />
+                <Link
+                  to="/hesabim"
+                  className="hidden max-w-32 truncate font-medium text-deep hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:inline"
+                  title="Hesabım"
+                >
+                  {user.name}
+                </Link>
+                <Link
+                  to="/hesabim"
+                  aria-label="Hesabım"
+                  className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  <RoleBadge role={user.role} />
+                </Link>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleLogout}
-                  className="rounded-lg border border-white/30 px-2.5 py-1 font-semibold text-white hover:bg-white/15"
+                  className="rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-deep transition hover:border-brand/30 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Çıkış
                 </button>
@@ -135,32 +174,52 @@ export function AppLayout() {
             ) : (
               <Link
                 to="/giris"
-                className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-deep transition hover:bg-white"
+                className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                Giriş yap
+                Giriş
               </Link>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">
         {error ? (
-          <div className="mb-4">
+          <div className="mb-6">
             <ErrorAlert message={error} />
           </div>
         ) : null}
         <Outlet />
       </main>
 
-      <footer className="border-t border-support bg-white/80 py-4 text-xs text-ink/80">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4">
-          <span>WASTE · Growtogether (KodRota 2026) — Bugünün atıkları, yarının enerjisi.</span>
-          <div className="flex items-center gap-4">
-            <Link to="/kvkk" className="font-medium text-brand underline hover:text-deep">
-              KVKK Aydınlatma Metni
-            </Link>
-            <span>Puanların parasal değeri yoktur.</span>
+      <footer className="border-t border-ink/10 bg-white py-10 text-xs text-ink/75">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-6 w-auto object-contain" />
+              <span className="text-ink/70">
+                Growtogether · Organik atıktan şeffaf çevresel etkiye.
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5">
+              <Link to="/seffaflik" className="font-medium text-deep hover:text-brand">
+                Şeffaflık
+              </Link>
+              <Link to="/kvkk" className="font-medium text-deep hover:text-brand">
+                KVKK
+              </Link>
+              {user ? (
+                <Link to="/hesabim" className="font-medium text-deep hover:text-brand">
+                  Hesabım
+                </Link>
+              ) : null}
+              <SystemStatusChip />
+            </div>
+          </div>
+
+          <div className="border-t border-ink/10 pt-4 text-ink/70">
+            Puanların parasal değeri yoktur; nakde çevrilmez, devredilmez.
           </div>
         </div>
       </footer>

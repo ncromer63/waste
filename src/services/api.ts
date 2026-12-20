@@ -1,4 +1,4 @@
-// API istemcisi: contracts/openapi.yaml ile uyumlu. Tum istekler /api/v1 altinda, cookie ile.
+// API istemcisi: contracts/openapi.yaml (0.2.0) ile uyumlu. Tum istekler /api/v1 altinda, cookie ile.
 // DEMO modu acikken sahte API (mockApi.ts) kullanilir; Canli modda gercek /api/v1 cagirilir.
 
 import { ApiError, errorMessage, toApiError, UNREACHABLE_MESSAGE } from './apiError.ts';
@@ -10,11 +10,27 @@ import type {
   Deposit,
   DepositIn,
   DepositStatus,
+  EraseIn,
   LoginIn,
+  Loyalty,
+  Membership,
+  OrgDashboard,
+  OrgInvite,
+  OrgJoinIn,
+  Organization,
+  OrganizationIn,
   PointTransaction,
+  PublicStat,
+  Receipt,
+  ReceiptPage,
+  RedeemIn,
+  Redemption,
   RegisterIn,
   RejectIn,
+  RewardOffer,
   ScaleLatest,
+  TransparencyDay,
+  TransparencySummary,
   User,
   VerifyIn,
   WasteType,
@@ -85,7 +101,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
 
-  // Sozlesmedeki tipli uclar (contracts/openapi.yaml)
+  // Sozlesmedeki tipli uclar (contracts/openapi.yaml 0.2.0)
   healthLive: () => liveRequest<{ status: string }>('GET', '/health'),
   health: () => request<{ status: string }>('GET', '/health'),
 
@@ -103,8 +119,10 @@ export const api = {
 
   operatorDeposits: (status?: DepositStatus) =>
     request<Deposit[]>('GET', status ? `/operator/deposits?status=${status}` : '/operator/deposits'),
-  verifyDeposit: (id: string, body: VerifyIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/verify`, body),
-  rejectDeposit: (id: string, body: RejectIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/reject`, body),
+  verifyDeposit: (id: string, body: VerifyIn) =>
+    request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/verify`, body),
+  rejectDeposit: (id: string, body: RejectIn) =>
+    request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/reject`, body),
 
   citizenSummary: () => request<CitizenSummary>('GET', '/me/summary'),
   pointTransactions: () => request<PointTransaction[]>('GET', '/rewards/transactions'),
@@ -112,4 +130,34 @@ export const api = {
   adminDashboard: () => request<AdminDashboard>('GET', '/admin/dashboard'),
   latestScaleReading: (pointId: string) =>
     request<ScaleLatest>('GET', `/scale/latest?pointId=${encodeURIComponent(pointId)}`),
+
+  // --- 0.2.0 (V5) ---
+  transparencyDays: (limit = 30) => request<TransparencyDay[]>('GET', `/transparency/days?limit=${limit}`),
+  transparencyDay: (date: string) =>
+    request<TransparencyDay>('GET', `/transparency/days/${encodeURIComponent(date)}`),
+  transparencySummary: () => request<TransparencySummary>('GET', '/transparency/summary'),
+  transparencyStats: () => request<PublicStat[]>('GET', '/transparency/stats'),
+
+  myReceipts: (cursor?: string, limit = 20) => {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (cursor) params.set('cursor', cursor);
+    return request<ReceiptPage>('GET', `/me/receipts?${params.toString()}`);
+  },
+  receiptById: (eventId: string) =>
+    request<Receipt>('GET', `/me/receipts/${encodeURIComponent(eventId)}`),
+  eraseMe: (body: EraseIn) => request<void>('POST', '/me/erase', body),
+  myLoyalty: () => request<Loyalty>('GET', '/me/loyalty'),
+
+  createOrg: (body: OrganizationIn) => request<Organization>('POST', '/orgs', body),
+  myOrgs: () => request<Membership[]>('GET', '/orgs/me'),
+  createOrgInvite: (orgId: string) =>
+    request<OrgInvite>('POST', `/orgs/${encodeURIComponent(orgId)}/invites`),
+  joinOrg: (body: OrgJoinIn) => request<Membership>('POST', '/orgs/join', body),
+  orgDashboard: (orgId: string) =>
+    request<OrgDashboard>('GET', `/orgs/${encodeURIComponent(orgId)}/dashboard`),
+
+  rewardOffers: () => request<RewardOffer[]>('GET', '/rewards/offers'),
+  redeemOffer: (offerId: string, body: RedeemIn) =>
+    request<Redemption>('POST', `/rewards/offers/${encodeURIComponent(offerId)}/redeem`, body),
+  myRedemptions: () => request<Redemption[]>('GET', '/rewards/redemptions'),
 };

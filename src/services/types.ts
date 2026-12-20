@@ -1,4 +1,4 @@
-// OpenAPI 3.1.0 sozlesmesiyle (contracts/openapi.yaml) birebir uyumlu tipler.
+// OpenAPI 3.1.0 sozlesmesiyle (contracts/openapi.yaml 0.2.0) birebir uyumlu tipler.
 
 export type Role = 'CITIZEN' | 'OPERATOR' | 'ADMIN';
 export type DepositStatus = 'PENDING' | 'VERIFIED' | 'REJECTED';
@@ -116,4 +116,175 @@ export interface AdminDashboard {
 export interface ScaleLatest {
   weightKg: number;
   receivedAt: string;
+}
+
+// --- 0.2.0 (V5) ---
+
+export type LedgerEventType = 'EARN' | 'REDEEM' | 'EXPIRE' | 'ADJUST';
+
+export interface TransparencyDay {
+  date: string;
+  suppressed: boolean;
+  eventCount: number | null;
+  verifiedKg: number | null;
+  co2eAvoidedKg: number | null;
+  energyKwh: number | null;
+  pointsEarned: number | null;
+  pointsRedeemed: number | null;
+  merkleRoot: string | null;
+  lastSeq: number | null;
+  lastHash: string | null;
+  publishedAt: string | null;
+  includesDemoData: boolean;
+  coefficientVersion: string;
+}
+
+export interface TransparencySummary {
+  suppressed: boolean;
+  days: number;
+  eventCount: number | null;
+  verifiedKg: number | null;
+  co2eAvoidedKg: number | null;
+  energyKwh: number | null;
+  lastSeq: number | null;
+  lastHash: string | null;
+  includesDemoData: boolean;
+  coefficientVersion: string;
+}
+
+export interface PublicStat {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  year: number;
+  source: string;
+  sourceUrl: string;
+  retrievedAt: string;
+  license: string;
+}
+
+export interface ReceiptSummary {
+  eventId: string;
+  seq: number;
+  type: LedgerEventType;
+  points: number;
+  createdAt: string;
+  day: string;
+  closed: boolean;
+}
+
+export interface ReceiptPage {
+  items: ReceiptSummary[];
+  nextCursor: string | null;
+}
+
+export interface ProofStep {
+  position: 'L' | 'R';
+  hash: string;
+}
+
+export interface Receipt {
+  eventId: string;
+  seq: number;
+  type: LedgerEventType;
+  canonical: string;
+  commitment: string;
+  hash: string;
+  prevHash: string;
+  day: string;
+  merkleRoot: string | null;
+  proof: ProofStep[] | null;
+}
+
+export type LoyaltyLevel = 'FIDAN' | 'FILIZ' | 'AGAC' | 'ORMAN';
+
+export interface Loyalty {
+  balance: number;
+  level: LoyaltyLevel;
+  nextLevel: 'FILIZ' | 'AGAC' | 'ORMAN' | null;
+  nextLevelKg: number | null;
+  verifiedKg: number;
+  expiringPoints: number;
+  expiringAt: string | null;
+  coefficientVersion: string;
+}
+
+export type OrganizationType = 'KAMPUS' | 'BELEDIYE' | 'ISLETME' | 'OKUL' | 'APARTMAN';
+export type OrgRole = 'ORG_ADMIN' | 'MEMBER';
+
+export interface OrganizationIn {
+  name: string;
+  type: OrganizationType;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  type: OrganizationType;
+  createdAt: string;
+}
+
+export interface Membership {
+  organization: Organization;
+  role: OrgRole;
+  joinedAt: string;
+}
+
+export interface OrgInvite {
+  code: string;
+  expiresAt: string;
+}
+
+export interface OrgJoinIn {
+  code: string;
+}
+
+export interface OrgLeaderboardEntry {
+  alias: string;
+  verifiedKg: number;
+}
+
+export interface OrgDashboard {
+  organization: Organization;
+  memberCount: number;
+  verifiedKg: number;
+  co2eAvoidedKg: number;
+  energyKwh: number;
+  points: number;
+  leaderboard: OrgLeaderboardEntry[];
+  includesDemoData: boolean;
+  coefficientVersion: string;
+}
+
+export type RewardType = 'DISCOUNT_CODE' | 'GIFT_CARD' | 'UTILITY_BILL';
+
+export interface RewardOffer {
+  id: string;
+  partnerName: string;
+  title: string;
+  description: string;
+  type: RewardType;
+  pointCost: number;
+  stock: number;
+  validUntil: string;
+  enabled: boolean;
+  disabledReason?: string | null;
+}
+
+export interface RedeemIn {
+  idempotencyKey: string;
+}
+
+export interface Redemption {
+  id: string;
+  offer: RewardOffer;
+  pointCost: number;
+  code: string;
+  createdAt: string;
+  eventId: string;
+}
+
+export interface EraseIn {
+  confirm: 'SIL';
 }

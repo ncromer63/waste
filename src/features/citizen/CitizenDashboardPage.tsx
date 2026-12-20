@@ -38,24 +38,34 @@ export function CitizenDashboardPage() {
   const includesDemo = mode === 'demo' || (data?.deposits.some(isDemoDeposit) ?? false);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-deep">Merhaba{user ? `, ${user.name}` : ''}</h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
+              Merhaba{user ? `, ${user.name}` : ''}
+            </h1>
             {includesDemo ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
           </div>
-          <p className="mt-1 text-sm text-ink/80">
+          <p className="mt-2 text-sm text-ink/80">
             Doğrulanmış organik atık teslimlerinizin tahmini iklim ve enerji katkısı aşağıda özetlenmiştir.
           </p>
         </div>
 
-        <Link
-          to="/teslim"
-          className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-deep"
-        >
-          + Yeni Teslim Oluştur
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/cuzdan"
+            className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
+          >
+            Cüzdan ve Makbuzlar
+          </Link>
+          <Link
+            to="/teslim"
+            className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+          >
+            + Yeni Teslim Oluştur
+          </Link>
+        </div>
       </div>
 
       {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
@@ -67,17 +77,20 @@ export function CitizenDashboardPage() {
           {data.summary ? <ImpactSummary summary={data.summary} /> : null}
           {data.summaryError ? <ErrorAlert message={data.summaryError} onRetry={refresh} /> : null}
           {data.summaryUnavailable ? (
-            <div role="note" className="rounded-2xl border border-dashed border-accent bg-support/60 p-4 text-sm text-deep">
+            <div
+              role="note"
+              className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/50 p-5 text-sm text-deep"
+            >
               Puan, önlenen CO₂e ve enerji özeti bu sunucu sürümünde henüz yok. Teslim oluşturabilir ve geçmişinizi
               aşağıdan takip edebilirsiniz.
             </div>
           ) : null}
 
           {/* Son Teslimler + Puan Defteri */}
-          <div className="grid gap-6 lg:grid-cols-3">
-            <section className="space-y-3 lg:col-span-2">
+          <div className="grid gap-8 lg:grid-cols-3">
+            <section className="space-y-4 lg:col-span-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-deep">Son Teslimlerim</h2>
+                <h2 className="text-xl font-semibold tracking-tight text-deep">Son Teslimlerim</h2>
                 <Link to="/teslim" className="text-xs font-semibold text-brand underline hover:text-deep">
                   Tümünü gör / yeni oluştur
                 </Link>
@@ -91,11 +104,11 @@ export function CitizenDashboardPage() {
                   actionLabel="İlk Teslimi Oluştur"
                 />
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   {data.deposits.slice(0, RECENT_COUNT).map((d) => (
                     <article
                       key={d.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-support bg-white p-4 shadow-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -103,7 +116,7 @@ export function CitizenDashboardPage() {
                           <StatusBadge status={d.status} />
                           {isDemoDeposit(d) ? <DemoBadge /> : null}
                         </div>
-                        <p className="mt-1 text-xs text-ink/80">
+                        <p className="mt-1 text-xs text-ink/75">
                           {d.collectionPoint.name} · {formatDateTime(d.createdAt)}
                         </p>
                       </div>
@@ -115,7 +128,7 @@ export function CitizenDashboardPage() {
                             : `Beyan: ${formatKg(d.declaredWeightKg)}`}
                         </div>
                         {d.status === 'VERIFIED' && d.co2eAvoidedKg != null ? (
-                          <div className="font-bold text-brand">{formatCo2e(d.co2eAvoidedKg)} (tahmini)</div>
+                          <div className="font-semibold text-brand">{formatCo2e(d.co2eAvoidedKg)} (tahmini)</div>
                         ) : null}
                       </div>
                     </article>
@@ -124,8 +137,8 @@ export function CitizenDashboardPage() {
               )}
             </section>
 
-            <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-deep">Puan Defteri</h2>
+            <section className="space-y-4">
+              <h2 className="text-xl font-semibold tracking-tight text-deep">Puan Defteri</h2>
               {data.transactions === null ? (
                 <EmptyState title="Puan defteri alınamadı" description="Puan hareketleri şu anda görüntülenemiyor." />
               ) : data.transactions.length === 0 ? (
@@ -134,16 +147,16 @@ export function CitizenDashboardPage() {
                   description="Doğrulanan teslimleriniz için puan hareketleri burada listelenir."
                 />
               ) : (
-                <ul className="divide-y divide-support rounded-2xl border border-support bg-white shadow-sm">
+                <ul className="divide-y divide-ink/10 rounded-[var(--radius-card)] border border-ink/10 bg-white shadow-[var(--shadow-card)]">
                   {data.transactions.slice(0, 8).map((tx) => (
-                    <li key={tx.id} className="flex items-center justify-between px-4 py-3 text-xs">
+                    <li key={tx.id} className="flex items-center justify-between px-5 py-3.5 text-xs">
                       <div>
                         <div className="font-semibold text-deep">
                           {tx.type === 'EARN' ? 'Teslim Doğrulama' : 'İptal / Düzeltme'}
                         </div>
-                        <div className="text-ink/80">{formatDateTime(tx.createdAt)}</div>
+                        <div className="text-ink/75">{formatDateTime(tx.createdAt)}</div>
                       </div>
-                      <span className="font-bold text-brand">
+                      <span className="font-semibold text-brand">
                         {tx.type === 'EARN' ? '+' : '-'}
                         {formatPoints(tx.amount)}
                       </span>
@@ -168,7 +181,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         label="Önlenen Emisyon (Tahmini Potansiyel)"
         value={formatCo2e(summary.co2eAvoidedKg)}
         badge={
-          <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-brand">
             ANA İKLİM METRİĞİ
           </span>
         }
@@ -191,14 +204,14 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         label="Teorik Biyogaz Enerjisi"
         value={formatKwh(summary.energyKwh)}
         badge={
-          <span className="rounded-md bg-support px-2 py-0.5 text-[11px] font-semibold text-deep">
+          <span className="rounded-full bg-support px-2.5 py-0.5 text-[11px] font-medium text-deep">
             Örnek katsayı
           </span>
         }
         hint="Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir."
       />
 
-      <div className="rounded-2xl border border-support bg-support/50 p-4 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-3">
+      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-support/50 p-5 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-3">
         <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
         {summary.methodology.note}
       </div>

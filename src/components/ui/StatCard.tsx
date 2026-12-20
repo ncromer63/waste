@@ -12,20 +12,24 @@ interface StatCardProps {
 export function StatCard({ label, value, hint, badge, emphasis = false }: StatCardProps) {
   return (
     <div
-      className={`rounded-2xl border p-5 shadow-sm transition ${
+      className={`rounded-[var(--radius-card)] border p-6 shadow-[var(--shadow-card)] transition ${
         emphasis
-          ? 'border-brand/25 bg-gradient-to-br from-support via-white to-white sm:col-span-2'
-          : 'border-support bg-white'
+          ? 'border-brand/20 bg-support/60 sm:col-span-2'
+          : 'border-ink/10 bg-white'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-medium text-ink/80">{label}</span>
+        <span className="text-sm font-medium text-ink/75">{label}</span>
         {badge}
       </div>
-      <div className={`mt-2 font-extrabold tracking-tight text-brand ${emphasis ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'}`}>
+      <div
+        className={`mt-3 font-semibold tracking-tight text-brand ${
+          emphasis ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'
+        }`}
+      >
         {value}
       </div>
-      {hint ? <p className="mt-2 text-xs leading-relaxed text-ink/80">{hint}</p> : null}
+      {hint ? <p className="mt-3 text-xs leading-relaxed text-ink/75">{hint}</p> : null}
     </div>
   );
 }
