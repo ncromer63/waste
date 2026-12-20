@@ -14,6 +14,22 @@ Vatandaş teslim talebi açar, görevli tartıp doğrular, puan ve makbuz vatand
 
 Görüntülerdeki veriler örnektir (DEMO).
 
+## Telefonda deneyin
+
+<img src="docs/ekranlar/telefon-qr.png" alt="WASTE demo adresinin QR kodu" width="260">
+
+Kameranızı koda tutun ya da [demo adresini](https://experiments-like-counters-fitted.trycloudflare.com/) açın. Adres geçicidir: yalnız sunumu yapan bilgisayar açıkken çalışır. Açılmazsa aşağıdaki adımlarla yerelde çalıştırın.
+
+### Demo hesapları
+
+| Rol | E-posta | Parola |
+| --- | --- | --- |
+| Vatandaş | `vatandas@demo.waste` | `Demo1234!` |
+| Görevli | `gorevli@demo.waste` | `Demo1234!` |
+| Yönetici | `yonetici@demo.waste` | `Demo1234!` |
+
+Bu hesaplar yalnız DEMO modunda, örnek veriyle çalışır. Giriş sayfasındaki "Hızlı Demo Hesapları" listesinden tek dokunuşla da girebilirsiniz.
+
 ## Hızlı başlangıç
 
 Node.js sürümü `.nvmrc` dosyasındadır.
@@ -31,7 +47,7 @@ Arayüz http://127.0.0.1:5173 adresinde açılır. Backend çalışmıyorsa uygu
 
 ### DEMO modu
 
-Uygulama açılırken `/api/v1/health` adresini yoklar. Yanıt gelmezse örnek veriyle çalışır ve üst çubukta "DEMO" yazar. Giriş sayfasındaki hızlı hesaplarla vatandaş, görevli ve yönetici ekranlarını deneyebilirsiniz. DEMO kayıtları bellekte durur; sayfa yenilenince sıfırlanır.
+Uygulama açılırken `/api/v1/health` adresini yoklar. Yanıt gelmezse örnek veriyle çalışır ve üst çubukta "DEMO" yazar. Giriş bilgileri [Demo hesapları](#demo-hesapları) bölümündedir. DEMO kayıtları bellekte durur; sayfa yenilenince sıfırlanır.
 
 ## Ekranlar
 
