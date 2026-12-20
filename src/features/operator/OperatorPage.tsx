@@ -411,7 +411,7 @@ export function OperatorPage() {
                       </span>
                     ) : null}
                     {d.points != null ? (
-                      <span className="rounded-md bg-canvas px-2 py-1 font-semibold text-deep">
+                      <span className="rounded-md bg-gold-soft px-2 py-1 font-semibold text-gold">
                         {formatPoints(d.points)}
                       </span>
                     ) : null}

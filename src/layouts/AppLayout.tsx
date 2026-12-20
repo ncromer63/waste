@@ -108,7 +108,7 @@ export function AppLayout() {
       </div>
 
       {/* Ana ust menu */}
-      <header className="bg-brand text-white shadow-sm">
+      <header className="bg-brand bg-gradient-to-r from-forest to-brand text-white shadow-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2.5">
             <img

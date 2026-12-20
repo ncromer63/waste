@@ -143,7 +143,7 @@ export function CitizenDashboardPage() {
                         </div>
                         <div className="text-ink/80">{formatDateTime(tx.createdAt)}</div>
                       </div>
-                      <span className="font-bold text-brand">
+                      <span className="rounded-md bg-gold-soft px-2 py-1 font-bold tabular-nums text-gold">
                         {tx.type === 'EARN' ? '+' : '-'}
                         {formatPoints(tx.amount)}
                       </span>
@@ -178,6 +178,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
 
       <StatCard
         icon="award"
+        tone="gold"
         label="WASTE Puanı"
         value={formatPoints(summary.pointsBalance)}
         hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
@@ -185,6 +186,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
 
       <StatCard
         icon="scale"
+        tone="lagoon"
         label="Doğrulanmış Atık"
         value={formatKg(summary.verifiedKg)}
         hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
@@ -192,6 +194,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
 
       <StatCard
         icon="zap"
+        tone="sprout"
         label="Teorik Biyogaz Enerjisi"
         value={formatKwh(summary.energyKwh)}
         badge={

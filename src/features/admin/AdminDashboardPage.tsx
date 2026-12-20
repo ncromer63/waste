@@ -38,6 +38,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
 
         <StatCard
           icon="scale"
+          tone="lagoon"
           label="Doğrulanmış Toplam Atık"
           value={formatKg(dashboard.verifiedKg)}
           hint="Reddedilen ve bekleyen kayıtlar hariçtir."
@@ -45,6 +46,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
 
         <StatCard
           icon="zap"
+          tone="sprout"
           label="Teorik Biyogaz Enerjisi"
           value={formatKwh(dashboard.energyKwh)}
           badge={
@@ -57,6 +59,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
 
         <StatCard
           icon="users"
+          tone="lagoon"
           label="Kayıtlı Kullanıcı"
           value={String(dashboard.userCount)}
           hint="Sistemdeki kayıtlı vatandaş/kullanıcı sayısı"
@@ -64,6 +67,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
 
         <StatCard
           icon="clock"
+          tone="gold"
           label="Bekleyen Teslim"
           value={String(dashboard.pendingCount)}
           hint="Görevli doğrulaması bekleyen kayıtlar"

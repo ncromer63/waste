@@ -2,7 +2,7 @@ import type { Deposit, DepositStatus, Quality, Role, WeightSource } from '../../
 import { Icon, type IconName } from './Icon.tsx';
 
 const STATUS_META: Record<DepositStatus, { label: string; icon: IconName; className: string }> = {
-  PENDING: { label: 'BEKLİYOR', icon: 'clock', className: 'border-accent/60 bg-support text-deep' },
+  PENDING: { label: 'BEKLİYOR', icon: 'clock', className: 'border-gold/30 bg-gold-soft text-gold' },
   VERIFIED: { label: 'DOĞRULANDI', icon: 'circle-check', className: 'border-brand/30 bg-brand text-white' },
   REJECTED: { label: 'REDDEDİLDİ', icon: 'circle-x', className: 'border-danger/30 bg-danger/10 text-danger' },
 };

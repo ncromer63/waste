@@ -71,9 +71,9 @@ export function DepositPage() {
       {/* T-24 zorunlu gida israfi uyarisi */}
       <div
         role="note"
-        className="flex items-start gap-3 rounded-xl border border-brand/30 bg-support p-4 text-sm text-deep"
+        className="flex items-start gap-3 rounded-xl border border-gold/25 bg-gold-soft p-4 text-sm text-deep"
       >
-        <Icon name="info" className="mt-0.5 h-5 w-5 text-brand" />
+        <Icon name="info" className="mt-0.5 h-5 w-5 text-gold" />
         <p>
           <strong className="font-semibold">Önemli Hatırlatma: </strong>
           Yenilebilir gıdayı atık olarak teslim etmeyin. Yalnızca tüketilemeyecek organik gıda atıkları (kabuk, posa,
@@ -166,12 +166,12 @@ export function DepositPage() {
             </div>
 
             {/* T-51 Tahmini Puan Onizlemesi */}
-            <div className="rounded-xl border border-dashed border-accent bg-support/60 p-3.5">
+            <div className="rounded-xl border border-dashed border-gold/40 bg-gold-soft/70 p-3.5">
               <div className="flex items-center justify-between text-xs font-medium text-ink/80">
                 <span>Tahmini Puan (Normal kalite)</span>
                 <span className="rounded bg-white px-1.5 py-0.5 text-xs font-semibold text-deep">TAHMİNİ</span>
               </div>
-              <div className="mt-1 text-xl font-bold text-brand">
+              <div className="mt-1 text-xl font-bold text-gold">
                 {estimatedPointsNormal !== null ? `~${formatPoints(estimatedPointsNormal)}` : '—'}
               </div>
               <p className="mt-1 text-xs text-ink/80">
@@ -246,12 +246,12 @@ export function DepositPage() {
                           </span>
                         ) : null}
                         {d.points != null ? (
-                          <span className="rounded-md bg-canvas px-2 py-1 font-semibold text-deep">
+                          <span className="rounded-md bg-gold-soft px-2 py-1 font-semibold text-gold">
                             +{formatPoints(d.points)}
                           </span>
                         ) : null}
                         {d.energyKwh != null ? (
-                          <span className="rounded-md bg-canvas px-2 py-1 text-ink/80">
+                          <span className="rounded-md bg-sprout-soft px-2 py-1 text-sprout">
                             {formatKwh(d.energyKwh)} (örnek katsayı)
                           </span>
                         ) : null}

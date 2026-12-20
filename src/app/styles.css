@@ -9,6 +9,15 @@
   --color-support: #F0F6EA;
   --color-deep: #182C25;
   --color-danger: #DC2626;
+
+  /* Yardimci tonlar: her biri tek anlam tasir. Koyu ton metin/ikon, -soft zemin icindir. */
+  --color-forest: #163B2C; /* logo ve sunumdaki koyu yesil */
+  --color-gold: #75601A; /* puan ve bekleyen; sunumdaki #B8A75D'nin okunur hali */
+  --color-gold-soft: #FAF5E4;
+  --color-sprout: #47701A; /* enerji; logodaki filiz yesilinin okunur hali */
+  --color-sprout-soft: #EEF7DE;
+  --color-lagoon: #1F5F6B; /* tartim ve sistem bilgisi; sakin petrol */
+  --color-lagoon-soft: #E9F3F4;
 }
 
 body {
