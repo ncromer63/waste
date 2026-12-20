@@ -9,11 +9,11 @@
     "factors": {
       "food_waste_mixed": { "landfill": 0.50, "anaerobic_digestion_dry_curing": -0.04 }
     },
-    "note": "Estimated potential, US average. Not a verified local reduction."
+    "note": "Tahmini potansiyel, ABD ortalaması. Doğrulanmış yerel azaltım değildir."
   },
   "energy": {
     "methane_lhv_kwh_per_m3": 9.97,
-    "note": "Theoretical gross chemical energy, not electricity. TS/VS/BMP are example values from the team report and are NOT yet verified."
+    "note": "Teorik brüt kimyasal enerji, elektrik değildir. TS/VS/BMP ekip raporundaki örnek değerlerdir ve henüz doğrulanmamıştır."
   },
   "quality_multipliers": { "good": 1.2, "normal": 1.0, "low": 0.5, "rejected": 0 },
   "waste_types": [
