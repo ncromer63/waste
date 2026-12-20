@@ -35,7 +35,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [x] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): giriş sonrası vatandaş /vatandas, görevli /gorevli, yönetici /yonetim.
 - [x] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri). Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): 4 kg teslim oluşturuldu (PENDING), geçmişte durum etiketleri.
 - [x] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe). Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): tart + doğrula (3,85 kg, 55 WP), gerekçeyle ret (3 karakterden kısa engelli).
-- [ ] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli.
+- [x] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8): backend kapalıyken "Erişilemiyor" + etiketli DEMO modu; yetkisiz rota mesajı; kısa ret gerekçesi hata bandı; gönder düğmeleri istek sürerken disabled (AuthPage, DepositPage, OperatorPage).
 - [x] **T-24** `/kvkk` aydınlatma metni sayfası ve kayıt ekranında bağlantı; teslim formunda "yenilebilir gıdayı atık olarak teslim etmeyin" uyarısı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): altbilgide KVKK bağlantısı, teslim formunda yenilebilir gıda uyarısı.
 
 **C**
@@ -76,7 +76,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **B**
 - [x] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): kartlar + tür dağılımı grafiği; 64,85 kg / 36,94 kg CO₂e / 52,6 kWh = /admin/dashboard.
-- [ ] **T-81** Mobil görünüm ve kontrast kontrolü.
+- [ ] **T-81** Mobil görünüm ve kontrast kontrolü. Not (2026-12-20, A): 375 px mobilde /yonetim ve /gorevli yatay taşma yok; kontrast ölçülmedi (B).
 - [x] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): "Tartıdan al" ESP32 okumasını (3,85 kg) getirip kaynağı SCALE yaptı.
 
 **C**
