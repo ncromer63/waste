@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19.1",
+  "version": "2026-12-19.2",
   "climate": {
     "method": "Landfill baseline vs dry anaerobic digestion with curing",
     "unit": "MTCO2E per US short ton",
@@ -9,11 +9,11 @@
     "factors": {
       "food_waste_mixed": { "landfill": 0.50, "anaerobic_digestion_dry_curing": -0.04 }
     },
-    "note": "Estimated potential, US average. Not a verified local reduction."
+    "note": "Tahmini potansiyel, ABD ortalaması. Doğrulanmış yerel azaltım değildir."
   },
   "energy": {
     "methane_lhv_kwh_per_m3": 9.97,
-    "note": "Theoretical gross chemical energy, not electricity. TS/VS/BMP are example values from the team report and are NOT yet verified."
+    "note": "Teorik brüt kimyasal enerji, elektrik değildir. TS/VS/BMP ekip raporundaki örnek değerlerdir ve henüz doğrulanmamıştır."
   },
   "quality_multipliers": { "good": 1.2, "normal": 1.0, "low": 0.5, "rejected": 0 },
   "waste_types": [
@@ -22,5 +22,5 @@
     { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
   ],
   "limits": { "max_weight_kg": 50 },
-  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45 }
+  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45, "wait_cap_hours": 48, "energy_cap_kwh": 100 }
 }

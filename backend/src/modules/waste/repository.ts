@@ -1,0 +1,205 @@
+import { prisma } from '../../shared/db.ts';
+import type { Prisma } from '@prisma/client';
+import type { Role } from '../../middleware/auth.ts';
+import type { DepositStatus, VerifyIn } from './schemas.ts';
+import { kgToG } from '../../shared/units.ts';
+
+export interface WasteTypeRow {
+  id: string;
+  code: string;
+  name: string;
+  pointFactor: number;
+}
+
+export interface CollectionPointRow {
+  id: string;
+  name: string;
+  address: string | null;
+  capacityKg: number;
+}
+
+export function findActiveWasteTypes(): Promise<WasteTypeRow[]> {
+  return prisma.wasteType.findMany({
+    where: { active: true },
+    select: { id: true, code: true, name: true, pointFactor: true },
+    orderBy: { code: 'asc' },
+  });
+}
+
+export function findActiveCollectionPoints(): Promise<CollectionPointRow[]> {
+  return prisma.collectionPoint.findMany({
+    where: { active: true },
+    select: { id: true, name: true, address: true, capacityKg: true },
+    orderBy: { name: 'asc' },
+  });
+}
+
+export interface DepositRow {
+  id: string;
+  userId: string;
+  declaredWeightG: number;
+  verifiedWeightG: number | null;
+  quality: string | null;
+  weightSource: string | null;
+  status: string;
+  rejectReason: string | null;
+  points: number | null;
+  co2eAvoidedG: number | null;
+  energyWh: number | null;
+  coefficientVersion: string | null;
+  isDemo: boolean;
+  createdAt: Date;
+  verifiedAt: Date | null;
+  wasteType: WasteTypeRow;
+  point: CollectionPointRow;
+}
+
+const depositInclude = {
+  wasteType: { select: { id: true, code: true, name: true, pointFactor: true } },
+  point: { select: { id: true, name: true, address: true, capacityKg: true } },
+} as const;
+
+export function findActiveWasteTypeById(id: string): Promise<{ id: string } | null> {
+  return prisma.wasteType.findFirst({ where: { id, active: true }, select: { id: true } });
+}
+
+export function findActiveCollectionPointById(id: string): Promise<{ id: string } | null> {
+  return prisma.collectionPoint.findFirst({ where: { id, active: true }, select: { id: true } });
+}
+
+export function countPendingDeposits(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+  return tx.deposit.count({ where: { userId, status: 'PENDING' } });
+}
+
+export function insertDeposit(
+  tx: Prisma.TransactionClient,
+  data: {
+    userId: string;
+    wasteTypeId: string;
+    pointId: string;
+    declaredWeightG: number;
+  },
+): Promise<DepositRow> {
+  return tx.deposit.create({ data: { ...data, status: 'PENDING' }, include: depositInclude });
+}
+
+export function findDepositsByUser(userId: string, limit: number): Promise<DepositRow[]> {
+  return prisma.deposit.findMany({
+    where: { userId },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: limit,
+    include: depositInclude,
+  });
+}
+
+/** undefined kapsam ADMIN icindir; OPERATOR her sorguda noktasiyla sinirlanir. */
+function operatorScope(operatorId: string | undefined): Prisma.DepositWhereInput {
+  return operatorId === undefined ? {} : { point: { operatorId } };
+}
+
+export function findDepositById(
+  id: string,
+  viewer: { id: string; role: Role },
+): Promise<DepositRow | null> {
+  const scope: Prisma.DepositWhereInput =
+    viewer.role === 'ADMIN'
+      ? operatorScope(undefined)
+      : viewer.role === 'OPERATOR'
+        ? { OR: [{ userId: viewer.id }, operatorScope(viewer.id)] }
+        : { userId: viewer.id };
+  return prisma.deposit.findFirst({ where: { id, ...scope }, include: depositInclude });
+}
+
+const OPERATOR_DEPOSITS_LIMIT = 200;
+
+export function findOperatorDeposits(
+  operatorId: string | undefined,
+  status: DepositStatus | undefined,
+): Promise<DepositRow[]> {
+  return prisma.deposit.findMany({
+    where: { ...operatorScope(operatorId), ...(status ? { status } : {}) },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: OPERATOR_DEPOSITS_LIMIT,
+    include: depositInclude,
+  });
+}
+
+export type DepositDecision =
+  | { status: 'VERIFIED'; verifiedWeightKg: number; quality: VerifyIn['quality']; weightSource: VerifyIn['weightSource'] }
+  | { status: 'REJECTED'; rejectReason: string };
+
+export function updatePendingDeposit(
+  tx: Prisma.TransactionClient,
+  id: string,
+  operatorId: string | undefined,
+  actorId: string,
+  decision: DepositDecision,
+) {
+  return tx.deposit.updateMany({
+    where: { id, status: 'PENDING', ...operatorScope(operatorId) },
+    data: {
+      ...(decision.status === 'VERIFIED'
+        ? {
+            status: decision.status,
+            verifiedWeightG: kgToG(decision.verifiedWeightKg),
+            quality: decision.quality,
+            weightSource: decision.weightSource,
+          }
+        : decision),
+      verifiedById: actorId,
+      verifiedAt: new Date(),
+      points: decision.status === 'REJECTED' ? 0 : null,
+      co2eAvoidedG: null,
+      methaneL: null,
+      energyWh: null,
+      coefficientVersion: null,
+    },
+  });
+}
+
+export function updateDepositEstimate(
+  tx: Prisma.TransactionClient,
+  id: string,
+  data: {
+    points: number;
+    co2eAvoidedG: number;
+    methaneL: number;
+    energyWh: number;
+    coefficientVersion: string;
+  },
+): Promise<DepositRow> {
+  return tx.deposit.update({ where: { id }, data, include: depositInclude });
+}
+
+export function insertDepositEarn(
+  tx: Prisma.TransactionClient,
+  depositId: string,
+  userId: string,
+  amount: number,
+) {
+  return tx.pointTransaction.create({
+    data: { depositId, userId, amount, type: 'EARN', idempotencyKey: `deposit:${depositId}:earn` },
+  });
+}
+
+export function findOperatorDepositById(
+  tx: Prisma.TransactionClient,
+  id: string,
+  operatorId: string | undefined,
+): Promise<DepositRow | null> {
+  return tx.deposit.findFirst({
+    where: { id, ...operatorScope(operatorId) },
+    include: depositInclude,
+  });
+}
+
+export function insertDepositDecisionAudit(
+  tx: Prisma.TransactionClient,
+  actorId: string,
+  entityId: string,
+  status: DepositDecision['status'],
+) {
+  return tx.auditLog.create({
+    data: { actorId, entityId, entityType: 'Deposit', action: `DEPOSIT_${status}` },
+  });
+}

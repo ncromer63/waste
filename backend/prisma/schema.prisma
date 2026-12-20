@@ -53,14 +53,27 @@ model WasteType {
 }
 
 model CollectionPoint {
-  id         String    @id @default(cuid())
-  name       String
-  address    String?
-  capacityKg Float
-  operatorId String?
-  active     Boolean   @default(true)
-  operator   User?     @relation(fields: [operatorId], references: [id])
-  deposits   Deposit[]
+  id            String         @id @default(cuid())
+  name          String
+  address       String?
+  capacityKg    Float
+  operatorId    String?
+  active        Boolean        @default(true)
+  operator      User?          @relation(fields: [operatorId], references: [id])
+  deposits      Deposit[]
+  scaleReadings ScaleReading[]
+}
+
+model ScaleReading {
+  id         String          @id @default(cuid())
+  pointId    String
+  weightG    Int
+  eventId    String
+  receivedAt DateTime        @default(now())
+  point      CollectionPoint @relation(fields: [pointId], references: [id])
+
+  @@unique([pointId, eventId])
+  @@index([pointId, receivedAt])
 }
 
 model Deposit {

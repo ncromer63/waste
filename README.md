@@ -32,9 +32,14 @@ Kalite kapısı (birleştirmeden önce zorunlu):
 powershell -File scripts/check.ps1   # typecheck + test + build
 ```
 
+Demo duman testi (sunucu açıkken, ikinci terminalde):
+`npm run smoke -w backend` (isteğe bağlı: `BASE_URL`, `DEMO_PASSWORD`, `SCALE_DEVICE_KEY`).
+
 Diğer: `npm run db:seed` (tekrar çalıştırılabilir), `npm run db:reset` (veritabanını sıfırlar).
 
-> İlk `npm install` sonrası oluşan `package-lock.json` commit edilir (T-01). Paket sürümleri aralık olarak yazıldı ve bu kurulumda doğrulanacak.
+Kurulum `npm ci` ile `package-lock.json`'daki sürümleri kurar. Temiz klonda `setup.ps1` yaklaşık 25 saniye sürer (2026-12-19 denemesi, N-6). Migration sonrası seed bir kez otomatik çalışır, ardından `db:seed` bir kez daha çalışır; bu zararsızdır.
+
+**Tartı (P1, isteğe bağlı):** `backend/.env` içindeki `SCALE_DEVICE_KEY` boşsa `POST /scale/readings` her isteği 401 ile reddeder. Tartıyı açmak için en az 32 karakterlik rastgele bir değer yaz. Aynı değer cihazın `device/scale/secrets.h` dosyasına girer. İki dosya da git'e girmez.
 
 ## Demo hesapları
 

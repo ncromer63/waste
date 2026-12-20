@@ -7,7 +7,11 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1).default('file:./dev.db'),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET en az 32 karakter olmali'),
   FRONTEND_URL: z.string().url().default('http://127.0.0.1:5173'),
-  SCALE_DEVICE_KEY: z.string().optional(),
+  // Bos birakilirsa tarti ucu kapali kalir (fail-closed); doluysa kaba kuvvete karsi en az 32 karakter.
+  SCALE_DEVICE_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+    z.string().min(32, 'SCALE_DEVICE_KEY en az 32 karakter olmali').optional(),
+  ),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
