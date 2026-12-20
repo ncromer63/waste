@@ -4,7 +4,8 @@ import { useAuth } from '../../app/AuthContext.tsx';
 import { ROLE_HOME, destinationAfterLogin } from '../../app/RequireRole.tsx';
 import { DemoBadge, ORG_TYPE_LABELS, ROLE_LABELS } from '../../components/ui/Badges.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
-import { ErrorAlert } from '../../components/ui/Feedback.tsx';
+import { ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { ApiError, api } from '../../services/api.ts';
 import { DEMO_ACCOUNTS } from '../../services/mockApi.ts';
 import type { OrganizationType } from '../../services/types.ts';
@@ -12,7 +13,7 @@ import type { OrganizationType } from '../../services/types.ts';
 const ORG_TYPES: OrganizationType[] = ['KAMPUS', 'BELEDIYE', 'ISLETME', 'OKUL', 'APARTMAN'];
 
 export function AuthPage() {
-  const { user, login, register, mode } = useAuth();
+  const { user, login, register, mode, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const from: unknown = (useLocation().state as { from?: unknown } | null)?.from;
@@ -37,6 +38,7 @@ export function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useReveal<HTMLDivElement>(error);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -90,6 +92,9 @@ export function AuthPage() {
     }
   }
 
+  // Mod (demo/canli) belli olmadan form acilmaz; yoksa yazilanlar mod degisince silinir.
+  if (loading) return <LoadingState label="Oturum kontrol ediliyor…" />;
+
   return (
     <section className="mx-auto max-w-md space-y-8">
       <div className="flex flex-col items-center text-center">
@@ -112,9 +117,35 @@ export function AuthPage() {
             to={ROLE_HOME[user.role]}
             className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
           >
-            Panelime git
+            {user.role === 'CITIZEN' ? 'Cüzdanıma git' : 'Panelime git'}
             <Icon name="arrow-right" className="h-4 w-4" />
           </Link>
+        </div>
+      ) : null}
+
+      {mode === 'demo' ? (
+        <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/60 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-deep">Hızlı Demo Hesapları</h2>
+            <DemoBadge />
+          </div>
+          <p className="mt-1 text-xs text-ink/75">
+            Kayıt olmadan denemek için bir rol seçin. Sayfa yenilenirse demo kayıtları sıfırlanır.
+          </p>
+          <div className="mt-3 grid gap-2">
+            {DEMO_ACCOUNTS.map((acc) => (
+              <button
+                key={acc.email}
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleDemoLogin(acc.email, acc.password)}
+                className="flex items-center justify-between rounded-2xl border border-ink/10 bg-white px-4 py-2.5 text-left text-xs transition hover:border-brand/40 hover:bg-canvas disabled:opacity-50"
+              >
+                <span className="font-semibold text-deep">{acc.label}</span>
+                <span className="text-ink/75">{acc.email}</span>
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -188,7 +219,9 @@ export function AuthPage() {
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          {error ? <ErrorAlert message={error} /> : null}
+          <div ref={errorRef} tabIndex={-1} className="outline-none empty:hidden">
+            {error ? <ErrorAlert message={error} /> : null}
+          </div>
 
           {accountCreated && audience === 'corporate' && tab === 'register' ? (
             <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-xs text-deep">
@@ -249,6 +282,9 @@ export function AuthPage() {
                     required
                     minLength={tab === 'register' ? 8 : 1}
                     maxLength={128}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -351,6 +387,8 @@ export function AuthPage() {
                     id="auth-invite-code"
                     type="text"
                     autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     spellCheck={false}
                     required
                     minLength={8}
@@ -368,7 +406,7 @@ export function AuthPage() {
           {tab === 'register' ? (
             <p className="rounded-2xl border border-ink/10 bg-support/55 p-3.5 text-xs leading-relaxed text-ink/85">
               Hangi verilerin işlendiğini{' '}
-              <Link to="/kvkk" className="font-semibold text-brand underline hover:text-deep">
+              <Link to="/kvkk" target="_blank" rel="noopener" className="font-semibold text-brand underline hover:text-deep">
                 KVKK Aydınlatma Metni
               </Link>
               ’nde görebilirsiniz.
@@ -392,32 +430,6 @@ export function AuthPage() {
           </button>
         </form>
       </div>
-
-      {mode === 'demo' ? (
-        <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/60 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-deep">Hızlı Demo Hesapları</h2>
-            <DemoBadge />
-          </div>
-          <p className="mt-1 text-xs text-ink/75">
-            Demo akışını test etmek için tek tıkla farklı rollerle giriş yapabilirsiniz.
-          </p>
-          <div className="mt-3 grid gap-2">
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                disabled={submitting}
-                onClick={() => void handleDemoLogin(acc.email, acc.password)}
-                className="flex items-center justify-between rounded-2xl border border-ink/10 bg-white px-4 py-2.5 text-left text-xs transition hover:border-brand/40 hover:bg-canvas disabled:opacity-50"
-              >
-                <span className="font-semibold text-deep">{acc.label}</span>
-                <span className="text-ink/75">{acc.email}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

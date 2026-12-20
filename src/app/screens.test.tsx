@@ -616,7 +616,8 @@ describe('giris ve yonlendirme', () => {
   });
 
   it('oturum acikken giris sayfasi panele yol gosterir', () => {
-    expect(renderAt('/giris', { user: userWith('CITIZEN') })).toContain('Panelime git');
+    expect(renderAt('/giris', { user: userWith('CITIZEN') })).toContain('Cüzdanıma git');
+    expect(renderAt('/giris', { user: userWith('OPERATOR') })).toContain('Panelime git');
     expect(renderAt('/giris')).not.toContain('Panelime git');
   });
 });

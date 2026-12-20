@@ -9,8 +9,12 @@ import { api } from '../../services/api.ts';
 import { formatCo2e, formatKg, formatKwh } from '../../services/format.ts';
 import type { AdminDashboard } from '../../services/types.ts';
 
-/** Grafik kutuphanesi buyuktur; yalniz yonetici paneli acilinca iner. */
-const WasteTypeChart = lazy(() => import('./WasteTypeChart.tsx'));
+function ChartUnavailable(_: { rows: AdminDashboard['byWasteType'] }) {
+  return <p className="text-sm text-ink/80">Grafik yüklenemedi; değerler tabloda.</p>;
+}
+
+/** Grafik kutuphanesi buyuktur; yalniz yonetici paneli acilinca iner. Inmezse sayfa yine calisir. */
+const WasteTypeChart = lazy(() => import('./WasteTypeChart.tsx').catch(() => ({ default: ChartUnavailable })));
 
 /** T-80: Yonetici paneli icerigi (test edilebilir saf gorunum). */
 export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard }) {

@@ -181,13 +181,13 @@ function LimitBar({ label, usedKg, maxKg, extra }: { label: string; usedKg: numb
 export function LimitsCard({ limits }: { limits: MyLimits }) {
   return (
     <section
-      aria-label="Puanlanabilir kg sınırları"
+      aria-label="Puan kazandıran miktar sınırları"
       className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
     >
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-deep">Puanlanabilir kg sınırlarım</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-deep">Puan kazandıran miktar sınırlarım</h2>
         <p className="mt-1 text-xs text-ink/75">
-          Hane gerçekliğine göre üst sınır var; sınırın üstündeki teslim kaydedilir ve iklim etkisine sayılır ama puan
+          Bir hanenin üretebileceği miktara göre üst sınır vardır; sınırın üstündeki teslim kaydedilir ve iklim etkisine sayılır ama puan
           kazandırmaz.
         </p>
       </div>
@@ -235,6 +235,7 @@ export function ReceiptRow({ item }: { item: ReceiptSummary }) {
         </span>
         <Link
           to={`/seffaflik?eventId=${encodeURIComponent(item.eventId)}`}
+          aria-label={`Doğrula: ${EVENT_TYPE_LABELS[item.type]} #${item.seq}`}
           className="rounded-full border border-brand/25 bg-support/60 px-3.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white"
         >
           Doğrula
@@ -369,9 +370,9 @@ export function WalletPage() {
                     <div className="pt-2 text-center">
                       <button
                         type="button"
-                        disabled={loadingMore}
+                        aria-disabled={loadingMore}
                         onClick={() => void handleLoadMore()}
-                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-xs font-semibold text-deep transition hover:bg-support disabled:opacity-50"
+                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-xs font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
                       >
                         {loadingMore ? 'Yükleniyor…' : 'Daha fazla göster'}
                       </button>

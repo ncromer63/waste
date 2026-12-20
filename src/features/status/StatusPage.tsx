@@ -50,7 +50,7 @@ export function StatusPage() {
               to={user ? ROLE_HOME[user.role] : '/giris'}
               className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
-              {user ? 'Panelime Git' : 'Giriş Yap / Kayıt Ol'}
+              {user ? (user.role === 'CITIZEN' ? 'Cüzdanıma git' : 'Panelime git') : 'Giriş yap / kayıt ol'}
             </Link>
             <Link
               to="/"

@@ -27,6 +27,10 @@ async function loadStoreData() {
 
 function redeemErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
+    // Sonuc belirsiz; ayni anahtarla tekrar denemek ikinci kez puan dusmez.
+    if (err.status === 0 || err.status >= 500) {
+      return 'İşlemin sonucu alınamadı. Bu sayfadan ayrılmadan tekrar deneyin; puanınız iki kez düşmez.';
+    }
     if (err.message) return err.message;
     if (err.status === 409) return 'Yetersiz bakiye, stok tükendi veya işlem çakışması oluştu.';
     if (err.status === 422) return 'Bu ödül kategorisi şu anda kullanıma kapalıdır.';
@@ -197,7 +201,7 @@ export function SubscriberField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
-        aria-describedby="subscriber-ref-help"
+        aria-describedby={error ? 'subscriber-ref-error subscriber-ref-help' : 'subscriber-ref-help'}
         placeholder="6-20 rakam"
         className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
       />
@@ -205,7 +209,7 @@ export function SubscriberField({
         Numaranız saklanmaz, yalnız son 4 hane gösterilir.
       </p>
       {error ? (
-        <p role="alert" className="mt-1 text-xs font-medium text-danger">
+        <p id="subscriber-ref-error" role="alert" className="mt-1 text-xs font-medium text-danger">
           {error}
         </p>
       ) : null}
@@ -318,7 +322,7 @@ export function StorePage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-brand">Ödül Mağazası</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
-            Puanlarını Yerel Faydaya Dönüştür
+            Puanlarınızı Yerel Faydaya Dönüştürün
           </h1>
           <p className="mt-2 text-sm text-ink/80 max-w-2xl">
             Doğrulanmış organik atık teslimlerinden kazandığınız puanlarla indirim kodu, hediye çeki veya fatura
@@ -426,8 +430,9 @@ export function StorePage() {
           aria-modal="true"
           aria-labelledby="redeem-dialog-title"
           ref={dialogRef}
+          tabIndex={-1}
           onKeyDown={handleDialogKeyDown}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-deep/55 p-4"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-deep/55 sm:items-center p-4 outline-none"
         >
           <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
             <div>
@@ -443,7 +448,7 @@ export function StorePage() {
               </p>
             </div>
 
-            {attempt.offer.type === 'UTILITY_BILL' ? <SubscriberField value={subscriberRef} error={subscriberError} onChange={setSubscriberRef} /> : null}
+            {attempt.offer.type === 'UTILITY_BILL' ? <SubscriberField value={subscriberRef} error={subscriberError} onChange={(next) => { setSubscriberRef(next); setSubscriberError(null); }} /> : null}
 
             {redeemError ? <ErrorAlert message={redeemError} /> : null}
 
@@ -451,17 +456,17 @@ export function StorePage() {
               <button
                 ref={cancelButtonRef}
                 type="button"
-                disabled={redeeming}
+                aria-disabled={redeeming}
                 onClick={closeConfirm}
-                className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-deep transition hover:bg-support disabled:opacity-50"
+                className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
               >
                 Vazgeç
               </button>
               <button
                 type="button"
-                disabled={redeeming}
+                aria-disabled={redeeming}
                 onClick={() => void handleConfirmRedeem()}
-                className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
+                className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep aria-disabled:opacity-50"
               >
                 {redeeming ? 'İşleniyor…' : `${formatPoints(attempt.offer.pointCost)} ile Onayla`}
               </button>

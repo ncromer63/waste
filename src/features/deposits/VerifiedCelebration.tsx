@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge, isDemoDeposit } from '../../components/ui/Badges.tsx';
@@ -69,6 +69,26 @@ export function VerifiedCelebration({ deposits }: { deposits: Deposit[] | null }
   }, [userKey, deposits]);
 
   const current = queue[0];
+  const currentId = current?.id;
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Kullanici o sirada form dolduruyorsa ekran yerinden oynatilmaz.
+    if (!currentId || document.activeElement?.matches('input, select, textarea')) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cardRef.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }, [currentId]);
+
   if (!current) return null;
-  return <CelebrationCard key={current.id} deposit={current} onClose={() => setQueue((prev) => prev.slice(1))} />;
+  return (
+    <div ref={cardRef}>
+      <CelebrationCard
+        key={current.id}
+        deposit={current}
+        onClose={() => {
+          setQueue((prev) => prev.slice(1));
+          document.getElementById('icerik')?.focus({ preventScroll: true });
+        }}
+      />
+    </div>
+  );
 }

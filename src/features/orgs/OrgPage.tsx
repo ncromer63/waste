@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { api, errorMessage } from '../../services/api.ts';
 import { cacheWriter, cachedResource } from '../../services/resource.ts';
 import { formatCo2e, formatDate, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
@@ -123,7 +124,8 @@ export function OrgDashboardPanel({
 
       {belowThreshold ? (
         <div role="status" className="rounded-2xl border border-ink/10 bg-canvas p-4 text-sm text-deep">
-          <strong>Gizlilik eşiği:</strong> 5'ten az aktif üye olduğu için üye sıralaması gösterilmiyor.
+          <strong>Gizlilik eşiği:</strong> 5'ten az aktif üye olduğu için üye sıralaması gösterilmiyor; kurum toplamları da gizlidir. Üye
+          sayısı 5’e ulaşınca görünür.
         </div>
       ) : (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -140,7 +142,7 @@ export function OrgDashboardPanel({
           </p>
         </div>
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
-          <p className="text-xs text-ink/70">Teorik Enerji</p>
+          <p className="text-xs text-ink/70">Teorik Enerji (Tahmini)</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
             <CountUp value={dashboard.energyKwh} format={formatKwh} />
           </p>
@@ -284,9 +286,13 @@ export function OrgPage() {
     setReloadKey((k) => k + 1);
   }
 
+  const success = createSuccess ?? joinSuccess;
+  const successRef = useReveal<HTMLDivElement>(success);
+
   function handleCreateOrg(e: FormEvent) {
     e.preventDefault();
     setCreateSuccess(null);
+    setJoinSuccess(null);
     clearCreateError();
     const trimmed = orgName.trim();
     void runCreate(async () => {
@@ -301,6 +307,7 @@ export function OrgPage() {
   function handleJoinOrg(e: FormEvent) {
     e.preventDefault();
     setJoinSuccess(null);
+    setCreateSuccess(null);
     clearJoinError();
     const trimmed = joinCode.trim();
     void runJoin(async () => {
@@ -343,6 +350,15 @@ export function OrgPage() {
       </div>
 
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
+
+      <div
+        ref={successRef}
+        tabIndex={-1}
+        role="status"
+        className={success ? 'rounded-2xl border border-brand/25 bg-support p-4 text-sm text-deep outline-none' : 'sr-only'}
+      >
+        {success}
+      </div>
 
       {loading ? (
         <LoadingState label="Kurum üyelikleriniz yükleniyor…" />
@@ -413,11 +429,6 @@ export function OrgPage() {
           </div>
 
           {createError ? <ErrorAlert message={createError} /> : null}
-          {createSuccess ? (
-            <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-xs text-deep">
-              {createSuccess}
-            </div>
-          ) : null}
 
           <div>
             <label htmlFor="org-create-name" className="block text-sm font-medium text-deep">
@@ -475,11 +486,6 @@ export function OrgPage() {
           </div>
 
           {joinError ? <ErrorAlert message={joinError} /> : null}
-          {joinSuccess ? (
-            <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-xs text-deep">
-              {joinSuccess}
-            </div>
-          ) : null}
 
           <div>
             <label htmlFor="org-join-code" className="block text-sm font-medium text-deep">
@@ -489,6 +495,8 @@ export function OrgPage() {
               id="org-join-code"
               type="text"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               spellCheck={false}
               required
               minLength={8}

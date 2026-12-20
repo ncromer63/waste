@@ -47,15 +47,17 @@ export function EraseAccountSection({
 
         <div>
           <label htmlFor="erase-confirm" className="block text-sm font-medium text-deep">
-            Devam etmek için büyük harfle <code>SIL</code> yazın
+            Devam etmek için büyük harfle <code>SİL</code> yazın
           </label>
           <input
             id="erase-confirm"
             type="text"
             autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
             value={confirmText}
             onChange={(e) => onConfirmTextChange(e.target.value)}
-            placeholder="SIL"
+            placeholder="SİL"
             className="mt-1.5 w-full max-w-xs rounded-2xl border border-ink/20 bg-canvas px-3.5 py-2.5 font-mono text-sm text-ink focus:border-danger focus:outline-none focus:ring-2 focus:ring-danger/20"
           />
         </div>

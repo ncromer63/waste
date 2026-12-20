@@ -164,10 +164,10 @@ export function AppLayout() {
                 </Link>
                 <Link
                   to="/hesabim"
-                  aria-label="Hesabım"
                   className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <RoleBadge role={user.role} />
+                  <span className="sr-only"> · Hesabım</span>
                 </Link>
                 <button
                   type="button"

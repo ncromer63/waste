@@ -150,7 +150,7 @@ export function CitizenDashboardPage() {
             <section className="space-y-4">
               <h2 className="text-xl font-semibold tracking-tight text-deep">Puan Defteri</h2>
               {data.transactions === null ? (
-                <EmptyState title="Puan defteri alınamadı" description="Puan hareketleri şu anda görüntülenemiyor." />
+                <EmptyState title="Puan defteri alınamadı" description="Puan hareketleri şu anda alınamıyor; sayfa birazdan kendiliğinden yeniden deneyecek." />
               ) : data.transactions.length === 0 ? (
                 <EmptyState
                   title="Puan hareketi yok"

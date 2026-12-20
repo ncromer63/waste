@@ -8,7 +8,7 @@ import { ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../../components/ui/SystemStatusChip.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { api } from '../../services/api.ts';
-import { formatCo2e, formatKg, formatKwh, formatNumber } from '../../services/format.ts';
+import { formatCo2e, formatDate, formatKg, formatKwh, formatNumber } from '../../services/format.ts';
 import type { OrganizationType, PublicStat, TransparencySummary } from '../../services/types.ts';
 import { ORG_TYPE_ICONS } from '../orgs/OrgPage.tsx';
 
@@ -23,7 +23,7 @@ const STEPS: { number: string; icon: IconName; title: string; description: strin
     icon: 'package-plus',
     title: 'Getir',
     description:
-      'Tüketilemeyecek organik atıklarını (kabuk, posa, yemek artığı) ayrıştır ve en yakın toplama noktasına teslim talebi oluştur.',
+      'Tüketilemeyecek organik atıklarınızı (kabuk, posa, yemek artığı) ayrıştırın ve en yakın toplama noktasına teslim talebi oluşturun.',
   },
   {
     number: '2',
@@ -37,7 +37,7 @@ const STEPS: { number: string; icon: IconName; title: string; description: strin
     icon: 'award',
     title: 'Puan ve makbuz',
     description:
-      'Hesabına WASTE puanı işlensin, teslimini sonradan kontrol edebileceğin, kişisel veri içermeyen bir makbuz verilsin.',
+      'Hesabınıza WASTE puanı işlensin, tesliminizi sonradan kontrol edebileceğiniz, kişisel veri içermeyen bir makbuz verilsin.',
   },
 ];
 
@@ -199,7 +199,7 @@ export function HomeImpactSection({
                     {stat.source}
                   </a>
                   <span className="block pt-0.5">
-                    Lisans: {stat.license} · Erişim: {stat.retrievedAt}
+                    Lisans: {stat.license} · Erişim: {formatDate(stat.retrievedAt)}
                   </span>
                 </div>
               </article>
@@ -216,7 +216,7 @@ export function HomePage() {
   const { data, error, loading, refresh } = useResource(loadHomeData);
 
   const personalTo = user ? (user.role === 'CITIZEN' ? '/teslim' : ROLE_HOME[user.role]) : '/giris';
-  const personalLabel = user ? (user.role === 'CITIZEN' ? 'Teslim oluştur' : 'Panelime git') : 'Bireysel başla';
+  const personalLabel = user ? (user.role === 'CITIZEN' ? 'Teslim oluştur' : 'Panelime git') : 'Giriş yap veya kayıt ol';
   const corporateTo = user ? '/kurum' : '/giris?tab=corporate';
 
   return (
@@ -244,7 +244,7 @@ export function HomePage() {
               to={corporateTo}
               className="rounded-full border border-white/35 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10"
             >
-              Kurumunu kaydet
+              Kurumunuzu kaydedin
             </Link>
           </div>
         </div>
@@ -339,7 +339,7 @@ export function HomePage() {
               to="/seffaflik"
               className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              Makbuzunu kendin doğrula
+              Makbuzunuzu kendiniz doğrulayın
             </Link>
             <span className="text-xs text-ink/70">Giriş yapmadan günlük kayıtları inceleyin</span>
           </div>
@@ -363,7 +363,7 @@ export function HomePage() {
             to={corporateTo}
             className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:border-brand/35 hover:bg-support"
           >
-            Kurum panelini aç
+            {user ? 'Kurumlarıma git' : 'Kurumsal hesap aç'}
           </Link>
         </div>
 
@@ -386,7 +386,7 @@ export function HomePage() {
       {/* 6) Sade CTA + Sistem durumu */}
       <section className="forest-panel flex flex-col items-center rounded-[var(--radius-card)] px-6 py-14 text-center">
         <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          İlk doğrulanmış tesliminle başla.
+          İlk doğrulanmış tesliminizle başlayın.
         </h2>
         <p className="mt-3 max-w-lg text-sm text-white/85">
           Ücretsiz bireysel hesap açın veya kurumunuzu birkaç saniyede kaydedin. Verilerinizin nasıl işlendiğini KVKK Aydınlatma Metni’nde görebilirsiniz.

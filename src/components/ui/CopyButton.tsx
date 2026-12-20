@@ -28,13 +28,20 @@ export function CopyButton({
     }
   }
 
+  const text = status === 'copied' ? copiedLabel : status === 'error' ? 'Kopyalanamadı' : label;
+
   return (
+    <>
     <button
       type="button"
       onClick={() => void handleCopy()}
       className={`inline-flex items-center justify-center rounded-full border border-ink/15 bg-white px-3 py-1 text-xs font-medium text-deep transition hover:border-brand/40 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
     >
-      {status === 'copied' ? copiedLabel : status === 'error' ? 'Kopyalanamadı' : label}
+      {text}
     </button>
+    <span role="status" className="sr-only">
+      {status === 'idle' ? '' : text}
+    </span>
+    </>
   );
 }

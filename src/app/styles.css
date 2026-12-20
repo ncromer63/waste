@@ -37,6 +37,8 @@ body {
   /* Yapiskan baslik ve telefondaki alt menu, odaklanan alani ortmesin. */
   html {
     scroll-padding-block: 5rem 6rem;
+    /* Asagi cekince sayfa yenilenip demo kayitlari silinmesin. */
+    overscroll-behavior-y: contain;
   }
 
   button:not(:disabled),
@@ -49,7 +51,7 @@ body {
     outline-offset: 2px;
   }
 
-  :is(.bg-deep, .bg-brand) :is(a, button):focus-visible {
+  :is(.bg-deep, .bg-brand, .bg-forest) :is(a, button):focus-visible {
     outline-color: var(--color-accent);
   }
 

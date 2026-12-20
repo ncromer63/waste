@@ -231,7 +231,7 @@ export function DepositPage() {
               </div>
               <FieldError id="deposit-weight-error" message={weightError} />
               <p id="deposit-weight-hint" className="mt-1 text-xs text-ink/75">
-                0 ile 50 kg arasında girin.
+                0’dan büyük, en fazla 50 kg girin.
               </p>
             </div>
 
@@ -239,8 +239,8 @@ export function DepositPage() {
               <p className="flex items-start gap-2 text-xs text-ink/80">
                 <Icon name="info" className="mt-px h-4 w-4 text-lagoon" />
                 <span>
-                  Bugün {limits.day.deposits} / {limits.day.maxDeposits} teslim · puan sınırı{' '}
-                  {formatKg(limits.day.usedKg)} / {formatKg(limits.day.maxKg)}
+                  Bugün {limits.day.deposits} / {limits.day.maxDeposits} teslim · puan kazandıran{' '}
+                  {formatKg(limits.day.usedKg)} / {formatKg(limits.day.maxKg)} kullanıldı
                 </span>
               </p>
             ) : null}
@@ -259,6 +259,14 @@ export function DepositPage() {
                 yoktur.
               </p>
             </div>
+
+            {wasteTypes.length === 0 || points.length === 0 ? (
+              <p role="status" className="text-sm font-medium text-deep">
+                {wasteTypes.length === 0
+                  ? 'Şu anda kabul edilen atık türü yok. Lütfen daha sonra tekrar deneyin.'
+                  : 'Şu anda kullanılabilir toplama noktası yok. Lütfen daha sonra tekrar deneyin.'}
+              </p>
+            ) : null}
 
             <button
               type="submit"

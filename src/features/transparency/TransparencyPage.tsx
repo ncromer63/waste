@@ -130,37 +130,37 @@ export function ReceiptVerificationSteps({
 }) {
   const steps: StepItem[] = [
     {
-      label: 'Olay özeti ve zincir bağı (SHA-256)',
+      label: 'Kaydın bütünlüğü',
       detail: result.chainOk
-        ? `Olay #${receipt.seq} özeti önceki zincir bağı ve taahhütle birebir eşleşiyor.`
-        : 'Hesaplanan olay özeti makbuzdaki hash alanı ile eşleşmedi.',
+        ? `#${receipt.seq} numaralı kayıt değişmemiş (SHA-256 özeti eşleşiyor).`
+        : 'Kayıt, makbuzdaki özetle eşleşmedi.',
       state: result.chainOk ? 'pass' : 'fail',
     },
     {
-      label: 'Günlük mühürleme durumu',
+      label: 'Günün kapanması',
       detail: result.sealed
-        ? `${receipt.day} UTC günü kapanmış ve Merkle kanıtı üretilmiş.`
-        : `${receipt.day} UTC günü henüz kapanmadı; kanıt gün kapanışında üretilecektir.`,
+        ? `${formatDate(receipt.day)} günü kapandı ve özeti oluşturuldu.`
+        : `${formatDate(receipt.day)} günü henüz kapanmadı; özet gün kapanınca oluşur.`,
       state: result.sealed ? 'pass' : 'pending',
     },
     {
-      label: 'Merkle ağacı dahil olma kanıtı',
+      label: 'Kaydın günün özetinde yer alması',
       detail: !result.sealed
-        ? 'Gün kapanmadığı için Merkle kanıtı henüz değerlendirilemiyor.'
+        ? 'Gün kapanınca kontrol edilebilir.'
         : result.inclusionOk
-          ? `${receipt.proof?.length ?? 0} adımlı kardeş düğüm kanıtı makbuzdaki Merkle kökünü doğruladı.`
-          : 'Merkle kanıt adımlarından hesaplanan kök makbuzdaki kökle eşleşmedi.',
+          ? `Kayıt o günün özetine dahil (${receipt.proof?.length ?? 0} adımlı Merkle kanıtı).`
+          : 'Kayıt o günün özetinde bulunamadı.',
       state: !result.sealed ? 'pending' : result.inclusionOk ? 'pass' : 'fail',
     },
     {
-      label: 'Yayımlanan günlük kök ile eşleşme',
+      label: 'Yayımlanan özetle eşleşme',
       detail: !result.sealed
-        ? 'Gün kapanışında yayımlanacak kök bekleniyor.'
+        ? 'Gün kapanınca yayımlanacak özet bekleniyor.'
         : result.rootMatches
-          ? 'Hesaplanan kök, herkese açık /transparency/days kaydındaki Merkle köküyle birebir aynı.'
+          ? 'Hesaplanan özet, bu sayfada yayımlanan günlük özetle aynı.'
           : publishedRoot === null
-            ? 'Bu gün için yayımlanmış herkese açık Merkle kökü bulunamadı.'
-            : 'Hesaplanan kök yayımlanan günlük kökle uyuşmuyor.',
+            ? 'Bu günün yayımlanmış özeti bulunamadı.'
+            : 'Hesaplanan özet, yayımlanan günlük özetten farklı.',
       state: !result.sealed ? 'pending' : result.rootMatches ? 'pass' : 'fail',
     },
   ];
@@ -170,7 +170,10 @@ export function ReceiptVerificationSteps({
         tone: 'border-danger/30 bg-danger/5 text-danger',
         icon: 'circle-x' as const,
         title: 'Makbuz doğrulanamadı',
-        text: 'Makbuz, yayımlanan kayıtlarla eşleşmedi. Ayrıntısı aşağıda.',
+        text:
+          result.chainOk && result.inclusionOk && publishedRoot === null
+            ? 'Bu günün yayımlanmış özeti bulunamadı. Daha sonra tekrar deneyin.'
+            : 'Makbuz verisi eksik veya değişmiş olabilir. Makbuzunuzu Cüzdanım sayfasından açıp yeniden deneyin.',
       }
     : steps.some((s) => s.state === 'pending')
       ? {
@@ -199,7 +202,7 @@ export function ReceiptVerificationSteps({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-deep">Doğrulama Sonucu</h3>
         <span className="font-mono text-xs text-ink/70">
-          Olay #{receipt.seq} · {receipt.day}
+          Olay #{receipt.seq} · {formatDate(receipt.day)}
         </span>
       </div>
 
@@ -210,6 +213,7 @@ export function ReceiptVerificationSteps({
             className="flex items-start gap-3 rounded-xl border border-ink/10 bg-white p-3.5 text-xs"
           >
             <span
+              role="img"
               aria-label={
                 step.state === 'pass' ? 'Başarılı' : step.state === 'fail' ? 'Başarısız' : 'Beklemede'
               }
@@ -275,7 +279,7 @@ function TransparencySummaryBody({ summary }: { summary: TransparencySummary }) 
       </div>
 
       <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/70">Teorik Enerji</p>
+        <p className="text-xs font-medium text-ink/70">Teorik Enerji (Tahmini)</p>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
           {summary.energyKwh !== null ? formatKwh(summary.energyKwh) : '—'}
         </p>
@@ -457,46 +461,56 @@ export function TransparencyPage() {
         {user ? (
           <div className="space-y-2">
             <label htmlFor="own-receipt-select" className="block text-sm font-medium text-deep">
-              Kendi makbuzlarından seç
+              Kendi makbuzlarınızdan seçin
             </label>
             {myReceiptsError ? <ErrorAlert message={myReceiptsError} /> : null}
             <div className="flex flex-wrap gap-2">
               <select
                 id="own-receipt-select"
                 value={selectedEventId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setSelectedEventId(id);
-                  if (id) void loadAndVerifyOwnReceipt(id);
-                }}
+                onChange={(e) => setSelectedEventId(e.target.value)}
                 className="min-w-0 flex-1 rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               >
                 <option value="">{myReceipts.length > 0 ? 'Makbuz seçin…' : 'Henüz makbuzunuz yok'}</option>
                 {myReceipts.map((item) => (
                   <option key={item.eventId} value={item.eventId}>
-                    #{item.seq} · {item.day} · {EVENT_TYPE_LABELS[item.type]} ({formatPoints(item.points)}){' '}
+                    #{item.seq} · {formatDate(item.day)} · {EVENT_TYPE_LABELS[item.type]} ({formatPoints(item.points)}){' '}
                     {item.closed ? '· Kesinleşti' : '· Gün sonunda kesinleşir'}
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                disabled={!selectedEventId || verifying}
+                onClick={() => void loadAndVerifyOwnReceipt(selectedEventId)}
+                className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
+              >
+                {verifying ? 'Doğrulanıyor…' : 'Doğrula'}
+              </button>
             </div>
           </div>
-        ) : queryEventId ? (
+        ) : (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-gold/30 bg-gold-soft p-4 text-sm text-deep">
-            <span className="min-w-0 flex-1">Bu makbuzu görmek için sahibinin giriş yapması gerekir.</span>
+            <span className="min-w-0 flex-1">
+              {queryEventId
+                ? 'Bu makbuzu görmek için sahibinin giriş yapması gerekir.'
+                : 'Makbuzlarınızı listeden seçmek için giriş yapın.'}
+            </span>
             <Link
               to="/giris"
-              state={{ from: `/seffaflik?eventId=${encodeURIComponent(queryEventId)}` }}
+              state={{ from: queryEventId ? `/seffaflik?eventId=${encodeURIComponent(queryEventId)}` : '/seffaflik' }}
               className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
               Giriş yap
             </Link>
           </p>
-        ) : null}
+        )}
 
-        <div ref={resultRef} tabIndex={-1} className="space-y-4 outline-none empty:hidden">
+        <div ref={resultRef} tabIndex={-1} role="group" aria-label="Doğrulama sonucu" className="space-y-4 outline-none empty:hidden">
           {verifyError ? <ErrorAlert message={verifyError} /> : null}
-          {verifiedReceipt && verifyResult ? (
+          {verifying ? (
+            <LoadingState compact label="Makbuz doğrulanıyor…" />
+          ) : verifiedReceipt && verifyResult ? (
             <ReceiptVerificationSteps
               receipt={verifiedReceipt}
               result={verifyResult}
@@ -512,7 +526,7 @@ export function TransparencyPage() {
           <form onSubmit={handleVerifySubmit} className="space-y-4 pb-4">
             <div>
               <label htmlFor="receipt-json-input" className="block text-sm font-medium text-deep">
-                Makbuz JSON verisi
+                Makbuz verisi (JSON metni)
               </label>
               <textarea
                 id="receipt-json-input"
@@ -564,8 +578,11 @@ export function TransparencyPage() {
         aria-labelledby="privacy-ledger-heading"
         className="grid gap-6 rounded-[var(--radius-card)] border border-ink/10 bg-support/55 p-6 sm:p-8 md:grid-cols-3"
       >
+        <h2 id="privacy-ledger-heading" className="sr-only">
+          Gizlilik ve defter
+        </h2>
         <div>
-          <h3 id="privacy-ledger-heading" className="text-base font-semibold text-deep">
+          <h3 className="text-base font-semibold text-deep">
             Zincirde kişisel veri yok
           </h3>
           <p className="mt-2 text-xs leading-relaxed text-ink/80">

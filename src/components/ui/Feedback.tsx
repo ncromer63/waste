@@ -95,7 +95,7 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
 export function FieldError({ id, message }: { id: string; message: string | null }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger">
+    <p id={id} role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-danger">
       <Icon name="circle-x" className="mt-px h-3.5 w-3.5" />
       {message}
     </p>
@@ -143,7 +143,7 @@ export function UnauthorizedState({
           to={homeTo ?? '/'}
           className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          {homeTo ? 'Panelime dön' : 'Ana sayfaya dön'}
+          {homeTo === '/cuzdan' ? 'Cüzdanıma dön' : homeTo ? 'Panelime dön' : 'Ana sayfaya dön'}
         </Link>
       </div>
     </section>

@@ -81,6 +81,12 @@ export function OperatorPage() {
     setReviewNoteError(null);
   }
 
+  /** Vazgecince odak, ayni kaydin dugmesine doner; uzun listede yer kaybolmaz. */
+  function cancelForm(id: string) {
+    closeForm();
+    requestAnimationFrame(() => document.getElementById(`verify-${id}`)?.focus());
+  }
+
   function openVerify(deposit: Deposit) {
     setActiveId(deposit.id);
     setActiveAction('verify');
@@ -117,13 +123,20 @@ export function OperatorPage() {
     });
   }
 
+  const [reading, setReading] = useState(false);
+
   function handleReadScale(pointId: string) {
+    setReading(true);
     setFormError(null);
     setScaleNote(null);
     void run(async () => {
-      const reading = await api.latestScaleReading(pointId);
-      setDraft((prev) => ({ ...prev, weight: String(reading.weightKg), weightSource: 'SCALE' }));
-      setScaleNote(`Tartıdan alındı: ${formatKg(reading.weightKg)} (${formatDateTime(reading.receivedAt)})`);
+      try {
+        const latest = await api.latestScaleReading(pointId);
+        setDraft((prev) => ({ ...prev, weight: String(latest.weightKg), weightSource: 'SCALE' }));
+        setScaleNote(`Tartıdan alındı: ${formatKg(latest.weightKg)} (${formatDateTime(latest.receivedAt)})`);
+      } finally {
+        setReading(false);
+      }
     });
   }
 
@@ -243,7 +256,7 @@ export function OperatorPage() {
       ) : !data ? null : deposits.length === 0 ? (
         <EmptyState
           title="Bu filtrede teslim kaydı yok"
-          description="Yeni vatandaş teslimleri geldiğinde burada görünecektir."
+          description={filter === 'PENDING' ? 'Yeni teslim gelince burada görünür.' : 'Başka bir filtre seçebilirsiniz.'}
         />
       ) : (
         <div className="space-y-4">
@@ -278,6 +291,7 @@ export function OperatorPage() {
                   <div className="mt-5 flex flex-wrap gap-2.5 border-t border-ink/10 pt-4">
                     <button
                       type="button"
+                      id={`verify-${d.id}`}
                       onClick={() => openVerify(d)}
                       className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep"
                     >
@@ -323,14 +337,12 @@ export function OperatorPage() {
                             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-brand/30 bg-white px-4 text-sm font-semibold text-brand transition hover:bg-support disabled:opacity-60"
                           >
                             <Icon name="scale" className="h-4 w-4" />
-                            Tartıdan al
+                            {reading ? 'Okunuyor…' : 'Tartıdan al'}
                           </button>
                         </div>
-                        {scaleNote ? (
-                          <p role="status" className="mt-1.5 text-xs font-medium text-brand">
-                            {scaleNote}
-                          </p>
-                        ) : null}
+                        <p role="status" className={scaleNote ? 'mt-1.5 text-xs font-medium text-brand' : 'sr-only'}>
+                          {scaleNote}
+                        </p>
                         <FieldError id={`weight-error-${d.id}`} message={formError} />
                       </div>
 
@@ -420,12 +432,12 @@ export function OperatorPage() {
                         onClick={() => submitVerify(d.id)}
                         className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
                       >
-                        {actionBusy ? 'Doğrulanıyor…' : needsReviewNote ? 'Notla Tekrar Gönder' : 'Onayla ve Doğrula'}
+                        {actionBusy && !reading ? 'Doğrulanıyor…' : needsReviewNote ? 'Notla Tekrar Gönder' : 'Onayla ve Doğrula'}
                       </button>
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={closeForm}
+                        onClick={() => cancelForm(d.id)}
                         className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
@@ -468,7 +480,7 @@ export function OperatorPage() {
                       <button
                         type="button"
                         disabled={actionBusy}
-                        onClick={closeForm}
+                        onClick={() => cancelForm(d.id)}
                         className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç

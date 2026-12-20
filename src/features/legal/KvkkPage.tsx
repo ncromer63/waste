@@ -8,11 +8,11 @@ export function KvkkPage() {
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
           KVKK Aydınlatma Metni
         </h1>
-        <p className="mt-2 text-xs text-ink/70">WASTE · Growtogether (KodRota 2026 · V5 Şeffaf Defter Mimarisi)</p>
+        <p className="mt-2 text-xs text-ink/70">WASTE · Growtogether (KodRota 2026)</p>
       </div>
 
       <section className="space-y-2 text-sm leading-relaxed text-ink/85">
-        <h2 className="text-lg font-semibold tracking-tight text-deep">1. Hangi Veri Nerede Tutulur? (V5)</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-deep">1. Hangi Veri Nerede Tutulur?</h2>
         <p>
           WASTE platformu veri minimizasyonu ilkesiyle çalışır ve kişisel verileri şeffaf defterden kesin olarak ayırır:
         </p>
@@ -23,7 +23,7 @@ export function KvkkPage() {
             saklanır. T.C. kimlik numarası, telefon numarası, açık ev adresi veya anlık konum verisi toplanmaz.
           </li>
           <li>
-            <strong>Şeffaf defter (ekleme-only zincir):</strong> Defterde ad, e-posta, kullanıcı kimliği veya toplama
+            <strong>Şeffaf defter (kayıt eklenir, değiştirilmez):</strong> Defterde ad, e-posta, kullanıcı kimliği veya toplama
             noktası bulunmaz. Yalnızca olay özetinden üretilen tek yönlü <strong>HMAC taahhüdü</strong> ve günlük
             Merkle kökleri tutulur.
           </li>
@@ -82,7 +82,7 @@ export function KvkkPage() {
           to="/hesabim"
           className="inline-flex rounded-full bg-danger px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
         >
-          Verilerimi sil
+          Verilerimi silme sayfasına git
         </Link>
         <Link
           to="/seffaflik"
