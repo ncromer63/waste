@@ -153,6 +153,7 @@ paths:
   /transparency/days:
     get:
       summary: "V5 - Gunluk seffaflik ozeti (girissiz). Yalniz toplamlar ve Merkle kokleri; kisisel veri yok."
+      description: "Yalniz kapanmis (muhurlu) gecmis UTC gunleri listelenir; bugun yayimlanmaz. Gizlilik esigi: gunde 5'ten az farkli katilimci varsa suppressed=true ve tum sayisal toplamlar ile eventCount null doner (kok ve zincir ucu yine yayimlanir). Olay olmayan gun listelenmez."
       security: []
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
@@ -167,6 +168,12 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencyDay" } } } }
         "404": { $ref: "#/components/responses/Error" }
+  /transparency/summary:
+    get:
+      summary: "V5 - Kapanmis tum gunlerin toplam etkisi (girissiz; ana sayfa sayaclari). Toplam farkli katilimci 5'ten azsa suppressed=true ve sayilar null."
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencySummary" } } } }
   /transparency/stats:
     get:
       summary: "V5 - Kaynakli kamu istatistikleri (config/public-stats.json; kaynak, tarih, lisans)"
@@ -248,11 +255,13 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RewardOffer" } } } } }
   /rewards/offers/{offerId}/redeem:
     post:
-      summary: "V5 - Puan harca. Tek transaction: bakiye kontrolu + REDEEM olayi + tek kullanimlik kod. Yetersiz bakiye/stok 409; devre disi tur 422."
+      summary: "V5 - Puan harca. Tek transaction: bakiye kontrolu + kosullu stok azaltimi + harcama kaydi + kod + REDEEM olayi. Yetersiz bakiye/stok 409; devre disi tur 422."
+      description: "idempotencyKey kapsami kullanicidir; (userId, idempotencyKey) benzersizdir ve harcama ile ayni transaction'da kaydedilir. Ayni anahtar + ayni teklif tekrar gonderilirse yeni harcama yapilmaz, onceki Redemption 200 ile doner. Ayni anahtar + farkli teklif 409. Stok 'stock > 0' kosullu guncellemeyle azaltilir; etkilenen satir 0 ise 409."
       parameters: [ { name: offerId, in: path, required: true, schema: { type: string } } ]
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [idempotencyKey], properties: { idempotencyKey: { type: string, minLength: 8, maxLength: 64 } } } } } }
       responses:
-        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
+        "201": { description: Yeni harcama, content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
+        "200": { description: "Ayni anahtarla tekrar; onceki harcama", content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -410,19 +419,34 @@ components:
     LedgerEventType: { type: string, enum: [EARN, REDEEM, EXPIRE, ADJUST] }
     TransparencyDay:
       type: object
-      required: [date, eventCount, verifiedKg, co2eAvoidedKg, energyKwh, pointsEarned, pointsRedeemed, merkleRoot, lastSeq, lastHash, publishedAt, includesDemoData, coefficientVersion]
+      required: [date, suppressed, eventCount, verifiedKg, co2eAvoidedKg, energyKwh, pointsEarned, pointsRedeemed, merkleRoot, lastSeq, lastHash, publishedAt, includesDemoData, coefficientVersion]
       properties:
         date: { type: string, format: date }
-        eventCount: { type: integer, minimum: 0 }
-        verifiedKg: { type: number, minimum: 0 }
-        co2eAvoidedKg: { type: number, description: "Tahmini potansiyel" }
-        energyKwh: { type: number, description: "Teorik brut kimyasal enerji" }
-        pointsEarned: { type: integer, minimum: 0 }
-        pointsRedeemed: { type: integer, minimum: 0 }
+        suppressed: { type: boolean, description: "Gunde 5'ten az farkli katilimci: sayisal toplamlar ve eventCount null (kisi cikarimini engeller)" }
+        eventCount: { type: [integer, "null"], minimum: 0 }
+        verifiedKg: { type: [number, "null"], minimum: 0 }
+        co2eAvoidedKg: { type: [number, "null"], description: "Tahmini potansiyel" }
+        energyKwh: { type: [number, "null"], description: "Teorik brut kimyasal enerji" }
+        pointsEarned: { type: [integer, "null"], minimum: 0 }
+        pointsRedeemed: { type: [integer, "null"], minimum: 0 }
         merkleRoot: { type: [string, "null"], description: "hex SHA-256; gun kapanmadiysa null" }
         lastSeq: { type: [integer, "null"] }
         lastHash: { type: [string, "null"] }
         publishedAt: { type: [string, "null"], format: date-time }
+        includesDemoData: { type: boolean }
+        coefficientVersion: { type: string }
+    TransparencySummary:
+      type: object
+      required: [suppressed, days, eventCount, verifiedKg, co2eAvoidedKg, energyKwh, lastSeq, lastHash, includesDemoData, coefficientVersion]
+      properties:
+        suppressed: { type: boolean }
+        days: { type: integer, minimum: 0, description: "Kapanmis gun sayisi" }
+        eventCount: { type: [integer, "null"] }
+        verifiedKg: { type: [number, "null"] }
+        co2eAvoidedKg: { type: [number, "null"], description: "Tahmini potansiyel" }
+        energyKwh: { type: [number, "null"], description: "Teorik brut kimyasal enerji" }
+        lastSeq: { type: [integer, "null"], description: "Zincir ucu" }
+        lastHash: { type: [string, "null"] }
         includesDemoData: { type: boolean }
         coefficientVersion: { type: string }
     PublicStat:
@@ -462,7 +486,7 @@ components:
         eventId: { type: string }
         seq: { type: integer }
         type: { $ref: "#/components/schemas/LedgerEventType" }
-        canonical: { type: string, description: "Taahhude giren sabit sirali JSON (kimlik/ad/e-posta icermez)" }
+        canonical: { type: string, description: "Taahhude giren sabit anahtar sirali JSON: {v, eventId, type, grams, points, coefficientVersion, day, nonce}. Ad/e-posta/kullanici kimligi/nokta icermez. Makbuz yine de sahibine ait kisisel veri iceren belgedir; yalniz sahibine sunulur, paylasilirsa islem ayrintilari gorunur." }
         commitment: { type: string, description: "HMAC-SHA256(user_key, canonical) hex" }
         hash: { type: string }
         prevHash: { type: string }
@@ -470,7 +494,7 @@ components:
         merkleRoot: { type: [string, "null"] }
         proof:
           type: [array, "null"]
-          description: "Yapraktan koke kardes dugumler; position L/R. Yaprak = SHA-256(0x00 || hash), ic dugum = SHA-256(0x01 || sol || sag)"
+          description: "Yapraktan koke kardes dugumler. Kesin tanim: hash = hex(SHA-256(utf8(prevHash + '|' + seq + '|' + type + '|' + commitment))), tum hex kucuk harf; ilk olayin prevHash'i 64 adet '0'. Yapraklar gunun olaylarinin seq artan sirasiyla: yaprak = SHA-256(0x00 || bytes(hash)); ic dugum = SHA-256(0x01 || sol || sag) (32'ser bayt ham). Bir seviyede tek sayida dugum varsa son dugum kendisiyle eslenir. Tek yaprakli gunde kok = yaprak, proof bos dizi. position L = kardes solda, R = kardes sagda. Olay olmayan gun icin kok yok."
           items: { type: object, required: [position, hash], properties: { position: { type: string, enum: [L, R] }, hash: { type: string } } }
     Loyalty:
       type: object
@@ -532,7 +556,8 @@ components:
         pointCost: { type: integer, minimum: 1 }
         stock: { type: integer, minimum: 0 }
         validUntil: { type: string, format: date-time }
-        enabled: { type: boolean }
+        enabled: { type: boolean, description: "Faz 1'de GIFT_CARD ve UTILITY_BILL her zaman false" }
+        disabledReason: { type: [string, "null"], description: "enabled=false ise kullaniciya gosterilecek neden" }
     Redemption:
       type: object
       required: [id, offer, pointCost, code, createdAt, eventId]

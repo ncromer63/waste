@@ -27,29 +27,32 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 ### 1. Veri zincir dışında, kanıt defterde
 - Kişisel veri (ad, e-posta, parola özeti, teslim ayrıntısı) yalnız uygulama veritabanında.
 - Her kullanıcı için rastgele 32 baytlık `user_key` (ayrı tablo).
-- Her puan olayı (`EARN`, `REDEEM`, `EXPIRE`, `ADJUST`) için taahhüt: `commitment = HMAC-SHA256(user_key, canonical(olay))`; `canonical` alan sırası sabit JSON (olay kimliği, tür, gram, puan, katsayı sürümü, zaman ISO).
-- `ledger_event` tablosu yalnız eklenir: `seq`, `commitment`, `type`, `prev_hash`, `hash = SHA-256(prev_hash ‖ seq ‖ type ‖ commitment)`. Kullanıcı kimliği bu tabloda tutulmaz; bağ yalnız `deposit`/`point_transaction` üzerinden (zincir dışı).
+- Her puan olayı (`EARN`, `REDEEM`, `EXPIRE`, `ADJUST`) için taahhüt: `commitment = HMAC-SHA256(user_key, canonical(olay))`; `canonical` anahtar sırası sabit JSON `{v, eventId, type, grams, points, coefficientVersion, day, nonce}`; kesin zaman yerine UTC günü, 16 baytlık rastgele `nonce` eklenir.
+- `ledger_event` tablosu yalnız eklenir: `seq`, `commitment`, `type`, `prev_hash`, `hash = hex(SHA-256(utf8(prevHash + '|' + seq + '|' + type + '|' + commitment)))`, ilk olayda `prevHash` 64 adet `0`. Kullanıcı kimliği bu tabloda tutulmaz; bağ yalnız `point_transaction.ledgerSeq` üzerinden (zincir dışı). Merkle ayrıntısı (sıra, tek sayıda düğüm, tek yaprak) sözleşmedeki `Receipt.proof` tanımıyla aynıdır ve test vektörüyle sabitlenir.
 - Her UTC günü için Merkle kökü (`merkle_root`: gün, kök, olay sayısı, son `seq`, son `hash`, yayın zamanı). Kök herkese açık şeffaflık ucundan yayımlanır.
 
 ### 2. Makbuz ve doğrulama
 - Kullanıcı kendi olayı için makbuz alır: olay alanları + `user_key` ile hesaplanmış taahhüt + Merkle kanıtı + günün kökü.
 - Doğrulama istemcide (tarayıcıda) yapılır; makbuz sunucuya geri gönderilmez.
-- Şeffaflık sayfası girişsiz: günlük toplamlar (kg, CO₂e, kWh, puan, olay sayısı) + kökler + hash zinciri ucu.
+- Şeffaflık sayfası girişsiz: günlük toplamlar (kg, CO₂e, kWh, puan, olay sayısı) + kökler + hash zinciri ucu. Yalnız kapanmış geçmiş günler yayımlanır. **Gizlilik eşiği:** bir günde 5'ten az farklı katılımcı varsa toplamlar ve olay sayısı gizlenir (`suppressed`), kök yine yayımlanır.
+- Makbuz, sahibine ait kişisel veri içeren belgedir (işlem ayrıntısı); yalnız sahibine sunulur, arayüz paylaşım uyarısı gösterir.
 
 ### 3. Silme hakkı (kripto-parçalama)
-- `POST /me/erase`: kişisel veri silinir/anonimleştirilir **ve** `user_key` silinir. Defterdeki taahhütler kalır, kimseye bağlanamaz. Toplamlar anonim kalır.
-- Hukuki teyit (avukat): anahtar silmenin "anonim hâle getirme/yok etme" sayılması.
+- `POST /me/erase`: tek transaction'da hesap verisi anonimleştirilir (ad, e-posta, parola özeti), `user_key` silinir, `point_transaction.ledgerSeq` bağları kesilir, kurum üyelikleri silinir, oturumlar kapatılır. Defterdeki taahhütler kalır; anahtar olmadan yeniden hesaplanamaz. Toplamlar değişmez.
+- Bu tasarım hedefi "anonim hâle getirme" ölçütünü (başka verilerle eşleştirilse bile ilişkilendirilememe) karşılamaktır; **uygunluk iddiası avukat görüşü gelene kadar yapılmaz.**
+- Başvuru en geç 30 gün içinde sonuçlandırılır (uygulamada anında). Yasal saklama yükümlülüğü olan kayıt (ör. vergi/kampanya) varsa o kısım süresi dolana kadar kısıtlı erişimle saklanır. İmha işlemi kişisiz olarak `AuditLog`'a yazılır ve en az 3 yıl saklanır (KVKK Silme, Yok Etme veya Anonim Hâle Getirme Yönetmeliği).
 
 ### 4. Kurum hesapları
 - `Organization` (ad, tür: KAMPUS / BELEDIYE / ISLETME / OKUL / APARTMAN, vergi no opsiyonel), `OrganizationMember` (rol: ORG_ADMIN / MEMBER).
 - Giriş: aynı oturum altyapısı; arayüzde "Bireysel / Kurumsal" sekmesi. Kurum yöneticisi davet kodu üretir; üye davetle katılır. SSO Faz 2.
-- Kurum puanı = üyelerinin kurum adına yaptığı doğrulanmış teslimlerin toplamı (ayrı defter alanı `organizationId`). Kurum panelinde yalnız toplu ve üye takma adlı sıralama.
+- Kurum toplamı (Faz 1) = **güncel** üyelerin, kuruma katılma anından sonra doğrulanmış teslimlerinin toplamı. Teslimde kurum seçimi yoktur; birden çok kuruma üye kişinin teslimi her kurumun panelinde görünür (kurumlar arası toplam alınmaz). Üye ayrılırsa ya da silinirse katkısı panelden düşer. Teslim bazlı kurum ataması Faz 2. Kurum panelinde yalnız toplu ve üye takma adlı sıralama.
 
 ### 5. Kapalı devre sadakat
 - Puan: WASTE içinde geçerli, **nakde çevrilmez, devredilemez**, son kullanma 12 ay (katsayıdan, `config/coefficients.json` `loyalty`).
 - Seviye (rozet): toplam doğrulanmış kg eşiklerine göre (Fidan / Filiz / Ağaç / Orman); hesap engine'de.
 - Ödül teklifi (`RewardOffer`): partner kurum, puan bedeli, stok, geçerlilik, tür `DISCOUNT_CODE` (Faz 1). `GIFT_CARD` ve `UTILITY_BILL` türleri şemada tanımlı ama **devre dışı** (avukat ve EPDK/dağıtım şirketi anlaşması gelene kadar).
-- Harcama (`Redemption`): tek transaction'da bakiye kontrolü + `REDEEM` defter olayı + tek kullanımlık kod. Çift harcama koşullu güncellemeyle engellenir (T-15 deseni).
+- Harcama (`Redemption`): tek transaction'da bakiye kontrolü + koşullu stok azaltımı (`stock > 0`, etkilenen satır 0 ise 409) + harcama kaydı (`point_transaction` SPEND) + tek kullanımlık kod + `REDEEM` defter olayı. `(userId, idempotencyKey)` benzersiz: aynı anahtar + aynı teklif önceki sonucu döndürür, farklı teklif 409. SQLite'ta yazımlar sıralıdır; PostgreSQL'de transaction `Serializable` yalıtımla koşar.
+- Seviye eşikleri (doğrulanmış kg): Fidan 0, Filiz 25, Ağaç 100, Orman 500 (`config/coefficients.json` `loyalty`; ürün kararı).
 
 ### 6. Ölçek (100 → 100 bin)
 - Veritabanı: PostgreSQL (Prisma provider değişimi + `docker-compose.yml`); SQLite yalnız yerel demo/test profili olarak kalabilir (ayrı şema dosyası yerine tek şema + provider ortam değişkeniyle değil, Prisma kısıtı nedeniyle `schema.postgres.prisma` üretimi betikle — uygulama kartında doğrulanacak).
@@ -68,7 +71,7 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 
 ## Avukat görüşü gerekenler
 1. Taahhüdün (anahtarlı hash) kişisel veri sayılması; anahtar silmenin yok etme sayılması.
-2. Puanın e-para / ödeme aracı sayılma riski (6493), son kullanma ve devredilemezlik yeterli mi.
+2. Puanın e-para / ödeme aracı sayılma riski (6493): yalnız nakde dönüşme/devir değil, **fon karşılığı ihraç** ve **ihraççı dışındaki kişilerce (partner) kabul** unsurları da değerlendirilecek. Faz 1 modelinde kullanıcıdan fon alınmaz; partner indirimi partnerin kendi kampanyasıdır ve WASTE partnere para ödemez (varsayım; sözleşmeyle teyit edilecek).
 3. Kampanya mevzuatı, KDV, gelir vergisi / stopaj.
 4. Hediye çeki ve doğal gaz faturası mahsubu (EPDK, dağıtım şirketi).
 5. Kurumlarla ortak veri sorumluluğu sözleşmesi, aydınlatma metni, VERBİS, DPIA.
