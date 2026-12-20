@@ -117,3 +117,33 @@ export interface ScaleLatest {
   weightKg: number;
   receivedAt: string;
 }
+
+export type PriorityLevel = 'HIGH' | 'MEDIUM' | 'LOW' | 'UNKNOWN';
+export type PriorityLevelReason = 'SCORE' | 'FULL' | 'WAIT_CAP';
+
+export interface CollectionPriorityComponents {
+  fill: number;
+  wait: number;
+  energy: number;
+}
+
+export interface CollectionPriorityError {
+  code: string;
+  message: string;
+}
+
+export interface CollectionPriority {
+  pointId: string;
+  name: string;
+  score: number | null;
+  level: PriorityLevel;
+  levelReason: PriorityLevelReason | null;
+  pendingCount: number;
+  pendingDeclaredKg: number;
+  oldestPendingAt: string | null;
+  components: CollectionPriorityComponents | null;
+  includesDemoData: boolean;
+  coefficientVersion: string;
+  basis: 'DECLARED_PENDING';
+  error: CollectionPriorityError | null;
+}

@@ -1,11 +1,19 @@
 import { useCallback, useState } from 'react';
-import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
+import {
+  DemoBadge,
+  isDemoDeposit,
+  PriorityBadge,
+  priorityReasonLabel,
+  qualityLabel,
+  StatusBadge,
+  WeightSourceBadge,
+} from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatPoints } from '../../services/format.ts';
-import type { Deposit, DepositStatus, Quality, WeightSource } from '../../services/types.ts';
+import type { CollectionPriority, Deposit, DepositStatus, Quality, WeightSource } from '../../services/types.ts';
 import { parseWeight, validateReason } from '../../services/validation.ts';
 
 const POLL_MS = 3000;
@@ -28,11 +36,107 @@ export function verifiedMessage(d: Deposit): string {
   return parts.join(' · ');
 }
 
+/** T-71 (ADR-0009): Toplama onceligi karti (sunucu siralamasini korur, hesap yapmaz). */
+export function CollectionPriorityCard({
+  items,
+  loading = false,
+  error = null,
+  onRetry,
+}: {
+  items: CollectionPriority[] | null;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}) {
+  const hasDemo = Boolean(items?.some((item) => item.includesDemoData));
+
+  return (
+    <section
+      aria-label="Toplama Önceliği"
+      className="rounded-2xl border border-support bg-white p-4 shadow-sm sm:p-5"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-bold text-deep">Toplama Önceliği</h2>
+        {hasDemo ? <DemoBadge /> : null}
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-ink">
+        Tahmini; yalnız bekleyen beyan ağırlığından. Toplamlara ve iklim hesabına girmez.
+      </p>
+
+      <div className="mt-4 space-y-3">
+        {error ? <ErrorAlert message={error} onRetry={onRetry} /> : null}
+
+        {loading ? (
+          <LoadingState label="Toplama önceliği yükleniyor…" />
+        ) : !items ? null : items.length === 0 ? (
+          <EmptyState
+            title="Toplama önceliği kaydı yok"
+            description="Aktif toplama noktaları için öncelik verisi oluştuğunda burada görünecektir."
+          />
+        ) : (
+          <ul className="space-y-2.5">
+            {items.map((item) => {
+              const reasonNote = priorityReasonLabel(item.levelReason);
+              return (
+                <li key={item.pointId} className="rounded-xl border border-support bg-canvas/70 p-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="break-words text-sm font-bold text-deep">{item.name}</h3>
+                        <PriorityBadge level={item.level} />
+                        {reasonNote ? (
+                          <span className="inline-flex items-center rounded-md border border-ink/20 bg-white px-2 py-0.5 text-xs font-medium text-deep">
+                            {reasonNote}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-xs font-medium text-ink">
+                      Skor: <span className="text-sm font-bold text-deep">{item.score ?? '-'}</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink">
+                    <span>
+                      Bekleyen: <strong className="font-semibold text-deep">{item.pendingCount}</strong>
+                    </span>
+                    <span>
+                      Beyan: <strong className="font-semibold text-deep">{formatKg(item.pendingDeclaredKg)}</strong>
+                    </span>
+                  </div>
+
+                  {item.level === 'UNKNOWN' && item.error?.message ? (
+                    <p className="mt-2 break-words rounded-lg border border-slate-300 bg-slate-100 px-2.5 py-1.5 text-xs text-slate-700">
+                      {item.error.message}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function OperatorPage() {
   const [filter, setFilter] = useState<FilterStatus>('PENDING');
   const load = useCallback(() => api.operatorDeposits(filter === 'ALL' ? undefined : filter), [filter]);
   const { data, error: loadError, loading, refresh } = useResource(load, POLL_MS);
+  const {
+    data: priorities,
+    error: priorityError,
+    loading: priorityLoading,
+    refresh: refreshPriority,
+  } = useResource(api.collectionPriority, POLL_MS);
   const deposits = data ?? [];
+
+  function refreshAll() {
+    refresh();
+    refreshPriority();
+  }
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeAction, setActiveAction] = useState<'verify' | 'reject' | null>(null);
@@ -97,7 +201,7 @@ export function OperatorPage() {
     });
   }
 
-  /** 409: kayit baska yerde sonuclanmis. Form kapanir, liste yenilenir, sunucunun mesaji gosterilir. */
+  /** 409: kayit baska yerde sonuclanmis. Form kapanir, liste ve oncelik yenilenir, sunucunun mesaji gosterilir. */
   function settle(action: () => Promise<string>) {
     void run(async () => {
       try {
@@ -105,12 +209,12 @@ export function OperatorPage() {
       } catch (e: unknown) {
         if (e instanceof ApiError && e.status === 409) {
           closeForm();
-          refresh();
+          refreshAll();
         }
         throw e;
       }
       closeForm();
-      refresh();
+      refreshAll();
     });
   }
 
@@ -181,6 +285,14 @@ export function OperatorPage() {
         </div>
       ) : null}
       {actionError ? <ErrorAlert message={actionError} /> : null}
+
+      <CollectionPriorityCard
+        items={priorities}
+        loading={priorityLoading}
+        error={priorityError}
+        onRetry={refreshPriority}
+      />
+
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (

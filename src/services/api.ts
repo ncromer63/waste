@@ -7,6 +7,7 @@ import type {
   AdminDashboard,
   CitizenSummary,
   CollectionPoint,
+  CollectionPriority,
   Deposit,
   DepositIn,
   DepositStatus,
@@ -105,6 +106,7 @@ export const api = {
     request<Deposit[]>('GET', status ? `/operator/deposits?status=${status}` : '/operator/deposits'),
   verifyDeposit: (id: string, body: VerifyIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/verify`, body),
   rejectDeposit: (id: string, body: RejectIn) => request<Deposit>('POST', `/operator/deposits/${encodeURIComponent(id)}/reject`, body),
+  collectionPriority: () => request<CollectionPriority[]>('GET', '/operator/collection-priority'),
 
   citizenSummary: () => request<CitizenSummary>('GET', '/me/summary'),
   pointTransactions: () => request<PointTransaction[]>('GET', '/rewards/transactions'),

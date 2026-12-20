@@ -82,6 +82,44 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
     expect(reading.receivedAt).toBeTruthy();
   });
 
+  it('T-71 (P1): /operator/collection-priority yalniz gorevli/yoneticiye aciktir ve sozlesme alanlarini doner', async () => {
+    await expect(api.collectionPriority()).rejects.toMatchObject({ status: 403 });
+
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const list = await api.collectionPriority();
+    expect(list).toHaveLength(3);
+    expect(list.map((p) => p.level)).toEqual(['HIGH', 'MEDIUM', 'LOW']);
+    expect(list[0]).toMatchObject({
+      pointId: 'cp-yemekhane',
+      level: 'HIGH',
+      levelReason: 'FULL',
+      includesDemoData: true,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    });
+    expect(list[1]).toMatchObject({
+      pointId: 'cp-kutuphane',
+      level: 'MEDIUM',
+      levelReason: 'WAIT_CAP',
+      includesDemoData: true,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    });
+    expect(list[2]).toMatchObject({
+      pointId: 'cp-yurt',
+      level: 'LOW',
+      includesDemoData: true,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    });
+
+    await api.login({ email: 'yonetici@demo.waste', password: DEMO_PASSWORD });
+    await expect(api.collectionPriority()).resolves.toHaveLength(3);
+
+    await api.logout();
+    await expect(api.collectionPriority()).rejects.toMatchObject({ status: 401 });
+  });
+
   it('A-04: gerekcesiz ret 422 doner', async () => {
     await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
     await expect(api.rejectDeposit('dep-1004', { reason: ' ' })).rejects.toMatchObject({ status: 422 });

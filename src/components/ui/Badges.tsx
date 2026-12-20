@@ -1,4 +1,12 @@
-import type { Deposit, DepositStatus, Quality, Role, WeightSource } from '../../services/types.ts';
+import type {
+  Deposit,
+  DepositStatus,
+  PriorityLevel,
+  PriorityLevelReason,
+  Quality,
+  Role,
+  WeightSource,
+} from '../../services/types.ts';
 
 const STATUS_META: Record<DepositStatus, { label: string; className: string }> = {
   PENDING: { label: 'BEKLİYOR', className: 'border-accent/60 bg-support text-deep' },
@@ -18,7 +26,7 @@ export function StatusBadge({ status }: { status: DepositStatus }) {
 export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   return (
     <span
-      className="inline-flex items-center rounded-full border border-deep/25 bg-support px-2 py-0.5 text-[11px] font-bold tracking-wide text-deep"
+      className="inline-flex items-center rounded-full border border-deep/25 bg-support px-2 py-0.5 text-xs font-bold tracking-wide text-deep"
       title="Sentetik veya simülasyon verisi"
     >
       {label}
@@ -65,4 +73,26 @@ export function RoleBadge({ role }: { role: Role }) {
       {ROLE_LABELS[role]}
     </span>
   );
+}
+
+const PRIORITY_META: Record<PriorityLevel, { label: string; className: string }> = {
+  HIGH: { label: 'Yüksek', className: 'border-red-300 bg-red-100 text-red-900' },
+  MEDIUM: { label: 'Orta', className: 'border-amber-300 bg-amber-100 text-amber-900' },
+  LOW: { label: 'Düşük', className: 'border-emerald-300 bg-emerald-100 text-emerald-900' },
+  UNKNOWN: { label: 'Hesaplanamadı', className: 'border-slate-300 bg-slate-100 text-slate-700' },
+};
+
+export function PriorityBadge({ level }: { level: PriorityLevel }) {
+  const meta = PRIORITY_META[level];
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.className}`}>
+      {meta.label}
+    </span>
+  );
+}
+
+export function priorityReasonLabel(reason: PriorityLevelReason | null): string | null {
+  if (reason === 'FULL') return 'kap dolu';
+  if (reason === 'WAIT_CAP') return 'bekleme sınırı aşıldı';
+  return null;
 }

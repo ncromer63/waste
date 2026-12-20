@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
-import { verifiedMessage } from '../features/operator/OperatorPage.tsx';
-import type { AdminDashboard, CitizenSummary, Deposit, Role } from '../services/types.ts';
+import { CollectionPriorityCard, verifiedMessage } from '../features/operator/OperatorPage.tsx';
+import type { AdminDashboard, CitizenSummary, CollectionPriority, Deposit, Role } from '../services/types.ts';
 import { AppRoutes } from './App.tsx';
 import { AuthContext, type AuthContextValue } from './AuthContext.tsx';
 
@@ -137,6 +137,90 @@ describe('gorevli sonuc mesaji (T-22)', () => {
   });
   it('hesap gelmediyse uydurmaz', () => {
     expect(verifiedMessage({ ...verified, points: null, co2eAvoidedKg: undefined })).toBe('Teslim doğrulandı: 2,8 kg');
+  });
+});
+
+describe('toplama onceligi (T-71)', () => {
+  const highPoint: CollectionPriority = {
+    pointId: 'cp-yemekhane',
+    name: 'Kampüs Yemekhane',
+    score: 86,
+    level: 'HIGH',
+    levelReason: 'FULL',
+    pendingCount: 4,
+    pendingDeclaredKg: 114,
+    oldestPendingAt: '2026-12-19T08:30:00.000Z',
+    components: { fill: 95, wait: 72.5, energy: 78 },
+    includesDemoData: true,
+    coefficientVersion: 'v1.0-demo',
+    basis: 'DECLARED_PENDING',
+    error: null,
+  };
+
+  const mediumPoint: CollectionPriority = {
+    pointId: 'cp-kutuphane',
+    name: 'Kütüphane Önü',
+    score: 54,
+    level: 'MEDIUM',
+    levelReason: 'WAIT_CAP',
+    pendingCount: 2,
+    pendingDeclaredKg: 18.5,
+    oldestPendingAt: '2026-12-17T10:15:00.000Z',
+    components: { fill: 23.1, wait: 100, energy: 46.5 },
+    includesDemoData: false,
+    coefficientVersion: 'v1.0-demo',
+    basis: 'DECLARED_PENDING',
+    error: null,
+  };
+
+  const unknownPoint: CollectionPriority = {
+    pointId: 'cp-bozuk',
+    name: 'Kuzey Kapı',
+    score: null,
+    level: 'UNKNOWN',
+    levelReason: null,
+    pendingCount: 1,
+    pendingDeclaredKg: 2.5,
+    oldestPendingAt: null,
+    components: null,
+    includesDemoData: false,
+    coefficientVersion: 'v1.0-demo',
+    basis: 'DECLARED_PENDING',
+    error: { code: 'INVALID_CAPACITY', message: 'Nokta kapasitesi geçersiz.' },
+  };
+
+  it('HIGH, MEDIUM ve UNKNOWN rozetlerini, notlari, skoru ve hata mesajini gosterir', () => {
+    const html = renderToStaticMarkup(<CollectionPriorityCard items={[highPoint, mediumPoint, unknownPoint]} />);
+    for (const text of [
+      'Toplama Önceliği',
+      'Tahmini; yalnız bekleyen beyan ağırlığından. Toplamlara ve iklim hesabına girmez.',
+      'DEMO',
+      'Kampüs Yemekhane',
+      'Yüksek',
+      'kap dolu',
+      '114 kg',
+      'Kütüphane Önü',
+      'Orta',
+      'bekleme sınırı aşıldı',
+      '18,5 kg',
+      'Kuzey Kapı',
+      'Hesaplanamadı',
+      'Nokta kapasitesi geçersiz.',
+      '2,5 kg',
+    ]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toMatch(/Skor: <span[^>]*>86<\/span>/);
+    expect(html).toMatch(/Skor: <span[^>]*>-<\/span>/);
+  });
+
+  it('sunucu sirasini korur, DEMO yoksa etiketi gizler ve bos durumu gosterir', () => {
+    const ordered = renderToStaticMarkup(<CollectionPriorityCard items={[unknownPoint, mediumPoint]} />);
+    expect(ordered.indexOf('Kuzey Kapı')).toBeLessThan(ordered.indexOf('Kütüphane Önü'));
+    expect(ordered).not.toContain('DEMO');
+
+    const empty = renderToStaticMarkup(<CollectionPriorityCard items={[]} />);
+    expect(empty).toContain('Toplama önceliği kaydı yok');
   });
 });
 

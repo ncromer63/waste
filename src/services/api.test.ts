@@ -87,6 +87,7 @@ describe('API istemcisi', () => {
     await endpoints.operatorDeposits('PENDING');
     await endpoints.verifyDeposit('ID', { verifiedWeightKg: 1, quality: 'good', weightSource: 'MANUAL' });
     await endpoints.rejectDeposit('ID', { reason: 'abc' });
+    await endpoints.collectionPriority();
     await endpoints.adminDashboard();
     await endpoints.latestScaleReading('p');
     await endpoints.depositById('ID');

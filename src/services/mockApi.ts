@@ -6,6 +6,7 @@ import type {
   AdminDashboard,
   CitizenSummary,
   CollectionPoint,
+  CollectionPriority,
   Deposit,
   DepositIn,
   DepositStatus,
@@ -52,7 +53,62 @@ const WASTE_TYPES: WasteType[] = [
 const COLLECTION_POINTS: CollectionPoint[] = [
   { id: 'cp-yemekhane', name: 'Kampüs Yemekhane', address: 'Merkez Kampüs, A Blok Yanı', capacityKg: 120 },
   { id: 'cp-kutuphane', name: 'Kütüphane Önü', address: 'Merkez Kampüs, Kütüphane Girişi', capacityKg: 80 },
+  { id: 'cp-yurt', name: 'Öğrenci Yurdu Girişi', address: 'Merkez Kampüs, B Blok Yurt', capacityKg: 100 },
 ];
+
+function createDemoCollectionPriorities(): CollectionPriority[] {
+  const yemekhane = COLLECTION_POINTS[0]!;
+  const kutuphane = COLLECTION_POINTS[1]!;
+  const yurt = COLLECTION_POINTS[2]!;
+
+  return [
+    {
+      pointId: yemekhane.id,
+      name: yemekhane.name,
+      score: 86,
+      level: 'HIGH',
+      levelReason: 'FULL',
+      pendingCount: 4,
+      pendingDeclaredKg: 114,
+      oldestPendingAt: '2026-12-19T08:30:00.000Z',
+      components: { fill: 95.0, wait: 72.5, energy: 78.0 },
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    },
+    {
+      pointId: kutuphane.id,
+      name: kutuphane.name,
+      score: 54,
+      level: 'MEDIUM',
+      levelReason: 'WAIT_CAP',
+      pendingCount: 2,
+      pendingDeclaredKg: 18.5,
+      oldestPendingAt: '2026-12-17T10:15:00.000Z',
+      components: { fill: 23.1, wait: 100.0, energy: 46.5 },
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    },
+    {
+      pointId: yurt.id,
+      name: yurt.name,
+      score: 18,
+      level: 'LOW',
+      levelReason: 'SCORE',
+      pendingCount: 1,
+      pendingDeclaredKg: 6.2,
+      oldestPendingAt: '2026-12-19T16:45:00.000Z',
+      components: { fill: 6.2, wait: 15.0, energy: 40.0 },
+      includesDemoData: true,
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    },
+  ];
+}
 
 // Backend seed'i ile ayni parola (waste-backend/backend/prisma/seed.ts); Canli moda gecince de calisir.
 export const DEMO_PASSWORD = 'Demo1234!';
@@ -349,6 +405,14 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const statusFilter = url.searchParams.get('status') as DepositStatus | null;
     const filtered = statusFilter ? deposits.filter((d) => d.status === statusFilter) : deposits;
     return filtered.map(stripDeposit) as T;
+  }
+
+  if (method === 'GET' && pathname === '/operator/collection-priority') {
+    const user = requireAuth();
+    if (user.role !== 'OPERATOR' && user.role !== 'ADMIN') {
+      throw new ApiError(403, 'FORBIDDEN', 'Toplama önceliğine yalnızca görevli veya yönetici hesapları erişebilir.');
+    }
+    return createDemoCollectionPriorities() as T;
   }
 
   const verifyMatch = /^\/operator\/deposits\/([^/]+)\/verify$/.exec(pathname);
