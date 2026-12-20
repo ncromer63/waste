@@ -6,6 +6,7 @@ info:
     KodRota 2026 hackathon sozlesmesi. v0.0'da donar; degisiklik icin uc kisinin onayi gerekir.
     Agirliklar istek/yanitta kg (number), veritabaninda tamsayi gram. Emisyon kg CO2e, enerji kWh.
     Zaman ISO 8601 UTC. Oturum HttpOnly cookie (cookieAuth).
+    0.2.0 taslak degisiklik notu (partner kuponu): GIFT_CARD ve UTILITY_BILL etkin; RedeemRequest.subscriberRef (UTILITY_BILL'de zorunlu, duz metin saklanmaz); Redemption.voucher; RewardOffer.faceValueTry; POST /partner/vouchers/redeem (partnerKey).
 servers:
   - url: http://127.0.0.1:3000/api/v1
 security:
@@ -265,13 +266,27 @@ paths:
       summary: "V5 - Puan harca. Tek transaction: bakiye kontrolu + kosullu stok azaltimi + harcama kaydi + kod + REDEEM olayi. Yetersiz bakiye/stok 409; devre disi tur 422."
       description: "idempotencyKey kapsami kullanicidir; (userId, idempotencyKey) benzersizdir ve harcama ile ayni transaction'da kaydedilir. Ayni anahtar + ayni teklif tekrar gonderilirse yeni harcama yapilmaz, onceki Redemption 200 ile doner. Ayni anahtar + farkli teklif 409. Stok 'stock > 0' kosullu guncellemeyle azaltilir; etkilenen satir 0 ise 409."
       parameters: [ { name: offerId, in: path, required: true, schema: { type: string } } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [idempotencyKey], properties: { idempotencyKey: { type: string, minLength: 8, maxLength: 64 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RedeemRequest" } } } }
       responses:
         "201": { description: Yeni harcama, content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
         "200": { description: "Ayni anahtarla tekrar; onceki harcama", content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /partner/vouchers/redeem:
+    post:
+      summary: "V5 - Partner kuponu dogrula ve kullanilmis isaretle (tek kullanimlik). Kimlik X-Partner-Key; PARTNER_DEMO_KEY tanimli degilse 503."
+      security: [ { partnerKey: [] } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 32 } } } } } }
+      responses:
+        "200": { description: Kupon kullanildi, content: { application/json: { schema: { $ref: "#/components/schemas/PartnerVoucher" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { description: "Bilinmeyen kod veya baska partnerin kuponu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "409": { description: VOUCHER_USED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "410": { description: VOUCHER_EXPIRED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
   /rewards/redemptions:
     get:
       summary: "V5 - Harcamalarim"
@@ -281,6 +296,7 @@ components:
   securitySchemes:
     cookieAuth: { type: apiKey, in: cookie, name: waste_session }
     deviceKey: { type: apiKey, in: header, name: X-Device-Key }
+    partnerKey: { type: apiKey, in: header, name: X-Partner-Key }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string } }
   responses:
@@ -574,7 +590,8 @@ components:
         pointCost: { type: integer, minimum: 1 }
         stock: { type: integer, minimum: 0 }
         validUntil: { type: string, format: date-time }
-        enabled: { type: boolean, description: "Faz 1'de GIFT_CARD ve UTILITY_BILL her zaman false" }
+        enabled: { type: boolean }
+        faceValueTry: { type: [integer, "null"], minimum: 1, description: "GIFT_CARD / UTILITY_BILL kupon tutari (TL)" }
         disabledReason: { type: [string, "null"], description: "enabled=false ise kullaniciya gosterilecek neden" }
     Redemption:
       type: object
@@ -586,3 +603,27 @@ components:
         code: { type: string, description: "Tek kullanimlik indirim kodu" }
         createdAt: { type: string, format: date-time }
         eventId: { type: string, description: "Defterdeki REDEEM olayi" }
+        voucher:
+          type: object
+          description: "Yalniz GIFT_CARD / UTILITY_BILL"
+          required: [code, faceValueTry, expiresAt]
+          properties:
+            code: { type: string }
+            faceValueTry: { type: integer, minimum: 1 }
+            expiresAt: { type: string, format: date-time, description: "Harcamadan 90 gun sonra" }
+            subscriberMask: { type: string, examples: ["****1234"], description: "Yalniz UTILITY_BILL; duz abone no donmez" }
+    RedeemRequest:
+      type: object
+      required: [idempotencyKey]
+      properties:
+        idempotencyKey: { type: string, minLength: 8, maxLength: 64 }
+        subscriberRef: { type: string, pattern: "^\\d{6,20}$", description: "UTILITY_BILL'de zorunlu (eksikse 422); duz metin saklanmaz, yalniz HMAC ozeti + son 4 hane maskesi" }
+    PartnerVoucher:
+      type: object
+      required: [code, type, faceValueTry, usedAt]
+      properties:
+        code: { type: string }
+        type: { $ref: "#/components/schemas/RewardType" }
+        faceValueTry: { type: integer }
+        subscriberMask: { type: string }
+        usedAt: { type: string, format: date-time }

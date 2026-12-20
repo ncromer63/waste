@@ -1,5 +1,6 @@
 // Demo verisi. Tekrar calistirilinca cift kayit olusturmaz (upsert).
 // Demo parolalari sadece yerel demo icindir; gercek ortamda kullanilmaz.
+import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { loadCoefficients } from '../src/config/coefficients.ts';
@@ -15,7 +16,6 @@ const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 const VERIFY_DELAY_MS = 20 * MS_PER_MINUTE;
-const PHASE2_DISABLED_REASON = 'Faz 2: hukuki gorus ve kurum anlasmasi bekleniyor';
 
 const SEED_ORG = {
   id: 'org-growtogether-kampus',
@@ -314,7 +314,33 @@ async function seedPendingDeposits(
   return PENDING_DEMO_DEPOSITS.length;
 }
 
+const DEMO_PARTNERS = [
+  { id: 'partner-demo-market', name: 'Demo Market', type: 'GIFT_CARD' },
+  { id: 'partner-demo-dogalgaz', name: 'Demo Dogal Gaz Dagitim', type: 'UTILITY_BILL' },
+] as const;
+
+/** Partner anahtari yalniz PARTNER_DEMO_KEY ortam degiskeninden okunur; DB'ye yalniz SHA-256 ozeti yazilir. */
+async function seedPartners(): Promise<void> {
+  const demoKey = process.env.PARTNER_DEMO_KEY?.trim();
+  for (const partner of DEMO_PARTNERS) {
+    await prisma.partner.upsert({
+      where: { id: partner.id },
+      update: { name: partner.name, type: partner.type },
+      create: partner,
+    });
+    if (!demoKey) continue;
+    const keyHash = createHash('sha256').update(demoKey, 'utf8').digest('hex');
+    await prisma.partnerKey.upsert({
+      where: { partnerId_keyHash: { partnerId: partner.id, keyHash } },
+      update: { revokedAt: null },
+      create: { partnerId: partner.id, keyHash },
+    });
+  }
+  if (!demoKey) console.warn('PARTNER_DEMO_KEY bos: partner anahtari uretilmedi, /partner/vouchers/redeem 503 doner.');
+}
+
 async function seedRewardOffers(now: Date): Promise<number> {
+  await seedPartners();
   const validUntil = new Date(now.getTime() + 180 * MS_PER_DAY);
   const offers = [
     {
@@ -331,27 +357,31 @@ async function seedRewardOffers(now: Date): Promise<number> {
     },
     {
       id: 'offer-hediye-ceki',
-      partnerName: 'Growtogether Partner',
-      title: 'Yesil market hediye ceki',
-      description: 'Anlasmali marketlerde gecerli hediye ceki (DEMO).',
+      partnerName: 'Demo Market',
+      title: 'Yesil market hediye ceki (50 TL)',
+      description: 'Demo Market kasasinda gecerli 50 TL hediye ceki kuponu (DEMO). Kupon partnerde dogrulanir; WASTE nakit odemez.',
       type: 'GIFT_CARD',
       pointCost: 500,
       stock: 50,
       validUntil,
-      enabled: false,
-      disabledReason: PHASE2_DISABLED_REASON,
+      enabled: true,
+      disabledReason: null,
+      partnerId: 'partner-demo-market',
+      faceValueTry: 50,
     },
     {
       id: 'offer-dogalgaz-faturasi',
-      partnerName: 'Enerji Partner',
-      title: 'Dogal gaz faturasi indirimi',
-      description: 'Dogal gaz faturasinda puan mahsubu (DEMO).',
+      partnerName: 'Demo Dogal Gaz Dagitim',
+      title: 'Dogal gaz faturasi indirimi (25 TL)',
+      description: 'Abone numaranla 25 TL fatura indirimi kuponu (DEMO). Indirim dagitim sirketinin kendi sisteminde uygulanir; WASTE fatura uzerinde islem yapmaz.',
       type: 'UTILITY_BILL',
       pointCost: 1000,
       stock: 25,
       validUntil,
-      enabled: false,
-      disabledReason: PHASE2_DISABLED_REASON,
+      enabled: true,
+      disabledReason: null,
+      partnerId: 'partner-demo-dogalgaz',
+      faceValueTry: 25,
     },
   ] as const;
 

@@ -55,6 +55,7 @@ export const rewardOfferOutSchema = z.object({
   validUntil: z.string(),
   enabled: z.boolean(),
   disabledReason: z.string().nullable(),
+  faceValueTry: z.number().int().positive().nullable(),
 });
 export type RewardOfferOut = z.infer<typeof rewardOfferOutSchema>;
 
@@ -64,8 +65,23 @@ export const redeemInSchema = z.object({
     .trim()
     .min(8, 'Islem anahtari en az 8 karakter olmalidir.')
     .max(64, 'Islem anahtari en fazla 64 karakter olmalidir.'),
+  // Yalniz UTILITY_BILL tekliflerinde zorunlu (serviste denetlenir); duz metin saklanmaz.
+  subscriberRef: z
+    .string()
+    .trim()
+    .regex(/^\d{6,20}$/, 'Abone numarasi 6-20 haneli rakam olmalidir.')
+    .optional(),
 });
 export type RedeemIn = z.infer<typeof redeemInSchema>;
+
+/** contracts/openapi.yaml: Redemption.voucher (partner kuponu). */
+export const voucherOutSchema = z.object({
+  code: z.string(),
+  faceValueTry: z.number().int().positive(),
+  expiresAt: z.string(),
+  subscriberMask: z.string().optional(),
+});
+export type VoucherOut = z.infer<typeof voucherOutSchema>;
 
 /** contracts/openapi.yaml: Redemption. */
 export const redemptionOutSchema = z.object({
@@ -75,5 +91,6 @@ export const redemptionOutSchema = z.object({
   code: z.string(),
   createdAt: z.string(),
   eventId: z.string(),
+  voucher: voucherOutSchema.optional(),
 });
 export type RedemptionOut = z.infer<typeof redemptionOutSchema>;

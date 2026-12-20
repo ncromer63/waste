@@ -148,18 +148,18 @@ model UserKey {
 }
 
 model LedgerEvent {
-  seq        Int      @id @default(autoincrement())
-  eventId    String   @unique @default(cuid())
-  type       String // EARN | REDEEM | EXPIRE | ADJUST
-  commitment String
-  prevHash   String
-  hash       String   @unique
-  day        String // YYYY-MM-DD UTC
-  canonical  String
-  co2eAvoidedG Int @default(0)
-  energyWh     Int @default(0)
-  isDemo       Boolean @default(false)
-  createdAt  DateTime @default(now())
+  seq          Int      @id @default(autoincrement())
+  eventId      String   @unique @default(cuid())
+  type         String // EARN | REDEEM | EXPIRE | ADJUST
+  commitment   String
+  prevHash     String
+  hash         String   @unique
+  day          String // YYYY-MM-DD UTC
+  canonical    String
+  co2eAvoidedG Int      @default(0)
+  energyWh     Int      @default(0)
+  isDemo       Boolean  @default(false)
+  createdAt    DateTime @default(now())
 
   @@index([day])
 }
@@ -217,6 +217,29 @@ model OrgInvite {
   @@index([orgId])
 }
 
+model Partner {
+  id        String        @id @default(cuid())
+  name      String
+  type      String // GIFT_CARD | UTILITY_BILL | DISCOUNT_CODE
+  createdAt DateTime      @default(now())
+  keys      PartnerKey[]
+  offers    RewardOffer[]
+  vouchers  Redemption[]
+}
+
+// Yalniz SHA-256 ozeti saklanir; ham anahtar hicbir yerde tutulmaz.
+model PartnerKey {
+  id        String    @id @default(cuid())
+  partnerId String
+  keyHash   String
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  partner   Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerId, keyHash])
+  @@index([keyHash])
+}
+
 model RewardOffer {
   id             String       @id @default(cuid())
   partnerName    String
@@ -228,6 +251,9 @@ model RewardOffer {
   validUntil     DateTime
   enabled        Boolean      @default(false)
   disabledReason String?
+  partnerId      String?
+  faceValueTry   Int?
+  partner        Partner?     @relation(fields: [partnerId], references: [id])
   redemptions    Redemption[]
 }
 
@@ -240,9 +266,18 @@ model Redemption {
   idempotencyKey String
   ledgerSeq      Int?
   createdAt      DateTime    @default(now())
+  // Partner kuponu (GIFT_CARD / UTILITY_BILL). Abone no duz metin saklanmaz: HMAC ozeti + maske.
+  partnerId      String?
+  faceValueTry   Int?
+  expiresAt      DateTime?
+  usedAt         DateTime?
+  subscriberHash String?
+  subscriberMask String?
   user           User        @relation(fields: [userId], references: [id])
   offer          RewardOffer @relation(fields: [offerId], references: [id])
+  partner        Partner?    @relation(fields: [partnerId], references: [id])
 
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
+  @@index([partnerId, code])
 }

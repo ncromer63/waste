@@ -232,7 +232,7 @@ export async function eraseUserAccount(input: {
     });
     await tx.deposit.updateMany({ where: { userId: input.userId }, data: { userId: tombstone.id } });
     await tx.redemption.updateMany({
-      where: { userId: input.userId }, data: { userId: tombstone.id, ledgerSeq: null },
+      where: { userId: input.userId }, data: { userId: tombstone.id, ledgerSeq: null, subscriberHash: null, subscriberMask: null },
     });
     // SPEND anahtari eski userId'yi icerir; dolayli bagi da kaldir.
     const transactions = await tx.pointTransaction.findMany({

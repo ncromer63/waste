@@ -12,6 +12,7 @@ import { adminRouter } from './modules/admin/routes.ts';
 import { createScaleRouter } from './modules/scale/routes.ts';
 import { createPriorityRouter } from './modules/priority/routes.ts';
 import { createLedgerRouter, type LedgerRouterOptions } from './modules/ledger/routes.ts';
+import { createPartnerRouter } from './modules/partner/routes.ts';
 import { createOrgsRouter } from './modules/orgs/routes.ts';
 import type { CollectionPriorityCalculator } from './modules/priority/types.ts';
 
@@ -23,6 +24,8 @@ export interface AppOptions
   scaleReadingLimit?: number;
   collectionPriorityCalculator?: CollectionPriorityCalculator;
   clock?: () => Date;
+  partnerDemoKey?: string;
+  partnerRedeemLimit?: number;
 }
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
@@ -60,6 +63,13 @@ export function createApp(options: AppOptions = {}): Express {
   api.use('/auth', createAuthRouter(options));
   api.use(createWasteRouter(options));
   api.use(createRewardsRouter({ now: options.clock }));
+  api.use(
+    createPartnerRouter({
+      now: options.clock,
+      demoKey: options.partnerDemoKey,
+      limit: options.partnerRedeemLimit,
+    }),
+  );
   api.use(
     createLedgerRouter({
       now: options.clock,

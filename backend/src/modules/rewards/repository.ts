@@ -33,6 +33,8 @@ export interface RewardOfferRow {
   validUntil: Date;
   enabled: boolean;
   disabledReason: string | null;
+  partnerId: string | null;
+  faceValueTry: number | null;
 }
 
 export interface RedemptionWithOfferRow {
@@ -44,6 +46,10 @@ export interface RedemptionWithOfferRow {
   idempotencyKey: string;
   ledgerSeq: number | null;
   createdAt: Date;
+  partnerId: string | null;
+  faceValueTry: number | null;
+  expiresAt: Date | null;
+  subscriberMask: string | null;
   offer: RewardOfferRow;
 }
 

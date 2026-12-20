@@ -50,9 +50,15 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 ### 5. Kapalı devre sadakat
 - Puan: WASTE içinde geçerli, **nakde çevrilmez, devredilemez**, son kullanma 12 ay (katsayıdan, `config/coefficients.json` `loyalty`).
 - Seviye (rozet): toplam doğrulanmış kg eşiklerine göre (Fidan / Filiz / Ağaç / Orman); hesap engine'de.
-- Ödül teklifi (`RewardOffer`): partner kurum, puan bedeli, stok, geçerlilik, tür `DISCOUNT_CODE` (Faz 1). `GIFT_CARD` ve `UTILITY_BILL` türleri şemada tanımlı ama **devre dışı** (avukat ve EPDK/dağıtım şirketi anlaşması gelene kadar).
+- Ödül teklifi (`RewardOffer`): partner kurum, puan bedeli, stok, geçerlilik, tür `DISCOUNT_CODE` (Faz 1). `GIFT_CARD` ve `UTILITY_BILL` türleri V5'te **etkin** (aşağıdaki "Partner kuponu" modeliyle; hukuki görüş ve partner anlaşması pilotta teyit edilecek).
 - Harcama (`Redemption`): tek transaction'da bakiye kontrolü + koşullu stok azaltımı (`stock > 0`, etkilenen satır 0 ise 409) + harcama kaydı (`point_transaction` SPEND) + tek kullanımlık kod + `REDEEM` defter olayı. `(userId, idempotencyKey)` benzersiz: aynı anahtar + aynı teklif önceki sonucu döndürür, farklı teklif 409. SQLite'ta yazımlar sıralıdır; PostgreSQL'de transaction `Serializable` yalıtımla koşar.
 - Seviye eşikleri (doğrulanmış kg): Fidan 0, Filiz 25, Ağaç 100, Orman 500 (`config/coefficients.json` `loyalty`; ürün kararı).
+
+#### Partner kuponu (V5)
+- Puan para değildir; 6493 kapsamında elektronik para/ödeme aracı sayılmaz (varsayım, avukatla teyit edilecek). Harcama sonucu WASTE bir **partner kuponu** üretir; kuponu partner (perakende zinciri / doğal gaz dağıtım şirketi) kendi sisteminde doğrular ve uygular. WASTE nakit ödemez, fatura üzerinde işlem yapmaz.
+- GIFT_CARD: kupon kodu + tutar (`faceValueTry`, teklifte tanımlı) + 90 gün geçerlilik. UTILITY_BILL: ek olarak zorunlu `subscriberRef` (6-20 hane rakam). Düz metin hiçbir tabloda/logda/defterde tutulmaz; yalnız HMAC-SHA256 özeti ve son 4 hane maskesi saklanır. HMAC anahtarı `AUTH_SECRET`'tan HKDF ile "subscriber" etiketiyle türetilir (AUTH_SECRET doğrudan kullanılmaz). Hesap silinince özet ve maske temizlenir. Küçük rakam uzayı nedeniyle özet, anahtar sızarsa kaba kuvvetle çözülebilir; bu yüzden anahtar ayrı türetilir ve özet yanıtlara girmez.
+- Partner ucu `POST /partner/vouchers/redeem`: kimlik `X-Partner-Key`; DB'de yalnız SHA-256 özeti, karşılaştırma `timingSafeEqual`. `PARTNER_DEMO_KEY` ortamda yoksa uç 503. Kupon tek kullanımlık (koşullu `updateMany`); başka partnerin/bilinmeyen kod 404, kullanılmış 409, süresi dolmuş 410; dakikada 60 istek sınırı. Yanıtta kişisel veri yok (UTILITY_BILL için yalnız maske).
+- Demo partner adları "Demo" önekli ve gerçek şirket değildir.
 
 ### 6. Ölçek (100 → 100 bin)
 - Veritabanı: PostgreSQL (Prisma provider değişimi + `docker-compose.yml`); SQLite yalnız yerel demo/test profili olarak kalabilir (ayrı şema dosyası yerine tek şema + provider ortam değişkeniyle değil, Prisma kısıtı nedeniyle `schema.postgres.prisma` üretimi betikle — uygulama kartında doğrulanacak).
