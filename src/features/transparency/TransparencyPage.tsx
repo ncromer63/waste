@@ -1,7 +1,9 @@
+import { RefreshButton } from '../../components/ui/RefreshButton.tsx';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge, EVENT_TYPE_LABELS } from '../../components/ui/Badges.tsx';
+import { ImpactPanel } from '../../components/ui/ImpactPanel.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
@@ -261,41 +263,35 @@ function TransparencySummaryBody({ summary }: { summary: TransparencySummary }) 
   }
 
   return (
-    <section aria-label="Toplam şeffaflık özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/70">Doğrulanmış Atık</p>
-        <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
-          {summary.verifiedKg !== null ? formatKg(summary.verifiedKg) : '—'}
-        </p>
-        <p className="mt-1 text-xs text-ink/70">{summary.days} kapanmış gün</p>
-      </div>
-
-      <div className="rounded-[var(--radius-card)] border border-brand/20 bg-support/55 p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/75">Önlenen Emisyon (Tahmini)</p>
-        <p className="mt-2 text-2xl font-semibold tracking-tight text-brand">
-          {summary.co2eAvoidedKg !== null ? formatCo2e(summary.co2eAvoidedKg) : '—'}
-        </p>
-        <p className="mt-1 text-xs text-ink/75">Sürüm {summary.coefficientVersion}</p>
-      </div>
-
-      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/70">Teorik Enerji (Tahmini)</p>
-        <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
-          {summary.energyKwh !== null ? formatKwh(summary.energyKwh) : '—'}
-        </p>
-        <p className="mt-1 text-xs text-ink/70">Brüt kimyasal potansiyel</p>
-      </div>
-
-      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/70">Kayıt Sayısı / Son Kayıt</p>
-        <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
-          {summary.eventCount !== null ? formatNumber(summary.eventCount) : '—'}
-        </p>
-        <p className="mt-1 font-mono text-xs text-ink/70">
-          {summary.lastHash ? `#${summary.lastSeq ?? '—'} · ${shortenHash(summary.lastHash, 6, 4)}` : 'Henüz kayıt yok'}
-        </p>
-      </div>
-    </section>
+    <ImpactPanel
+      ariaLabel="Toplam şeffaflık özeti"
+      label="Önlenen Emisyon (Tahmini)"
+      value={summary.co2eAvoidedKg !== null ? formatCo2e(summary.co2eAvoidedKg) : '—'}
+      hint={`Sürüm ${summary.coefficientVersion}`}
+      rows={[
+        {
+          label: 'Doğrulanmış Atık',
+          tone: 'lagoon',
+          value: summary.verifiedKg !== null ? formatKg(summary.verifiedKg) : '—',
+          hint: `${summary.days} kapanmış gün`,
+        },
+        {
+          label: 'Teorik Enerji (Tahmini)',
+          tone: 'sprout',
+          value: summary.energyKwh !== null ? formatKwh(summary.energyKwh) : '—',
+          hint: 'Brüt kimyasal potansiyel',
+        },
+        {
+          label: 'Kayıt Sayısı / Son Kayıt',
+          value: summary.eventCount !== null ? formatNumber(summary.eventCount) : '—',
+          hint: (
+            <span className="font-mono">
+              {summary.lastHash ? `#${summary.lastSeq ?? '—'} · ${shortenHash(summary.lastHash, 6, 4)}` : 'Henüz kayıt yok'}
+            </span>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -419,8 +415,7 @@ export function TransparencyPage() {
   return (
     <div className="space-y-10">
       <div className="max-w-3xl space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand">Herkese Açık Şeffaflık</p>
-        <h1 className="text-4xl font-semibold tracking-tight text-deep sm:text-5xl">
+        <h1 className="page-title">
           Şeffaf Defter ve Makbuz Doğrulama
         </h1>
         <p className="text-sm leading-relaxed text-ink/80 sm:text-base">
@@ -483,7 +478,7 @@ export function TransparencyPage() {
                 type="button"
                 disabled={!selectedEventId || verifying}
                 onClick={() => void loadAndVerifyOwnReceipt(selectedEventId)}
-                className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
+                className="rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
               >
                 {verifying ? 'Doğrulanıyor…' : 'Doğrula'}
               </button>
@@ -499,7 +494,7 @@ export function TransparencyPage() {
             <Link
               to="/giris"
               state={{ from: queryEventId ? `/seffaflik?eventId=${encodeURIComponent(queryEventId)}` : '/seffaflik' }}
-              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+              className="rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
               Giriş yap
             </Link>
@@ -541,7 +536,7 @@ export function TransparencyPage() {
             <button
               type="submit"
               disabled={verifying}
-              className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="rounded-action bg-brand px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               {verifying ? 'Doğrulanıyor…' : 'Makbuzu Doğrula'}
             </button>
@@ -560,14 +555,7 @@ export function TransparencyPage() {
               Kapanmış her günün değişmez özeti (Merkle kökü) burada yayımlanır; kişisel veri içermez.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={refresh}
-            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
-          >
-            <Icon name="refresh-cw" className="h-3.5 w-3.5" />
-            Yenile
-          </button>
+          <RefreshButton onRefresh={refresh} />
         </div>
 
         {data ? <TransparencyDaysList days={data.days} /> : null}

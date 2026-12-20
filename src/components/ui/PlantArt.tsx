@@ -19,7 +19,7 @@ function Leaf({ x, y, rotate = 0, flip = false, scale = 1, light = false }: {
   );
 }
 
-function Tree({ x, base, scale = 1 }: { x: number; base: number; scale?: number }) {
+export function Tree({ x, base, scale = 1 }: { x: number; base: number; scale?: number }) {
   return (
     <g transform={`translate(${x} ${base}) scale(${scale})`}>
       <path d="M0 0v-34" stroke="var(--color-gold-bright)" strokeWidth="6" strokeLinecap="round" />

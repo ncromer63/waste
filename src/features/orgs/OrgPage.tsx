@@ -1,7 +1,9 @@
+import { RefreshButton } from '../../components/ui/RefreshButton.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, ORG_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { CountUp } from '../../components/ui/CountUp.tsx';
+import { ImpactPanel } from '../../components/ui/ImpactPanel.tsx';
 import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
@@ -36,7 +38,7 @@ export function OrgInviteBanner({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand">Yeni Davet Kodu</p>
+          <p className="text-xs font-semibold text-brand">Yeni Davet Kodu</p>
           <p className="mt-1 text-xs text-deep">
             Bu davet kodu <strong>yalnızca bir kez gösterilir</strong>; kapattıktan sonra tekrar görüntülenemez. Şimdi
             kopyalayıp üyelerinizle paylaşın.
@@ -113,7 +115,7 @@ export function OrgDashboardPanel({
             type="button"
             disabled={invitePending}
             onClick={onCreateInvite}
-            className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
+            className="rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
           >
             {invitePending ? 'Üretiliyor…' : 'Davet Kodu Üret'}
           </button>
@@ -128,33 +130,29 @@ export function OrgDashboardPanel({
           sayısı 5’e ulaşınca görünür.
         </div>
       ) : (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
-          <p className="text-xs text-ink/70">Doğrulanmış Atık</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            <CountUp value={dashboard.verifiedKg} format={formatKg} />
-          </p>
-        </div>
-        <div className="rounded-2xl border border-brand/20 bg-support/60 p-4">
-          <p className="text-xs text-ink/75">Önlenen Emisyon (Tahmini)</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand">
-            <CountUp value={dashboard.co2eAvoidedKg} format={formatCo2e} />
-          </p>
-        </div>
-        <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
-          <p className="text-xs text-ink/70">Teorik Enerji (Tahmini)</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            <CountUp value={dashboard.energyKwh} format={formatKwh} />
-          </p>
-        </div>
-        <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
-          <p className="text-xs text-ink/70">Toplam Puan</p>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            <CountUp value={dashboard.points} format={formatPoints} />
-          </p>
-          <p className="mt-0.5 text-xs text-ink/70">{dashboard.memberCount} aktif üye</p>
-        </div>
-      </div>
+        <ImpactPanel
+          ariaLabel="Kurum etki özeti"
+          label="Önlenen Emisyon (Tahmini)"
+          value={<CountUp value={dashboard.co2eAvoidedKg} format={formatCo2e} />}
+          rows={[
+            {
+              label: 'Doğrulanmış Atık',
+              tone: 'lagoon',
+              value: <CountUp value={dashboard.verifiedKg} format={formatKg} />,
+            },
+            {
+              label: 'Teorik Enerji (Tahmini)',
+              tone: 'sprout',
+              value: <CountUp value={dashboard.energyKwh} format={formatKwh} />,
+            },
+            {
+              label: 'Toplam Puan',
+              tone: 'gold',
+              value: <CountUp value={dashboard.points} format={formatPoints} />,
+              hint: `${dashboard.memberCount} aktif üye`,
+            },
+          ]}
+        />
       )}
 
       {/* Takma adli liderlik tablosu */}
@@ -332,21 +330,13 @@ export function OrgPage() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Kurumsal Katkı</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Kurumlarım</h1>
+          <h1 className="page-title">Kurumlarım</h1>
           <p className="mt-2 text-sm text-ink/80">
             Kampüs, belediye, işletme, okul veya apartman topluluğu oluşturun ya da davet koduyla mevcut bir kuruma
             katılın.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleRefresh}
-          className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-deep transition hover:bg-support"
-        >
-          <Icon name="refresh-cw" className="h-3.5 w-3.5" />
-          Yenile
-        </button>
+        <RefreshButton onRefresh={handleRefresh} />
       </div>
 
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
@@ -380,7 +370,7 @@ export function OrgPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSelectedOrgId(m.organization.id)}
-                      className={`rounded-full border px-4 py-2 text-left text-xs font-semibold transition ${
+                      className={`rounded-action border px-4 py-2 text-left text-xs font-semibold transition ${
                         active
                           ? 'border-brand bg-brand text-white'
                           : 'border-ink/15 bg-white text-deep hover:bg-support'
@@ -422,7 +412,7 @@ export function OrgPage() {
           className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
         >
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Kurum Oluştur</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-deep">Yeni Kurum Oluştur</h2>
             <p className="mt-1 text-xs text-ink/75">
               Kurumu oluşturduğunuzda otomatik olarak Kurum Yöneticisi olursunuz.
             </p>
@@ -468,7 +458,7 @@ export function OrgPage() {
           <button
             type="submit"
             disabled={createPending}
-            className="w-full rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
+            className="w-full rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50"
           >
             {createPending ? 'Oluşturuluyor…' : 'Kurum Oluştur'}
           </button>
@@ -479,7 +469,7 @@ export function OrgPage() {
           className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
         >
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-deep">Davet Koduyla Katıl</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-deep">Davet Koduyla Katıl</h2>
             <p className="mt-1 text-xs text-ink/75">
               Kurum yöneticinizden aldığınız davet kodunu girerek topluluğa katılın.
             </p>
@@ -511,7 +501,7 @@ export function OrgPage() {
           <button
             type="submit"
             disabled={joinPending}
-            className="w-full rounded-full border border-brand bg-white px-5 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
+            className="w-full rounded-action border border-brand bg-white px-5 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white disabled:opacity-50"
           >
             {joinPending ? 'Katılınıyor…' : 'Kuruma Katıl'}
           </button>

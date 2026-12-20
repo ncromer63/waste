@@ -65,6 +65,8 @@ export function AppLayout() {
   const previousPath = useRef(pathname);
   const { pending: busy, error, run } = useSubmit();
   const navLinks = getNavLinks(user?.role ?? null);
+  const tabs = navLinks.filter((item) => !item.desktopOnly);
+  const activeTab = tabs.findIndex((item) => item.to === pathname);
 
   useEffect(() => {
     document.title = `${PAGE_TITLES[pathname] ?? 'Sayfa bulunamadı'} · WASTE`;
@@ -88,7 +90,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-ink lg:pb-0">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-canvas pb-16 text-ink lg:pb-0">
       <a
         href="#icerik"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand"
@@ -117,7 +119,7 @@ export function AppLayout() {
               <span className="sm:hidden">
                 <DemoBadge />
               </span>
-              <span className="hidden sm:inline">
+              <span className="hidden sm:inline-flex">
                 <DemoBadge label="DEMO MODU" />
               </span>
             </span>
@@ -128,6 +130,16 @@ export function AppLayout() {
             aria-label="Ana gezinme"
             className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-ink/10 bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:static lg:min-w-0 lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0"
           >
+            {activeTab >= 0 ? (
+              <span aria-hidden="true" className="pointer-events-none absolute inset-x-1 top-1 lg:hidden">
+                <span
+                  className="tab-marker flex justify-center"
+                  style={{ width: `${100 / tabs.length}%`, transform: `translateX(${activeTab * 100}%)` }}
+                >
+                  <span className="h-7 w-12 rounded-full bg-hill-far" />
+                </span>
+              </span>
+            ) : null}
             {navLinks.map((item) => (
               <NavLink
                 key={item.to}
@@ -142,9 +154,7 @@ export function AppLayout() {
                 }
               >
                 <span
-                  className={`grid h-7 w-12 place-items-center rounded-full transition-colors lg:hidden ${
-                    pathname === item.to ? 'bg-support' : ''
-                  }`}
+                  className="relative grid h-7 w-12 place-items-center lg:hidden"
                 >
                   <Icon name={item.icon} className="h-5 w-5" />
                 </span>
@@ -158,7 +168,7 @@ export function AppLayout() {
               <>
                 <Link
                   to="/hesabim"
-                  className="hidden max-w-32 truncate font-medium text-deep hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:inline"
+                  className="hidden max-w-32 truncate font-medium text-deep hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:inline-flex"
                   title="Hesabım"
                 >
                   {user.name}
@@ -183,7 +193,7 @@ export function AppLayout() {
             ) : (
               <Link
                 to="/giris"
-                className="rounded-full bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="min-h-9 rounded-action bg-brand px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
                 Giriş
               </Link>

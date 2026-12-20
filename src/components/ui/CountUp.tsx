@@ -12,10 +12,20 @@ function canAnimate(): boolean {
  * Sunucudan gelen degeri sayarak gosterir; hesap yapmaz. Ilk cizimde ve animasyon yoksa dogrudan
  * son deger yazilir. Deger degisince eski degerden yenisine gecer.
  */
-export function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+export function CountUp({
+  value,
+  format,
+  inView = false,
+}: {
+  value: number;
+  format: (n: number) => string;
+  /** Ekranin altindaki sayi, kullanici oraya gelince sayar. */
+  inView?: boolean;
+}) {
   const [shown, setShown] = useState(value);
   /** Ekranda o an yazan deger; yeni animasyon buradan baslar. */
   const current = useRef(0);
+  const box = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     const show = (n: number) => {
@@ -27,21 +37,40 @@ export function CountUp({ value, format }: { value: number; format: (n: number) 
       show(value);
       return;
     }
-    const startedAt = performance.now();
-    let frame = requestAnimationFrame(function tick(now) {
+    let startedAt = 0;
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function tick(now: number) {
       const t = Math.min(1, Math.max(0, (now - startedAt) / DURATION_MS));
       const eased = 1 - (1 - t) ** 4;
       show(t === 1 ? value : start + (value - start) * eased);
       if (t < 1) frame = requestAnimationFrame(tick);
-    });
-    show(start);
-    // Sekme arka plana gecerse kare gelmez; yarim sayi ekranda kalmasin.
-    const timer = setTimeout(() => show(value), DURATION_MS + 200);
+    }
+    function run() {
+      startedAt = performance.now();
+      show(start);
+      frame = requestAnimationFrame(tick);
+      // Sekme arka plana gecerse kare gelmez; yarim sayi ekranda kalmasin.
+      timer = setTimeout(() => show(value), DURATION_MS + 200);
+    }
+    let observer: IntersectionObserver | undefined;
+    const el = box.current;
+    // Gorunene dek son deger yazar.
+    if (!el || el.getBoundingClientRect().top < window.innerHeight) run();
+    else {
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer?.disconnect();
+        run();
+      });
+      observer.observe(el);
+    }
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(frame);
       clearTimeout(timer);
     };
   }, [value]);
 
-  return <>{format(shown)}</>;
+  return inView ? <span ref={box}>{format(shown)}</span> : <>{format(shown)}</>;
 }

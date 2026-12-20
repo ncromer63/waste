@@ -1,3 +1,4 @@
+import { RefreshButton } from '../../components/ui/RefreshButton.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
@@ -93,7 +94,7 @@ export function DepositPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Atık Teslimi Oluştur</h1>
+        <h1 className="page-title">Atık Teslimi Oluştur</h1>
         <p className="mt-2 text-sm text-ink/80">
           Organik atığınızı toplama noktasına götürmeden önce kayıt oluşturun; görevli tartımı sonrası doğrulanır.
         </p>
@@ -126,7 +127,7 @@ export function DepositPage() {
             onSubmit={handleSubmit}
             className="space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] lg:col-span-2"
           >
-            <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Teslim Talebi</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-deep">Yeni Teslim Talebi</h2>
 
             <div ref={resultRef} tabIndex={-1} className="outline-none empty:hidden">
               {requestError ? <ErrorAlert message={requestError} /> : null}
@@ -271,7 +272,7 @@ export function DepositPage() {
             <button
               type="submit"
               disabled={submitting || wasteTypes.length === 0 || points.length === 0}
-              className="w-full rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full rounded-action bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Gönderiliyor…' : 'Teslim Talebi Oluştur'}
             </button>
@@ -280,15 +281,8 @@ export function DepositPage() {
           {/* Teslim Gecmisi */}
           <section className="space-y-4 lg:col-span-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold tracking-tight text-deep">Teslim Geçmişim ({deposits.length})</h2>
-              <button
-                type="button"
-                onClick={refresh}
-                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
-              >
-                <Icon name="refresh-cw" className="h-3.5 w-3.5" />
-                Yenile
-              </button>
+              <h2 className="text-2xl font-semibold tracking-tight text-deep">Teslim Geçmişim ({deposits.length})</h2>
+              <RefreshButton onRefresh={refresh} />
             </div>
 
             {deposits.length === 0 ? (

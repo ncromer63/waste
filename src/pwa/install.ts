@@ -44,7 +44,8 @@ export function getInstallWay(): InstallWay {
 export async function promptInstall(): Promise<void> {
   const event = deferred;
   deferred = null;
-  await event?.prompt();
+  // Tarayici pencereyi acmazsa dugme hata firlatmasin; kart yeniden cizilir.
+  await event?.prompt().catch(() => undefined);
   notify();
 }
 

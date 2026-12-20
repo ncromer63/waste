@@ -21,7 +21,7 @@ export function InstallCard() {
         <button
           type="button"
           onClick={() => void promptInstall()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:bg-deep"
+          className="inline-flex min-h-11 items-center gap-2 rounded-action bg-brand px-5 text-sm font-semibold text-white transition hover:bg-deep"
         >
           <Icon name="package-plus" className="h-4 w-4" />
           Uygulamayı kur

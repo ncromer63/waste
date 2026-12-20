@@ -30,7 +30,7 @@ export function EraseAccountSection({
       className="space-y-4 rounded-[var(--radius-card)] border border-danger/25 bg-white p-6 shadow-[var(--shadow-card)] sm:p-8"
     >
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-danger">KVKK md. 7 · Silme Hakkı</p>
+        <p className="text-xs font-semibold text-danger">KVKK md. 7 · Silme Hakkı</p>
         <h2 id="erase-account-heading" className="mt-1 text-2xl font-semibold tracking-tight text-deep">
           Verilerimi Sil
         </h2>
@@ -65,7 +65,7 @@ export function EraseAccountSection({
         <button
           type="submit"
           disabled={!canErase}
-          className="rounded-full bg-danger px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+          className="rounded-action bg-danger px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
         >
           {pending ? 'Siliniyor…' : 'Verilerimi Kalıcı Olarak Sil'}
         </button>
@@ -107,8 +107,7 @@ export function AccountPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand">Hesap ve Gizlilik</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Hesabım</h1>
+        <h1 className="page-title">Hesabım</h1>
         <p className="mt-2 text-sm text-ink/80">
           Profil bilgilerinizi görüntüleyin ve KVKK kapsamındaki silme hakkınızı doğrudan yönetin.
         </p>
@@ -121,7 +120,7 @@ export function AccountPage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-semibold tracking-tight text-deep">{user.name}</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-deep">{user.name}</h2>
               <p className="mt-1 text-sm text-ink/75">{user.email}</p>
             </div>
             <RoleBadge role={user.role} />
@@ -131,20 +130,20 @@ export function AccountPage() {
             {user.role === 'CITIZEN' ? (
               <Link
                 to="/cuzdan"
-                className="rounded-full border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
+                className="rounded-action border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
               >
                 Cüzdan ve Makbuzlar
               </Link>
             ) : null}
             <Link
               to="/kurum"
-              className="rounded-full border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
+              className="rounded-action border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
             >
               Kurumlarım
             </Link>
             <Link
               to="/kvkk"
-              className="rounded-full border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
+              className="rounded-action border border-ink/15 bg-canvas px-4 py-2 font-semibold text-deep transition hover:bg-support"
             >
               KVKK Aydınlatma Metni
             </Link>

@@ -4,7 +4,7 @@ import { DemoBadge, isDemoDeposit, StatusBadge } from '../../components/ui/Badge
 import { CountUp } from '../../components/ui/CountUp.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
-import { StatCard } from '../../components/ui/StatCard.tsx';
+import { ImpactPanel } from '../../components/ui/ImpactPanel.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints, formatSignedPoints } from '../../services/format.ts';
@@ -46,7 +46,7 @@ export function CitizenDashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
+            <h1 className="page-title">
               Merhaba{user ? `, ${user.name}` : ''}
             </h1>
             {includesDemo ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
@@ -59,13 +59,13 @@ export function CitizenDashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Link
             to="/cuzdan"
-            className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
+            className="rounded-action border border-ink/15 bg-white flex-1 whitespace-nowrap px-2.5 sm:flex-none sm:px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
           >
             Cüzdan ve Makbuzlar
           </Link>
           <Link
             to="/teslim"
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            className="inline-flex items-center gap-2 rounded-action bg-brand flex-1 whitespace-nowrap px-2.5 sm:flex-none sm:px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
           >
             <Icon name="package-plus" className="h-4 w-4" />
             Yeni teslim oluştur
@@ -97,8 +97,8 @@ export function CitizenDashboardPage() {
           <div className="grid gap-8 lg:grid-cols-3">
             <section className="space-y-4 lg:col-span-2">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-semibold tracking-tight text-deep">Son Teslimlerim</h2>
-                <Link to="/teslim" className="inline-block py-1.5 text-xs font-semibold text-brand underline hover:text-deep">
+                <h2 className="text-2xl font-semibold tracking-tight text-deep">Son Teslimlerim</h2>
+                <Link to="/teslim" className="inline-flex min-h-11 items-center sm:min-h-7 inline-block py-1.5 text-xs font-semibold text-brand underline hover:text-deep">
                   Tümünü gör / yeni oluştur
                 </Link>
               </div>
@@ -148,7 +148,7 @@ export function CitizenDashboardPage() {
             </section>
 
             <section className="space-y-4">
-              <h2 className="text-xl font-semibold tracking-tight text-deep">Puan Defteri</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-deep">Puan Defteri</h2>
               {data.transactions === null ? (
                 <EmptyState title="Puan defteri alınamadı" description="Puan hareketleri şu anda alınamıyor; sayfa birazdan kendiliğinden yeniden deneyecek." />
               ) : data.transactions.length === 0 ? (
@@ -184,53 +184,38 @@ export function CitizenDashboardPage() {
 /** Ana Metrik (en buyuk sayi: onlenen CO2e) ve destekleyici kartlar */
 export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
   return (
-    <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <StatCard
-        emphasis
-        icon="leaf"
-        label="Önlenen Emisyon (Tahmini Potansiyel)"
-        value={<CountUp value={summary.co2eAvoidedKg} format={formatCo2e} />}
-        badge={
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand">
-            ANA İKLİM METRİĞİ
-          </span>
-        }
-        hint={`Kaynak: ${summary.methodology.climateSource} · Katsayı sürümü: ${summary.methodology.coefficientVersion}`}
-      />
-
-      <StatCard
-        icon="award"
-        tone="gold"
-        label="WASTE Puanı"
-        value={<CountUp value={summary.pointsBalance} format={formatPoints} />}
-        hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
-      />
-
-      <StatCard
-        icon="scale"
-        tone="lagoon"
-        label="Doğrulanmış Atık"
-        value={<CountUp value={summary.verifiedKg} format={formatKg} />}
-        hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
-      />
-
-      <StatCard
-        icon="zap"
-        tone="sprout"
-        label="Teorik Biyogaz Enerjisi"
-        value={<CountUp value={summary.energyKwh} format={formatKwh} />}
-        badge={
-          <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
-            Örnek katsayı
-          </span>
-        }
-        hint="Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir."
-      />
-
-      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-support/50 p-5 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-1">
-        <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
-        {summary.methodology.note}
-      </div>
-    </section>
+    <ImpactPanel
+      ariaLabel="İklim ve puan özeti"
+      label="Önlenen Emisyon (Tahmini Potansiyel)"
+      value={<CountUp value={summary.co2eAvoidedKg} format={formatCo2e} />}
+      hint={`Kaynak: ${summary.methodology.climateSource} · Katsayı sürümü: ${summary.methodology.coefficientVersion}`}
+      rows={[
+        {
+          label: 'WASTE Puanı',
+          tone: 'gold',
+          value: <CountUp value={summary.pointsBalance} format={formatPoints} />,
+          hint: 'Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur.',
+        },
+        {
+          label: 'Doğrulanmış Atık',
+          tone: 'lagoon',
+          value: <CountUp value={summary.verifiedKg} format={formatKg} />,
+          hint: `Bekleyen teslim sayısı: ${summary.pendingCount}`,
+        },
+        {
+          label: 'Teorik Biyogaz Enerjisi',
+          tone: 'sprout',
+          value: <CountUp value={summary.energyKwh} format={formatKwh} />,
+          badge: <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">Örnek katsayı</span>,
+          hint: 'Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir.',
+        },
+      ]}
+      note={
+        <>
+          <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
+          {summary.methodology.note}
+        </>
+      }
+    />
   );
 }

@@ -205,7 +205,7 @@ export function OperatorPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">Görevli Doğrulama Paneli</h1>
+          <h1 className="page-title">Görevli Doğrulama Paneli</h1>
           <p className="mt-2 text-sm text-ink/80">
             Toplama noktasındaki bekleyen atık teslimlerini tartın, kalite seçin ve doğrulayın veya gerekçeyle reddedin.
           </p>
@@ -225,7 +225,7 @@ export function OperatorPage() {
               type="button"
               aria-pressed={filter === item.key}
               onClick={() => setFilter(item.key)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-9 rounded-action px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === item.key
                   ? 'bg-brand text-white'
                   : 'border border-ink/15 bg-white text-ink hover:bg-support'
@@ -270,7 +270,7 @@ export function OperatorPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-semibold text-deep">{d.wasteType.name}</h2>
+                      <h2 className="text-xl font-semibold text-deep">{d.wasteType.name}</h2>
                       <StatusBadge status={d.status} />
                       {isDemoDeposit(d) ? <DemoBadge /> : null}
                     </div>
@@ -293,14 +293,14 @@ export function OperatorPage() {
                       type="button"
                       id={`verify-${d.id}`}
                       onClick={() => openVerify(d)}
-                      className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep"
+                      className="rounded-action bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep"
                     >
                       Tart ve Doğrula
                     </button>
                     <button
                       type="button"
                       onClick={() => openReject(d)}
-                      className="rounded-full border border-danger/35 bg-white px-5 py-2 text-sm font-semibold text-danger transition hover:bg-danger/5"
+                      className="rounded-action border border-danger/35 bg-white px-5 py-2 text-sm font-semibold text-danger transition hover:bg-danger/5"
                     >
                       Gerekçeyle Reddet
                     </button>
@@ -430,7 +430,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => submitVerify(d.id)}
-                        className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
+                        className="rounded-action bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
                       >
                         {actionBusy && !reading ? 'Doğrulanıyor…' : needsReviewNote ? 'Notla Tekrar Gönder' : 'Onayla ve Doğrula'}
                       </button>
@@ -438,7 +438,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => cancelForm(d.id)}
-                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                        className="rounded-action border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
                       </button>
@@ -473,7 +473,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => submitReject(d.id)}
-                        className="rounded-full bg-danger px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        className="rounded-action bg-danger px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
                       >
                         {actionBusy ? 'Reddediliyor…' : 'Reddi Onayla (0 WP)'}
                       </button>
@@ -481,7 +481,7 @@ export function OperatorPage() {
                         type="button"
                         disabled={actionBusy}
                         onClick={() => cancelForm(d.id)}
-                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                        className="rounded-action border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-ink hover:bg-canvas"
                       >
                         Vazgeç
                       </button>

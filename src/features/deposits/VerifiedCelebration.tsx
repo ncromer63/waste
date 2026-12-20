@@ -37,7 +37,7 @@ export function CelebrationCard({ deposit, onClose }: { deposit: Deposit; onClos
           {hasPoints ? (
             <Link
               to="/magaza"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-deep transition hover:bg-white"
+              className="inline-flex min-h-11 items-center gap-2 rounded-action bg-accent px-5 text-sm font-semibold text-deep transition hover:bg-white"
             >
               <Icon name="gift" className="h-4 w-4" />
               Ödüllere bak
@@ -46,7 +46,7 @@ export function CelebrationCard({ deposit, onClose }: { deposit: Deposit; onClos
           <button
             type="button"
             onClick={onClose}
-            className="min-h-11 rounded-full border border-white/35 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
+            className="min-h-11 rounded-action border border-white/35 px-5 text-sm font-semibold text-white transition hover:bg-white/10"
           >
             Kapat
           </button>

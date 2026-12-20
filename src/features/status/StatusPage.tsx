@@ -36,7 +36,7 @@ export function StatusPage() {
             <img src="/brand/WASTE_Uygulama_Ikonu.png" alt="WASTE" className="h-14 w-14 rounded-2xl object-contain" />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-3xl font-semibold tracking-tight text-deep">Sistem Durumu</h1>
+                <h1 className="page-title">Sistem Durumu</h1>
                 {mode === 'demo' ? <DemoBadge label="DEMO" /> : null}
               </div>
               <p className="mt-1 text-sm text-ink/80">
@@ -48,13 +48,13 @@ export function StatusPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={user ? ROLE_HOME[user.role] : '/giris'}
-              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+              className="rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
             >
               {user ? (user.role === 'CITIZEN' ? 'Cüzdanıma git' : 'Panelime git') : 'Giriş yap / kayıt ol'}
             </Link>
             <Link
               to="/"
-              className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
+              className="rounded-action border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support"
             >
               Ana Sayfa
             </Link>

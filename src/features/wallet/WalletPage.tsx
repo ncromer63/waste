@@ -1,3 +1,4 @@
+import { RefreshButton } from '../../components/ui/RefreshButton.tsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { EVENT_TYPE_LABELS } from '../../components/ui/Badges.tsx';
@@ -46,7 +47,7 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
       <div className="forest-panel grid items-center gap-6 p-6 text-white sm:grid-cols-[1fr_auto] sm:p-8">
         <div className="min-w-0">
           <p className="text-sm text-white/85">Kullanılabilir Bakiye</p>
-          <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight text-gold-bright sm:text-6xl">
+          <p className="mt-1 text-5xl font-semibold tabular-nums tracking-tight font-display text-gold-bright sm:text-6xl">
             <CountUp value={loyalty.balance} format={formatPoints} />
           </p>
           <p className="mt-2 text-xs text-white/85">Parasal değeri yoktur; nakde çevrilmez.</p>
@@ -54,14 +55,14 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
               to="/magaza"
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-white"
+              className="inline-flex items-center gap-2 rounded-action bg-accent px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-white"
             >
               <Icon name="gift" className="h-4 w-4" />
               Ödül Mağazası
             </Link>
             <Link
               to="/vatandas"
-              className="rounded-full border border-white/35 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              className="rounded-action border border-white/35 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
             >
               Etki Özeti
             </Link>
@@ -71,7 +72,7 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
         <div className="flex items-center gap-4 sm:flex-col sm:gap-1 sm:text-center">
           <PlantArt level={loyalty.level} className="h-28 w-28 shrink-0 sm:h-36 sm:w-40" />
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">{meta.label} Seviyesi</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">{meta.label} Seviyesi</h2>
             <p className="text-xs text-white/85">{meta.subtitle}</p>
           </div>
         </div>
@@ -107,14 +108,12 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
               <li
                 key={level}
                 aria-current={i === levelIndex ? 'step' : undefined}
-                className={`rounded-2xl px-2 py-2.5 text-center text-xs font-semibold ${
-                  i === levelIndex
-                    ? 'bg-brand text-white'
-                    : i < levelIndex
-                      ? 'bg-support text-brand'
-                      : 'border border-dashed border-ink/20 text-ink/75'
+                className={`rounded-action px-1 pb-2.5 pt-1 text-center text-xs font-semibold sm:text-sm ${
+                  i === levelIndex ? 'bg-support text-brand' : 'text-ink/80'
                 }`}
               >
+                {/* Ulasilmayan seviye soluk durur */}
+                <PlantArt level={level} className={`mx-auto h-16 w-full sm:h-24 ${i > levelIndex ? 'opacity-35 grayscale' : ''}`} />
                 {LEVEL_META[level].label}
               </li>
             ))}
@@ -185,7 +184,7 @@ export function LimitsCard({ limits }: { limits: MyLimits }) {
       className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
     >
       <div>
-        <h2 className="text-lg font-semibold tracking-tight text-deep">Puan kazandıran miktar sınırlarım</h2>
+        <h2 className="text-xl font-semibold tracking-tight text-deep">Puan kazandıran miktar sınırlarım</h2>
         <p className="mt-1 text-xs text-ink/75">
           Bir hanenin üretebileceği miktara göre üst sınır vardır; sınırın üstündeki teslim kaydedilir ve iklim etkisine sayılır ama puan
           kazandırmaz.
@@ -236,7 +235,7 @@ export function ReceiptRow({ item }: { item: ReceiptSummary }) {
         <Link
           to={`/seffaflik?eventId=${encodeURIComponent(item.eventId)}`}
           aria-label={`Doğrula: ${EVENT_TYPE_LABELS[item.type]} #${item.seq}`}
-          className="rounded-full border border-brand/25 bg-support/60 px-3.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white"
+          className="min-h-9 rounded-action border border-brand/25 bg-support/60 px-3.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white"
         >
           Doğrula
         </Link>
@@ -294,8 +293,7 @@ export function WalletPage() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Cüzdanım</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
+          <h1 className="page-title">
             Seviye, Makbuzlar ve Harcamalar
           </h1>
           <p className="mt-2 text-sm text-ink/80">
@@ -305,19 +303,12 @@ export function WalletPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/teslim"
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            className="inline-flex items-center gap-2 rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
           >
             <Icon name="package-plus" className="h-4 w-4" />
             Yeni teslim oluştur
           </Link>
-          <button
-            type="button"
-            onClick={refresh}
-            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-medium text-deep transition hover:bg-support"
-          >
-            <Icon name="refresh-cw" className="h-3.5 w-3.5" />
-            Yenile
-          </button>
+          <RefreshButton onRefresh={refresh} />
         </div>
       </div>
 
@@ -336,10 +327,10 @@ export function WalletPage() {
             {/* Makbuzlar listesi */}
             <section aria-labelledby="receipts-heading" className="space-y-4 lg:col-span-7">
               <div className="flex items-center justify-between">
-                <h2 id="receipts-heading" className="text-xl font-semibold tracking-tight text-deep">
+                <h2 id="receipts-heading" className="text-2xl font-semibold tracking-tight text-deep">
                   Makbuzlarım
                 </h2>
-                <Link to="/seffaflik" className="text-xs font-semibold text-brand underline hover:text-deep">
+                <Link to="/seffaflik" className="inline-flex min-h-11 items-center sm:min-h-7 text-xs font-semibold text-brand underline hover:text-deep">
                   Doğrulama aracı
                 </Link>
               </div>
@@ -372,7 +363,7 @@ export function WalletPage() {
                         type="button"
                         aria-disabled={loadingMore}
                         onClick={() => void handleLoadMore()}
-                        className="rounded-full border border-ink/15 bg-white px-5 py-2 text-xs font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
+                        className="rounded-action border border-ink/15 bg-white px-5 py-2 text-xs font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
                       >
                         {loadingMore ? 'Yükleniyor…' : 'Daha fazla göster'}
                       </button>
@@ -385,10 +376,10 @@ export function WalletPage() {
             {/* Harcamalar listesi */}
             <section aria-labelledby="redemptions-heading" className="space-y-4 lg:col-span-5">
               <div className="flex items-center justify-between">
-                <h2 id="redemptions-heading" className="text-xl font-semibold tracking-tight text-deep">
+                <h2 id="redemptions-heading" className="text-2xl font-semibold tracking-tight text-deep">
                   Harcamalarım
                 </h2>
-                <Link to="/magaza" className="text-xs font-semibold text-brand underline hover:text-deep">
+                <Link to="/magaza" className="inline-flex min-h-11 items-center sm:min-h-7 text-xs font-semibold text-brand underline hover:text-deep">
                   Mağazaya git
                 </Link>
               </div>

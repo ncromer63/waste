@@ -56,7 +56,7 @@ export function EmptyState({
       {actionTo && actionLabel ? (
         <Link
           to={actionTo}
-          className="mt-5 inline-flex items-center justify-center rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="mt-5 inline-flex items-center justify-center rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {actionLabel}
         </Link>
@@ -82,7 +82,7 @@ export function ErrorAlert({ message, onRetry }: { message: string; onRetry?: ()
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-full border border-danger/35 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+          className="min-h-9 rounded-action border border-danger/35 bg-white px-3.5 py-1.5 text-xs font-semibold text-danger transition hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
         >
           Tekrar dene
         </button>
@@ -135,13 +135,13 @@ export function UnauthorizedState({
         <Link
           to="/giris"
           state={signedIn ? undefined : { from: pathname + search }}
-          className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {signedIn ? 'Hesap değiştir' : 'Giriş yap'}
         </Link>
         <Link
           to={homeTo ?? '/'}
-          className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="rounded-action border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {homeTo === '/cuzdan' ? 'Cüzdanıma dön' : homeTo ? 'Panelime dön' : 'Ana sayfaya dön'}
         </Link>

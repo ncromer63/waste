@@ -99,7 +99,7 @@ export function AuthPage() {
     <section className="mx-auto max-w-md space-y-8">
       <div className="flex flex-col items-center text-center">
         <img src="/brand/WASTE_Ana_Logo_Kucuk.png" alt="WASTE" className="h-14 w-auto object-contain" />
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-deep">
+        <h1 className="mt-4 page-title">
           {audience === 'corporate' ? 'Kurumsal Giriş ve Kayıt' : 'WASTE Hesabınız'}
         </h1>
         <p className="mt-1.5 text-sm text-ink/75">Bugünün atıkları, yarının enerjisi.</p>
@@ -115,7 +115,7 @@ export function AuthPage() {
           </span>
           <Link
             to={ROLE_HOME[user.role]}
-            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            className="inline-flex items-center gap-2 rounded-action bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
           >
             {user.role === 'CITIZEN' ? 'Cüzdanıma git' : 'Panelime git'}
             <Icon name="arrow-right" className="h-4 w-4" />
@@ -309,7 +309,7 @@ export function AuthPage() {
           {audience === 'corporate' && tab === 'register' ? (
             <div className="space-y-4 border-t border-ink/10 pt-4">
               <fieldset className="space-y-2">
-                <legend className="text-xs font-semibold uppercase tracking-wider text-brand">
+                <legend className="text-xs font-semibold text-brand">
                   Kurum Adımı
                 </legend>
                 <div className="grid grid-cols-2 gap-2">
@@ -416,7 +416,7 @@ export function AuthPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-action bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting
               ? 'İşleniyor…'

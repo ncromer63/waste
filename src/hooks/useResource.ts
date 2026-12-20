@@ -16,6 +16,8 @@ export function useResource<T>(load: () => Promise<T>, pollMs?: number) {
     return () => resource.stop();
   }, [load, pollMs]);
 
-  const refresh = useCallback(() => void current.current?.refresh(), []);
+  const refresh = useCallback(async () => {
+    await current.current?.refresh();
+  }, []);
   return { ...state, refresh };
 }

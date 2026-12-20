@@ -61,7 +61,7 @@ export function StoreOfferCard({
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-brand">
+          <span className="flex items-center gap-2.5 text-xs font-semibold text-brand">
             <span className={`grid h-10 w-10 place-items-center rounded-xl ${offer.enabled ? 'bg-gold-soft text-gold' : 'bg-ink/5 text-ink/75'}`}>
               <Icon name={offer.enabled ? REWARD_ICONS[offer.type] : 'lock'} className="h-5 w-5" />
             </span>
@@ -73,7 +73,7 @@ export function StoreOfferCard({
         </div>
 
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-deep">{offer.title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-deep">{offer.title}</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-ink/75">{offer.description}</p>
         </div>
 
@@ -84,9 +84,9 @@ export function StoreOfferCard({
         ) : null}
       </div>
 
-      <div className="mt-6 space-y-3 border-t border-ink/10 pt-4">
+      <div className="ticket-cut relative -mx-6 mt-6 space-y-3 border-t-2 border-dashed border-ink/15 px-6 pt-5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-semibold tracking-tight text-brand">
+          <span className="font-display text-3xl font-bold tracking-tight text-brand">
             {formatPoints(offer.pointCost)}
           </span>
           <span className="text-xs text-ink/70">
@@ -122,7 +122,7 @@ export function StoreOfferCard({
           type="button"
           disabled={unavailable || insufficient}
           onClick={() => onSelect?.(offer)}
-          className="w-full rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:bg-ink/20 disabled:text-ink/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="w-full rounded-action bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:bg-ink/20 disabled:text-ink/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           {!offer.enabled
             ? 'Şu An Kapalı'
@@ -320,8 +320,7 @@ export function StorePage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">Ödül Mağazası</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
+          <h1 className="page-title">
             Puanlarınızı Yerel Faydaya Dönüştürün
           </h1>
           <p className="mt-2 text-sm text-ink/80 max-w-2xl">
@@ -333,7 +332,7 @@ export function StorePage() {
         {data ? (
           <div className="forest-panel flex w-full items-center justify-between gap-4 rounded-[var(--radius-card)] px-6 py-4 sm:w-auto sm:flex-col sm:items-end sm:gap-0">
             <span className="text-xs text-white/85">Mevcut Bakiyeniz</span>
-            <span className="text-3xl font-semibold tabular-nums tracking-tight text-gold-bright">
+            <span className="text-3xl font-semibold tabular-nums tracking-tight font-display text-gold-bright">
               <CountUp value={data.loyalty.balance} format={formatPoints} />
             </span>
           </div>
@@ -359,7 +358,7 @@ export function StorePage() {
           <LeafBurst />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand">Harcama Tamamlandı</p>
+              <p className="text-xs font-semibold text-brand">Harcama Tamamlandı</p>
               <h2 className="mt-1 text-2xl font-semibold tracking-tight text-deep">
                 {completed.offer.partnerName} — {completed.offer.title}
               </h2>
@@ -370,7 +369,7 @@ export function StorePage() {
             <button
               type="button"
               onClick={() => setCompleted(null)}
-              className="rounded-full border border-ink/15 bg-white px-3.5 py-1.5 text-xs font-medium text-deep hover:bg-canvas"
+              className="min-h-9 rounded-action border border-ink/15 bg-white px-3.5 py-1.5 text-xs font-medium text-deep hover:bg-canvas"
             >
               Kapat
             </button>
@@ -436,10 +435,10 @@ export function StorePage() {
         >
           <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+              <p className="text-xs font-semibold text-brand">
                 {attempt.offer.partnerName}
               </p>
-              <h2 id="redeem-dialog-title" className="mt-1 text-xl font-semibold tracking-tight text-deep">
+              <h2 id="redeem-dialog-title" className="mt-1 text-2xl font-semibold tracking-tight text-deep">
                 {attempt.offer.title}
               </h2>
               <p className="mt-2 text-sm text-ink/80">
@@ -458,7 +457,7 @@ export function StorePage() {
                 type="button"
                 aria-disabled={redeeming}
                 onClick={closeConfirm}
-                className="rounded-full border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
+                className="rounded-action border border-ink/15 bg-white px-5 py-2 text-sm font-semibold text-deep transition hover:bg-support aria-disabled:opacity-50"
               >
                 Vazgeç
               </button>
@@ -466,7 +465,7 @@ export function StorePage() {
                 type="button"
                 aria-disabled={redeeming}
                 onClick={() => void handleConfirmRedeem()}
-                className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep aria-disabled:opacity-50"
+                className="rounded-action bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep aria-disabled:opacity-50"
               >
                 {redeeming ? 'İşleniyor…' : `${formatPoints(attempt.offer.pointCost)} ile Onayla`}
               </button>
