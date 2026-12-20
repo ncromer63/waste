@@ -70,8 +70,9 @@ paths:
       summary: Kendi teslimlerim (yeniden eskiye)
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: cursor, in: query, description: "Opak sayfa imleci (onceki yanitin X-Next-Cursor basligi)", schema: { type: string, maxLength: 200 } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+        "200": { description: OK, headers: { X-Next-Cursor: { description: "Sonraki sayfa varsa opak imlec; yoksa baslik yok", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
   /deposits/{id}:
     get:
       summary: Tek teslim (sahibi, OPERATOR, ADMIN)
@@ -84,8 +85,10 @@ paths:
       summary: Gorevlinin noktasindaki teslimler (ADMIN tumunu gorur)
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/DepositStatus" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 200 } }
+        - { name: cursor, in: query, description: "Opak sayfa imleci (onceki yanitin X-Next-Cursor basligi)", schema: { type: string, maxLength: 200 } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
+        "200": { description: OK, headers: { X-Next-Cursor: { description: "Sonraki sayfa varsa opak imlec; yoksa baslik yok", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Deposit" } } } } }
         "403": { $ref: "#/components/responses/Error" }
   /operator/deposits/{id}/verify:
     post:
@@ -125,8 +128,11 @@ paths:
   /rewards/transactions:
     get:
       summary: Puan defteri
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 200 } }
+        - { name: cursor, in: query, description: "Opak sayfa imleci (onceki yanitin X-Next-Cursor basligi)", schema: { type: string, maxLength: 200 } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PointTransaction" } } } } }
+        "200": { description: OK, headers: { X-Next-Cursor: { description: "Sonraki sayfa varsa opak imlec; yoksa baslik yok", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PointTransaction" } } } } }
   /admin/dashboard:
     get:
       summary: Yonetim ozeti (yalniz VERIFIED; ADMIN)
@@ -160,7 +166,7 @@ paths:
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
       responses:
-        "200": { description: "Tarih azalan", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransparencyDay" } } } } }
+        "200": { description: "Tarih azalan", headers: { Cache-Control: { description: "public, max-age=30 (surec ici 30 sn onbellek)", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransparencyDay" } } } } }
   /transparency/days/{date}:
     get:
       summary: "V5 - Tek gunun ozeti, koku ve hash zinciri ucu (girissiz)"
@@ -175,13 +181,13 @@ paths:
       summary: "V5 - Kapanmis tum gunlerin toplam etkisi (girissiz; ana sayfa sayaclari). Toplam farkli katilimci 5'ten azsa suppressed=true ve sayilar null."
       security: []
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencySummary" } } } }
+        "200": { description: OK, headers: { Cache-Control: { description: "public, max-age=30 (surec ici 30 sn onbellek)", schema: { type: string } } }, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencySummary" } } } }
   /transparency/stats:
     get:
       summary: "V5 - Kaynakli kamu istatistikleri (config/public-stats.json; kaynak, tarih, lisans)"
       security: []
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PublicStat" } } } } }
+        "200": { description: OK, headers: { Cache-Control: { description: "public, max-age=600 (surec ici 10 dk onbellek)", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PublicStat" } } } } }
   /me/receipts:
     get:
       summary: "V5 - Kendi defter olaylarim (makbuz ozeti), cursor sayfali"
@@ -277,11 +283,11 @@ paths:
     post:
       summary: "V5 - Partner kuponu dogrula ve kullanilmis isaretle (tek kullanimlik). Kimlik X-Partner-Key; PARTNER_DEMO_KEY tanimli degilse 503."
       security: [ { partnerKey: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 32 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 32 }, subscriberRef: { type: string, pattern: "^[0-9]{6,20}$", description: "UTILITY_BILL kuponlarinda zorunlu; sunucu HMAC ozetini saklananla karsilastirir, uyusmazsa 404. GIFT_CARD icin gerekmez." } } } } } }
       responses:
         "200": { description: Kupon kullanildi, content: { application/json: { schema: { $ref: "#/components/schemas/PartnerVoucher" } } } }
         "401": { $ref: "#/components/responses/Error" }
-        "404": { description: "Bilinmeyen kod veya baska partnerin kuponu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Bilinmeyen kod, baska partnerin kuponu veya UTILITY_BILL icin eksik/uyusmayan subscriberRef", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: VOUCHER_USED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "410": { description: VOUCHER_EXPIRED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422": { $ref: "#/components/responses/Error" }
@@ -290,8 +296,11 @@ paths:
   /rewards/redemptions:
     get:
       summary: "V5 - Harcamalarim"
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 200 } }
+        - { name: cursor, in: query, description: "Opak sayfa imleci (onceki yanitin X-Next-Cursor basligi)", schema: { type: string, maxLength: 200 } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Redemption" } } } } }
+        "200": { description: OK, headers: { X-Next-Cursor: { description: "Sonraki sayfa varsa opak imlec; yoksa baslik yok", schema: { type: string } } }, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Redemption" } } } } }
 components:
   securitySchemes:
     cookieAuth: { type: apiKey, in: cookie, name: waste_session }
@@ -356,7 +365,7 @@ components:
         quality: { $ref: "#/components/schemas/Quality" }
         weightSource: { $ref: "#/components/schemas/WeightSource" }
         notes: { type: string, maxLength: 300 }
-        reviewNote: { type: string, maxLength: 300, description: "verifiedWeightKg 8 kg ustundeyse zorunlu, en az 10 karakter (config limits)" }
+        reviewNote: { type: string, maxLength: 300, description: "verifiedWeightKg 8 kg ustundeyse zorunlu, en az 10 karakter (config limits). Kisisel veri yazmayin; hesap silinirken temizlenir." }
     Deposit:
       type: object
       required: [id, wasteType, collectionPoint, declaredWeightKg, capped, status, isDemo, createdAt]
