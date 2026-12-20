@@ -189,7 +189,10 @@ export function AppLayout() {
             <ErrorAlert message={error} />
           </div>
         ) : null}
-        <Outlet />
+        {/* Mod (DEMO/Canli) degisince sayfa yeniden baglanir; ilk acilista DEMO'da yuklenen veri canliya gecince kalmaz. */}
+        <div key={mode}>
+          <Outlet />
+        </div>
       </main>
 
       <footer className="border-t border-ink/10 bg-white py-10 text-xs text-ink/75">

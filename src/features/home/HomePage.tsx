@@ -143,11 +143,11 @@ export function HomeImpactSection({
             <div>
               <h3 className="text-xl font-semibold tracking-tight text-deep">Türkiye Bağlamı</h3>
               <p className="mt-1 text-sm text-ink/75">
-                Açık kamu raporlarına dayalı referans göstergeler (tahmini ulusal veriler).
+                TÜİK resmi istatistikleri; kaynak, yıl ve lisansıyla.
               </p>
             </div>
             <span className="rounded-full border border-ink/10 bg-white px-3 py-1 text-xs font-medium text-ink/75">
-              Tahmini · Kaynaklı Kamu Verisi
+              Resmi istatistik · Kaynaklı
             </span>
           </div>
 
@@ -161,11 +161,11 @@ export function HomeImpactSection({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-ink/70">{stat.year}</span>
                     <span className="rounded-full bg-support px-2.5 py-0.5 text-[11px] font-medium text-deep">
-                      Tahmini
+                      Resmi
                     </span>
                   </div>
                   <p className="mt-3 text-3xl font-semibold tracking-tight text-deep">
-                    {formatNumber(stat.value, 1)}{' '}
+                    {formatNumber(stat.value, 2)}{' '}
                     <span className="text-base font-medium text-ink/70">{stat.unit}</span>
                   </p>
                   <p className="mt-2 text-sm text-ink/85">{stat.label}</p>
@@ -349,8 +349,7 @@ export function HomePage() {
           İlk doğrulanmış tesliminle başla.
         </h2>
         <p className="mt-3 max-w-lg text-sm text-ink/80">
-          Ücretsiz bireysel hesap açın veya kurumunuzu birkaç saniyede kaydedin. Tüm verileriniz KVKK ilkeleriyle
-          korunur.
+          Ücretsiz bireysel hesap açın veya kurumunuzu birkaç saniyede kaydedin. Verilerinizin nasıl işlendiğini KVKK Aydınlatma Metni’nde görebilirsiniz.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link

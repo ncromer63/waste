@@ -116,40 +116,52 @@ const COLLECTION_POINTS: CollectionPoint[] = [
   { id: 'cp-kutuphane', name: 'Kütüphane Önü', address: 'Merkez Kampüs, Kütüphane Girişi', capacityKg: 80 },
 ];
 
+// Backend config/public-stats.json ile ayni, birincil kaynaktan dogrulanmis kayitlar (TUIK bulten 54134).
 const PUBLIC_STATS: PublicStat[] = [
   {
-    key: 'tr_annual_food_waste_mt',
-    label: 'Türkiye yıllık tahmini hane gıda atığı',
-    value: 7.7,
-    unit: 'milyon ton/yıl',
+    key: 'tr_municipal_waste_collected_2024',
+    label: "Türkiye'de belediyelerin topladığı atık",
+    value: 32300000,
+    unit: 'ton/yıl',
     year: 2024,
-    source: 'UNEP Food Waste Index Report 2024',
-    sourceUrl: 'https://www.unep.org/resources/publication/food-waste-index-report-2024',
-    retrievedAt: '2026-12-01',
-    license: 'CC BY 4.0',
+    source: 'TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)',
+    sourceUrl: 'https://veriportali.tuik.gov.tr/tr/press/54134',
+    retrievedAt: '2026-12-20',
+    license: 'TÜİK resmi istatistiği; kaynak gösterilerek kullanılır'
   },
   {
-    key: 'tr_per_capita_food_waste_kg',
-    label: 'Kişi başı yıllık tahmini gıda atığı (hane)',
-    value: 89,
-    unit: 'kg/kişi/yıl',
+    key: 'tr_municipal_waste_per_capita_2024',
+    label: 'Kişi başı günlük toplanan belediye atığı',
+    value: 1.09,
+    unit: 'kg/kişi/gün',
     year: 2024,
-    source: 'UNEP Food Waste Index Report 2024',
-    sourceUrl: 'https://www.unep.org/resources/publication/food-waste-index-report-2024',
-    retrievedAt: '2026-12-01',
-    license: 'CC BY 4.0',
+    source: 'TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)',
+    sourceUrl: 'https://veriportali.tuik.gov.tr/tr/press/54134',
+    retrievedAt: '2026-12-20',
+    license: 'TÜİK resmi istatistiği; kaynak gösterilerek kullanılır'
   },
   {
-    key: 'tr_municipal_organic_share',
-    label: 'Belediye atıklarında organik bileşen payı (yaklaşık)',
-    value: 52,
+    key: 'tr_municipal_waste_to_dumpsites_2024',
+    label: 'Belediye çöplüklerine giden toplanan atık payı',
+    value: 10.9,
     unit: '%',
-    year: 2022,
-    source: 'TÜİK Belediye Atık İstatistikleri',
-    sourceUrl: 'https://data.tuik.gov.tr/',
-    retrievedAt: '2026-12-01',
-    license: 'Açık Kamu Verisi',
+    year: 2024,
+    source: 'TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)',
+    sourceUrl: 'https://veriportali.tuik.gov.tr/tr/press/54134',
+    retrievedAt: '2026-12-20',
+    license: 'TÜİK resmi istatistiği; kaynak gösterilerek kullanılır'
   },
+  {
+    key: 'tr_compost_recovered_2024',
+    label: 'Kompost tesislerinde geri kazanılan atık',
+    value: 124000,
+    unit: 'ton/yıl',
+    year: 2024,
+    source: 'TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)',
+    sourceUrl: 'https://veriportali.tuik.gov.tr/tr/press/54134',
+    retrievedAt: '2026-12-20',
+    license: 'TÜİK resmi istatistiği; kaynak gösterilerek kullanılır'
+  }
 ];
 
 // Backend seed'i ile ayni parola; Canli moda gecince de calisir.
