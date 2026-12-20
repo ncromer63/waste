@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cursorQuerySchema } from '../../shared/pagination.ts';
 import { methodologyOutSchema } from '../../shared/methodology.ts';
 
 export { methodologyOutSchema, type MethodologyOut } from '../../shared/methodology.ts';
@@ -94,3 +95,9 @@ export const redemptionOutSchema = z.object({
   voucher: voucherOutSchema.optional(),
 });
 export type RedemptionOut = z.infer<typeof redemptionOutSchema>;
+
+/** GET /rewards/transactions ve /rewards/redemptions: istege bagli cursor + limit (varsayilan 200). */
+export const listPageQuerySchema = z.object({
+  cursor: cursorQuerySchema,
+  limit: z.coerce.number().int().min(1).max(200).default(200),
+});

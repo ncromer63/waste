@@ -112,6 +112,7 @@ model Deposit {
   @@index([userId, status, verifiedAt])
   @@index([pointId, status])
   @@index([status, verifiedAt])
+  @@index([status, createdAt])
 }
 
 model PointTransaction {
@@ -138,6 +139,7 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([entityType, entityId])
+  @@index([createdAt])
 }
 
 model UserKey {
@@ -255,6 +257,8 @@ model RewardOffer {
   faceValueTry   Int?
   partner        Partner?     @relation(fields: [partnerId], references: [id])
   redemptions    Redemption[]
+
+  @@index([enabled, pointCost])
 }
 
 model Redemption {

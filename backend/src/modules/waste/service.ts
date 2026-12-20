@@ -47,6 +47,7 @@ import {
   type WasteTypeOut,
 } from './schemas.ts';
 import { parseOutput } from '../../shared/output.ts';
+import { toKeysetPage, type KeysetCursor, type KeysetPage } from '../../shared/pagination.ts';
 import { assertDailyDepositRoom, currentPeriods, readUsedKg } from './limits.ts';
 
 // Modul yuklenirken dogrulanir; gecersiz katsayilarla sunucu baslamaz.
@@ -128,9 +129,13 @@ export async function createDeposit(
   return toDepositOut(row);
 }
 
-export async function listMyDeposits(user: AuthUser, limit: number): Promise<DepositOut[]> {
-  const rows = await findDepositsByUser(user.id, limit);
-  return rows.map(toDepositOut);
+export async function listMyDeposits(
+  user: AuthUser,
+  limit: number,
+  cursor?: KeysetCursor,
+): Promise<KeysetPage<DepositOut>> {
+  const page = toKeysetPage(await findDepositsByUser(user.id, limit + 1, cursor), limit);
+  return { items: page.rows.map(toDepositOut), nextCursor: page.nextCursor };
 }
 
 /** Sahibi, noktasinin OPERATOR'u ve ADMIN gorur; digerleri icin 404 (varlik sizdirilmaz). */
@@ -149,8 +154,12 @@ function operatorIdFor(user: AuthUser): string | undefined {
 export async function listOperatorDeposits(
   user: AuthUser,
   status: DepositStatus | undefined,
-): Promise<DepositOut[]> {
-  return (await findOperatorDeposits(operatorIdFor(user), status)).map(toDepositOut);
+  limit: number,
+  cursor?: KeysetCursor,
+): Promise<KeysetPage<DepositOut>> {
+  const rows = await findOperatorDeposits(operatorIdFor(user), status, limit + 1, cursor);
+  const page = toKeysetPage(rows, limit);
+  return { items: page.rows.map(toDepositOut), nextCursor: page.nextCursor };
 }
 
 function throwIfAlreadyDecided(status: string): void {

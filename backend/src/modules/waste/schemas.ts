@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cursorQuerySchema } from '../../shared/pagination.ts';
 
 /** contracts/openapi.yaml: WasteType. Motor katsayilari (ts/vs/bmp) bilerek yok. */
 export const wasteTypeOutSchema = z.object({
@@ -35,6 +36,7 @@ export type DepositIn = z.infer<typeof depositInSchema>;
 
 /** GET /deposits/me?limit= : 1..100, varsayilan 20. */
 export const depositListQuerySchema = z.object({
+  cursor: cursorQuerySchema,
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
@@ -43,6 +45,8 @@ export type DepositStatus = z.infer<typeof depositStatusSchema>;
 
 export const operatorDepositListQuerySchema = z.object({
   status: depositStatusSchema.optional(),
+  cursor: cursorQuerySchema,
+  limit: z.coerce.number().int().min(1).max(200).default(200),
 });
 
 export const verifyInSchema = z.object({

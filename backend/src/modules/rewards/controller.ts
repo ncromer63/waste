@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
-import { redeemInSchema } from './schemas.ts';
+import { setNextCursorHeader } from '../../shared/pagination.ts';
+import { listPageQuerySchema, redeemInSchema } from './schemas.ts';
 import {
   getCitizenSummary,
   getMyLoyalty,
@@ -14,7 +15,10 @@ export const getMeSummary: RequestHandler = async (req, res) => {
 };
 
 export const getMyPointTransactions: RequestHandler = async (req, res) => {
-  res.json(await listMyPointTransactions(req.user!));
+  const { cursor, limit } = listPageQuerySchema.parse(req.query);
+  const page = await listMyPointTransactions(req.user!, limit, cursor);
+  setNextCursorHeader(res, page.nextCursor);
+  res.json(page.items);
 };
 
 export function createRewardsControllers(now: () => Date) {
@@ -33,7 +37,10 @@ export function createRewardsControllers(now: () => Date) {
   };
 
   const getMyRedemptions: RequestHandler = async (req, res) => {
-    res.json(await listMyRedemptions(req.user!));
+    const { cursor, limit } = listPageQuerySchema.parse(req.query);
+    const page = await listMyRedemptions(req.user!, limit, cursor);
+    setNextCursorHeader(res, page.nextCursor);
+    res.json(page.items);
   };
 
   return {

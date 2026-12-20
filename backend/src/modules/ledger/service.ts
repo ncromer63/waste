@@ -65,6 +65,16 @@ const DEFAULT_PUBLIC_STATS_PATH = fileURLToPath(
 
 const coefficients = loadCoefficients();
 
+/**
+ * Defterin "surumu": olay eklenince ya da gun muhurlenince artar. Girissiz seffaflik onbellekleri
+ * bu sayac degisince gecersiz olur (surec ici; cok surecli kurulumda TTL ust sinirdir).
+ */
+let ledgerGeneration = 0;
+export const getLedgerGeneration = (): number => ledgerGeneration;
+const bumpLedgerGeneration = (): void => {
+  ledgerGeneration += 1;
+};
+
 const round3 = (value: number): number => Math.round(value * 1000) / 1000;
 
 export interface AppendLedgerEventInput {
@@ -122,6 +132,7 @@ export async function appendEvent(
   const commitment = computeCommitment(userKey, canonicalJson);
   const hash = computeEventHash(prevHash, nextSeq, input.type, commitment);
 
+  bumpLedgerGeneration();
   const created = await insertLedgerEvent(tx, {
     seq: nextSeq,
     eventId,
@@ -153,7 +164,9 @@ export async function sealDay(day: string, now: Date = new Date()): Promise<Dail
   if (!isValidIsoDay(day)) return null;
   if (now.getTime() < Date.parse(`${day}T00:00:00.000Z`) + MS_PER_DAY + SEAL_GRACE_MS) return null;
 
-  return runLedgerTransaction(async (tx) => {
+  let createdNow = false;
+  const sealed = await runLedgerTransaction(async (tx) => {
+    createdNow = false;
     const existing = await findDailyRootByDay(day, tx);
     if (existing) return existing;
 
@@ -189,6 +202,7 @@ export async function sealDay(day: string, now: Date = new Date()): Promise<Dail
 
     const includesDemoData = events.some((e) => e.isDemo) || linkedTransactions.some((t) => t.user.isDemo);
 
+    createdNow = true;
     return insertDailyRoot({
       day,
       root,
@@ -206,6 +220,8 @@ export async function sealDay(day: string, now: Date = new Date()): Promise<Dail
       publishedAt: now,
     }, tx);
   });
+  if (createdNow) bumpLedgerGeneration();
+  return sealed;
 }
 
 export async function sealUnsealedPastDays(now: Date = new Date()): Promise<void> {
@@ -242,11 +258,20 @@ function toTransparencyDayOut(row: DailyRootRow): TransparencyDayOut {
   });
 }
 
+/**
+ * `sealOnRequest`: true ise (varsayilan) okuma yolu bekleyen gunleri muhurler; sunucu arka plan
+ * muhurleyiciyle (sealer.ts) calisirken false verilir ve istek yolu yalniz okur.
+ */
+export interface TransparencyReadOptions {
+  sealOnRequest?: boolean;
+}
+
 export async function listTransparencyDays(
   limit: number,
   now: Date = new Date(),
+  { sealOnRequest = true }: TransparencyReadOptions = {},
 ): Promise<TransparencyDayOut[]> {
-  await sealUnsealedPastDays(now);
+  if (sealOnRequest) await sealUnsealedPastDays(now);
   const rows = await findDailyRootsDesc(limit);
   return rows.map(toTransparencyDayOut);
 }
@@ -254,11 +279,12 @@ export async function listTransparencyDays(
 export async function getTransparencyDay(
   date: string,
   now: Date = new Date(),
+  { sealOnRequest = true }: TransparencyReadOptions = {},
 ): Promise<TransparencyDayOut> {
   if (!isValidIsoDay(date)) {
     throw Errors.notFound('Gunluk ozet');
   }
-  const row = await sealDay(date, now);
+  const row = sealOnRequest ? await sealDay(date, now) : await findDailyRootByDay(date);
   if (!row) {
     throw Errors.notFound('Gunluk ozet');
   }
@@ -267,8 +293,9 @@ export async function getTransparencyDay(
 
 export async function getTransparencySummary(
   now: Date = new Date(),
+  { sealOnRequest = true }: TransparencyReadOptions = {},
 ): Promise<TransparencySummaryOut> {
-  await sealUnsealedPastDays(now);
+  if (sealOnRequest) await sealUnsealedPastDays(now);
   const roots = await findAllDailyRootsAsc();
 
   if (roots.length === 0) {

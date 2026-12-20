@@ -1,5 +1,9 @@
 import type { Prisma } from '@prisma/client';
+import type { LoyaltySettled, LoyaltyWindow } from '../../engine/index.ts';
 import { prisma } from '../../shared/db.ts';
+import { keysetAfter, type KeysetCursor } from '../../shared/pagination.ts';
+
+type Db = Prisma.TransactionClient | typeof prisma;
 
 export interface PointTransactionRow {
   id: string;
@@ -17,9 +21,10 @@ export interface CitizenSummarySnapshot {
   pointsBalance: number;
 }
 
-export interface LoyaltySnapshot {
-  transactions: Array<{ amount: number; type: string; createdAt: Date }>;
-  verifiedWeightG: number;
+export interface LoyaltyTxRow {
+  amount: number;
+  type: string;
+  createdAt: Date;
 }
 
 export interface RewardOfferRow {
@@ -53,7 +58,8 @@ export interface RedemptionWithOfferRow {
   offer: RewardOfferRow;
 }
 
-const TRANSACTIONS_LIMIT = 200;
+export const LIST_LIMIT_DEFAULT = 200;
+export const LIST_LIMIT_MAX = 200;
 
 // Tek anlik goruntu icin uc ozet okumasi waste/repository ithal edilmeden tek $transaction dizisinde toplanir.
 export async function readCitizenSummarySnapshot(userId: string): Promise<CitizenSummarySnapshot> {
@@ -85,11 +91,15 @@ export async function readCitizenSummarySnapshot(userId: string): Promise<Citize
 }
 
 /** Kullanicinin kendi puan islemlerini yeniden eskiye dondurur. */
-export function findPointTransactionsByUser(userId: string): Promise<PointTransactionRow[]> {
+export function findPointTransactionsByUser(
+  userId: string,
+  take: number,
+  cursor?: KeysetCursor,
+): Promise<PointTransactionRow[]> {
   return prisma.pointTransaction.findMany({
-    where: { userId },
+    where: { userId, ...keysetAfter(cursor) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: TRANSACTIONS_LIMIT,
+    take,
     select: {
       id: true,
       depositId: true,
@@ -100,34 +110,107 @@ export function findPointTransactionsByUser(userId: string): Promise<PointTransa
   });
 }
 
-export async function readUserLoyaltySnapshot(userId: string): Promise<LoyaltySnapshot> {
-  const [transactions, verifiedTotals] = await prisma.$transaction([
-    prisma.pointTransaction.findMany({
-      where: { userId },
-      select: { amount: true, type: true, createdAt: true },
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+const ASC_ORDER = [{ createdAt: 'asc' as const }, { id: 'asc' as const }];
+const SPEND_WHERE = { type: { in: ['SPEND', 'REVERSAL'] }, NOT: { amount: 0 } } satisfies Prisma.PointTransactionWhereInput;
+const EARN_WHERE = { type: 'EARN', amount: { gt: 0 } } satisfies Prisma.PointTransactionWhereInput;
+
+/** En fazla `take` satir (eskiden yeniye); `take` asilirsa cagiran pencere yoluna gecer. */
+export function findLoyaltyRows(db: Db, userId: string, take: number): Promise<LoyaltyTxRow[]> {
+  return db.pointTransaction.findMany({
+    where: { userId },
+    select: { amount: true, type: true, createdAt: true },
+    orderBy: ASC_ORDER,
+    take,
+  });
+}
+
+export async function findSpendRange(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<{ first: Date | null; last: Date | null }> {
+  const range = await db.pointTransaction.aggregate({
+    where: { userId, ...SPEND_WHERE, createdAt: { lte: now } },
+    _min: { createdAt: true },
+    _max: { createdAt: true },
+  });
+  return { first: range._min.createdAt, last: range._max.createdAt };
+}
+
+/** Pencere satirlari: tum harcamalar + harcamanin dokunabildigi/sinira yakin kazanclar. */
+export function findLoyaltyWindowRows(
+  db: Db,
+  userId: string,
+  now: Date,
+  window: LoyaltyWindow,
+  touchedUntil: Date,
+): Promise<LoyaltyTxRow[]> {
+  const band = (from: Date, to: Date) => ({
+    ...EARN_WHERE,
+    createdAt: { gte: later(from, window.deadBefore), lte: earlier(to, now) },
+  });
+  const earnBands = [
+    band(window.deadBefore, touchedUntil),
+    band(window.grayLive.from, window.grayLive.to),
+    band(window.grayExpiring.from, window.grayExpiring.to),
+  ];
+  return db.pointTransaction.findMany({
+    where: {
+      userId,
+      OR: [
+        { ...SPEND_WHERE, createdAt: { lte: now } },
+        ...earnBands,
+      ],
+    },
+    select: { amount: true, type: true, createdAt: true },
+    orderBy: ASC_ORDER,
+  });
+}
+
+function earlier(a: Date, b: Date): Date {
+  return a.getTime() <= b.getTime() ? a : b;
+}
+
+function later(a: Date, b: Date): Date {
+  return a.getTime() >= b.getTime() ? a : b;
+}
+
+/** Harcamanin dokunamadigi kesin canli kazanclarin toplamlari (iki toplama sorgusu). */
+export async function aggregateLoyaltySettled(
+  db: Db,
+  userId: string,
+  now: Date,
+  window: LoyaltyWindow,
+  touchedUntil: Date,
+): Promise<LoyaltySettled> {
+  const [expiring, steady] = await Promise.all([
+    db.pointTransaction.aggregate({
+      where: {
+        userId,
+        ...EARN_WHERE,
+        createdAt: { gt: later(window.expiringRegion.after, touchedUntil), lt: earlier(window.expiringRegion.before, now) },
+      },
+      _sum: { amount: true },
+      _min: { createdAt: true },
     }),
-    prisma.deposit.aggregate({
-      where: { userId, status: 'VERIFIED' },
-      _sum: { verifiedWeightG: true },
+    db.pointTransaction.aggregate({
+      where: { userId, ...EARN_WHERE, createdAt: { gt: later(window.steadyAfter, touchedUntil), lte: now } },
+      _sum: { amount: true },
     }),
   ]);
-
   return {
-    transactions,
-    verifiedWeightG: verifiedTotals._sum.verifiedWeightG ?? 0,
+    expiringPoints: expiring._sum.amount ?? 0,
+    expiringFirstAt: expiring._min.createdAt,
+    steadyPoints: steady._sum.amount ?? 0,
   };
 }
 
-export function findUserPointTransactionsTx(
-  tx: Prisma.TransactionClient,
-  userId: string,
-): Promise<Array<{ amount: number; type: string; createdAt: Date }>> {
-  return tx.pointTransaction.findMany({
-    where: { userId },
-    select: { amount: true, type: true, createdAt: true },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+export async function sumVerifiedWeightG(db: Db, userId: string): Promise<number> {
+  const totals = await db.deposit.aggregate({
+    where: { userId, status: 'VERIFIED' },
+    _sum: { verifiedWeightG: true },
   });
+  return totals._sum.verifiedWeightG ?? 0;
 }
 
 export function findAllRewardOffers(): Promise<RewardOfferRow[]> {
@@ -154,12 +237,16 @@ export function findRedemptionByIdempotencyKey(
   });
 }
 
-export function findRedemptionsByUser(userId: string): Promise<RedemptionWithOfferRow[]> {
+export function findRedemptionsByUser(
+  userId: string,
+  take: number,
+  cursor?: KeysetCursor,
+): Promise<RedemptionWithOfferRow[]> {
   return prisma.redemption.findMany({
-    where: { userId },
+    where: { userId, ...keysetAfter(cursor) },
     include: { offer: true },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: TRANSACTIONS_LIMIT,
+    take,
   });
 }
 

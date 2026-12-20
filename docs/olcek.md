@@ -116,3 +116,37 @@ Not: "önerilen" satırları yük ölçümüyle (`EXPLAIN`) doğrulanmadı.
 | `GET /rewards/transactions` | YOK: sabit 200 kayıt |
 | `GET /rewards/redemptions` | YOK: sabit 200 kayıt |
 | `GET /transparency/days` | YOK: `findDailyRootsDesc(limit)` yalnız limit |
+
+## Optimizasyon (V5 performans turu)
+
+Ölçüm: `backend/scripts/load/count-queries.ts` (`PRISMA_QUERY_COUNT=1`, uç başına ortalama Prisma sorgusu; BEGIN/COMMIT ve oturum sorguları dahil).
+
+| Uç | Önce sorgu/istek | Yapılan |
+|---|---|---|
+| `GET /me/loyalty` | 6 (tüm PointTransaction + `$transaction`) | `$transaction` kaldırıldı; ≤100 satırda tek sorgu, üstünde pencere + DB toplamı |
+| `GET /transparency/summary`, `/days` | 3 (her istekte gün muhürleme taraması) | süreç içi 30 sn önbellek + arka plan muhürleme: önbellek isabetinde 0 sorgu |
+| `GET /transparency/stats` | 0 (her istekte dosya okuma) | 10 dk önbellek |
+
+1. **Sadakat (`engine/loyalty.engine.ts`)**: FIFO ve 12 ay dolum mantığı motorda kalır. `planLoyaltyWindow` hangi satırların sonucu etkileyebileceğini hesaplar: (a) en eski harcamadan beri ölü kazançlar sorgudan çıkar, (b) son harcamadan sonraki ve dolum sınırından uzak kazançlar `aggregate` ile toplanır (`settled`), (c) harcamanın dokunabildiği ve sınıra yakın (±7 gün, ay sonu kırpması payı) kazançlar tek tek okunur. Sonuç tam okumayla birebir aynıdır: `tests/loyalty-window.test.ts` rastgele 200 işlemde, ay sonu/artık gün durumlarında eski hesapla karşılaştırır.
+2. **Şeffaflık önbelleği**: girişsiz uçlar herkes için aynıdır; `TtlCache` (summary/days 30 sn, stats 10 dk), olay eklenince veya gün muhürlenince gecersiz olur (`getLedgerGeneration`). Önbellek isabeti rate limit'ten ÖNCE yanıtlanır (sayaç tüketmez); yanıtlara `Cache-Control: public, max-age=30` (stats için 600) eklendi.
+3. **Muhürleme**: `server.ts` `startSealScheduler` çalıştırır (açılışta ve 5 dk'da bir, `unref`, ust uste binmez) ve `sealOnRequest: false` verir; istek yolu yalnız okur. `createApp` varsayılanı `true` (testler eski davranışı korur).
+4. **SQLite**: `configureDatabase` açılışta `journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL` uygular (yalnız `file:` URL'lerinde).
+5. **Cursor sayfalama**: `/rewards/transactions`, `/rewards/redemptions`, `/operator/deposits`, `/deposits/me` için isteğe bağlı `cursor` + `limit`; gövde değişmez, sonraki sayfa imleci `X-Next-Cursor` başlığındadır (sözleşmede tanımlı). Varsayılan davranış aynı (200 / 20 kayıt).
+6. **İndeksler** (`20261220081000_v5_perf_indexes`): `AuditLog(createdAt)`, `RewardOffer(enabled, pointCost)`, `Deposit(status, createdAt)`. `Deposit(userId, status)` için mevcut `(userId, status, verifiedAt)` önek olarak yeterli.
+7. **Rate limit**: `TRUST_PROXY` (varsayılan kapalı; `true` = 1 atlama, sayı = atlama sayısı, ya da CIDR listesi). Yalnızca ters vekil gerçekten istemci başlığını ezip yeniden yazıyorsa açın; aksi halde `X-Forwarded-For` taklidiyle limit atlatılır.
+
+### PostgreSQL bağlantı havuzu önerisi
+
+`DATABASE_URL` sonuna `?connection_limit=10&pool_timeout=20` (örnek başına; toplam = örnek sayısı × `connection_limit`, PostgreSQL `max_connections` altında kalmalı; PgBouncer arkasında `&pgbouncer=true`). Yük testiyle ayarlanmalı; doğrulanmadı.
+
+### Ölçüm (SQLite, yerel, 100 kademe, 15 sn, aynı makine/aynı tohum)
+
+| Uç | Önce p50/p95/p99 ms | Sonra p50/p95/p99 ms |
+|---|---|---|
+| `/me/loyalty` | 76 / 694 / 1784 | 39 / 55 / 61 |
+| `/me/receipts` | 57 / 130 / 216 | 39 / 55 / 61 |
+| `/rewards/offers` | 58 / 137 / 220 | 39 / 56 / 62 |
+| `/transparency/*` | %98 429 (IP limiti) | %100 200 (önbellek) |
+| RPS | 855 | 1812 |
+
+Notlar: yalnızca 3 demo hesap, tek makine; yazma kilidi hatası (SQLITE_BUSY) bu salt-okuma senaryosunda ölçülmedi. PostgreSQL 10k hedefleri (p95 < 150 ms, loyalty p99 < 200 ms) bu turda PostgreSQL'de yeniden ölçülmedi.

@@ -1,12 +1,13 @@
 import { randomInt } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { loadCoefficients } from '../../config/coefficients.ts';
-import { computeLoyalty, type LoyaltyPointEntry } from '../../engine/index.ts';
+import { computeLoyalty, planLoyaltyWindow, type LoyaltyPointEntry, type LoyaltySettled } from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
 import { prisma } from '../../shared/db.ts';
 import { AppError, Errors } from '../../shared/errors.ts';
 import { getMethodology } from '../../shared/methodology.ts';
 import { parseOutput } from '../../shared/output.ts';
+import { toKeysetPage, type KeysetCursor, type KeysetPage } from '../../shared/pagination.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
 import { runLedgerTransaction } from '../ledger/repository.ts';
 import { appendEvent } from '../ledger/service.ts';
@@ -19,9 +20,13 @@ import {
   findRedemptionByIdempotencyKey,
   findRedemptionsByUser,
   findRewardOfferById,
-  findUserPointTransactionsTx,
+  aggregateLoyaltySettled,
+  findLoyaltyRows,
+  findLoyaltyWindowRows,
+  findSpendRange,
   readCitizenSummarySnapshot,
-  readUserLoyaltySnapshot,
+  sumVerifiedWeightG,
+  type LoyaltyTxRow,
   type PointTransactionRow,
   type RedemptionWithOfferRow,
   type RewardOfferRow,
@@ -69,7 +74,7 @@ function generateRedemptionCode(): string {
 }
 
 function splitLoyaltyEntries(
-  transactions: ReadonlyArray<{ amount: number; type: string; createdAt: Date }>,
+  transactions: readonly LoyaltyTxRow[],
 ): { earns: LoyaltyPointEntry[]; spends: LoyaltyPointEntry[] } {
   const earns: LoyaltyPointEntry[] = [];
   const spends: LoyaltyPointEntry[] = [];
@@ -81,6 +86,38 @@ function splitLoyaltyEntries(
     }
   }
   return { earns, spends };
+}
+
+interface LoyaltyEntries {
+  earns: LoyaltyPointEntry[];
+  spends: LoyaltyPointEntry[];
+  settled?: LoyaltySettled;
+}
+
+// Bu satir sayisina kadar tum islemler tek sorguyla okunur; ustunde pencere + veritabani toplamlari kullanilir.
+const LOYALTY_FULL_LOAD_ROWS = 100;
+const EPOCH = new Date(0);
+
+/**
+ * Sadakat girdisini hazirlar. Kucuk hesaplarda tum satirlar; buyuklerde yalnizca sonucu etkileyebilecek
+ * pencere satirlari + harcamanin dokunamadigi kazanclarin DB toplamlari (sonuc tam okumayla aynidir).
+ */
+async function loadLoyaltyEntries(
+  db: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  now: Date,
+): Promise<LoyaltyEntries> {
+  const head = await findLoyaltyRows(db, userId, LOYALTY_FULL_LOAD_ROWS + 1);
+  if (head.length <= LOYALTY_FULL_LOAD_ROWS) return splitLoyaltyEntries(head);
+
+  const range = await findSpendRange(db, userId, now);
+  const window = planLoyaltyWindow(coefficients, now, range.first);
+  const touchedUntil = range.last ?? EPOCH;
+  const [rows, settled] = await Promise.all([
+    findLoyaltyWindowRows(db, userId, now, window, touchedUntil),
+    aggregateLoyaltySettled(db, userId, now, window, touchedUntil),
+  ]);
+  return { ...splitLoyaltyEntries(rows), settled };
 }
 
 function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
@@ -164,18 +201,23 @@ export async function getCitizenSummary(user: AuthUser): Promise<CitizenSummaryO
   });
 }
 
-export async function listMyPointTransactions(user: AuthUser): Promise<PointTransactionOut[]> {
-  const rows = await findPointTransactionsByUser(user.id);
-  return rows.map(toPointTransactionOut);
+export async function listMyPointTransactions(
+  user: AuthUser,
+  limit: number,
+  cursor?: KeysetCursor,
+): Promise<KeysetPage<PointTransactionOut>> {
+  const page = toKeysetPage(await findPointTransactionsByUser(user.id, limit + 1, cursor), limit);
+  return { items: page.rows.map(toPointTransactionOut), nextCursor: page.nextCursor };
 }
 
 export async function getMyLoyalty(user: AuthUser, now: Date = new Date()): Promise<LoyaltyOut> {
-  const snapshot = await readUserLoyaltySnapshot(user.id);
-  const { earns, spends } = splitLoyaltyEntries(snapshot.transactions);
+  const [entries, verifiedWeightG] = await Promise.all([
+    loadLoyaltyEntries(prisma, user.id, now),
+    sumVerifiedWeightG(prisma, user.id),
+  ]);
   const loyalty = computeLoyalty({
-    earns,
-    spends,
-    verifiedKg: gToKg(snapshot.verifiedWeightG),
+    ...entries,
+    verifiedKg: gToKg(verifiedWeightG),
     now,
     cfg: coefficients,
   });
@@ -187,21 +229,26 @@ export async function listRewardOffers(): Promise<RewardOfferOut[]> {
   return rows.map(toRewardOfferOut);
 }
 
-export async function listMyRedemptions(user: AuthUser): Promise<RedemptionOut[]> {
-  const rows = (await findRedemptionsByUser(user.id)).filter(
+export async function listMyRedemptions(
+  user: AuthUser,
+  limit: number,
+  cursor?: KeysetCursor,
+): Promise<KeysetPage<RedemptionOut>> {
+  const page = toKeysetPage(await findRedemptionsByUser(user.id, limit + 1, cursor), limit);
+  const rows = page.rows.filter(
     (row): row is RedemptionWithOfferRow & { ledgerSeq: number } => row.ledgerSeq !== null,
   );
-  const seqs = rows.map((r) => r.ledgerSeq);
-  const eventRows = await findLedgerEventIdsBySeqs(seqs);
+  const eventRows = await findLedgerEventIdsBySeqs(rows.map((r) => r.ledgerSeq));
   const eventIdBySeq = new Map(eventRows.map((e) => [e.seq, e.eventId]));
 
-  return rows.map((row) => {
+  const items = rows.map((row) => {
     const eventId = eventIdBySeq.get(row.ledgerSeq);
     if (!eventId) {
       throw new AppError(500, 'INTERNAL_ERROR', 'Harcama defter olayi bulunamadi.');
     }
     return toRedemptionOut(row, eventId);
   });
+  return { items, nextCursor: page.nextCursor };
 }
 
 async function resolveExistingRedemption(
@@ -283,11 +330,8 @@ export async function redeemRewardOffer(
       assertOfferRedeemable(offer, now);
       const voucherFields = prepareVoucherFields(offer, input, now);
 
-      const userTxs = await findUserPointTransactionsTx(tx, user.id);
-      const { earns, spends } = splitLoyaltyEntries(userTxs);
       const loyalty = computeLoyalty({
-        earns,
-        spends,
+        ...(await loadLoyaltyEntries(tx, user.id, now)),
         verifiedKg: 0,
         now,
         cfg: coefficients,

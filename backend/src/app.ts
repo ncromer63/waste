@@ -14,6 +14,7 @@ import { createPriorityRouter } from './modules/priority/routes.ts';
 import { createLedgerRouter, type LedgerRouterOptions } from './modules/ledger/routes.ts';
 import { createPartnerRouter } from './modules/partner/routes.ts';
 import { createOrgsRouter } from './modules/orgs/routes.ts';
+import { parseTrustProxy } from './shared/trust-proxy.ts';
 import type { CollectionPriorityCalculator } from './modules/priority/types.ts';
 
 export interface AppOptions
@@ -26,6 +27,8 @@ export interface AppOptions
   clock?: () => Date;
   partnerDemoKey?: string;
   partnerRedeemLimit?: number;
+  /** Express `trust proxy` degeri (TRUST_PROXY ile ayni bicim); verilmezse ortam degiskeni, o da yoksa kapali. */
+  trustProxy?: string;
 }
 
 // JSON parser hatasinin ham govdesi parola icerebilir; hata loguna tasima.
@@ -48,8 +51,10 @@ const handleJsonError: ErrorRequestHandler = (error: unknown, _req, _res, next) 
  */
 export function createApp(options: AppOptions = {}): Express {
   const app = express();
-  // trust proxy bilerek kapali: Vite proxy'si (xfwd yok) istemcinin X-Forwarded-For basligini
-  // oldugu gibi iletir; guvenmek limit atlatmaya yol acar (security-auditor N-9).
+  // trust proxy varsayilan KAPALI: Vite proxy'si (xfwd yok) istemcinin X-Forwarded-For basligini
+  // oldugu gibi iletir; guvenmek limit atlatmaya yol acar (security-auditor N-9). Ters vekil arkasinda
+  // TRUST_PROXY ile (atlama sayisi ya da CIDR) bilincli acilir; bkz. docs/olcek.md.
+  app.set('trust proxy', parseTrustProxy(options.trustProxy ?? process.env.TRUST_PROXY));
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
   app.use(handleJsonError);
@@ -76,6 +81,7 @@ export function createApp(options: AppOptions = {}): Express {
       publicStatsPath: options.publicStatsPath,
       transparencyLimit: options.transparencyLimit,
       transparencyWindowMs: options.transparencyWindowMs,
+      sealOnRequest: options.sealOnRequest,
     }),
   );
   api.use(createOrgsRouter({ now: options.clock }));

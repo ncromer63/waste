@@ -23,9 +23,12 @@ export {
   usedKgByPeriod,
 } from './limits.engine.ts';
 export type { PeriodStarts, PointAllocation, PointedEntry, UsedKg } from './limits.engine.ts';
-export { computeLoyalty } from './loyalty.engine.ts';
+export { computeLoyalty, planLoyaltyWindow } from './loyalty.engine.ts';
 export type {
+  DateRange,
   LoyaltyInput,
+  LoyaltySettled,
+  LoyaltyWindow,
   LoyaltyPointEntry,
   LoyaltyResult,
   NextLoyaltyLevel,

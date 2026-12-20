@@ -316,7 +316,7 @@ async function seedPendingDeposits(
 
 const DEMO_PARTNERS = [
   { id: 'partner-demo-market', name: 'Demo Market', type: 'GIFT_CARD' },
-  { id: 'partner-demo-dogalgaz', name: 'Demo Dogal Gaz Dagitim', type: 'UTILITY_BILL' },
+  { id: 'partner-demo-dogalgaz', name: 'Demo Doğal Gaz Dağıtım', type: 'UTILITY_BILL' },
 ] as const;
 
 /** Partner anahtari yalniz PARTNER_DEMO_KEY ortam degiskeninden okunur; DB'ye yalniz SHA-256 ozeti yazilir. */
@@ -346,8 +346,8 @@ async function seedRewardOffers(now: Date): Promise<number> {
     {
       id: 'offer-kampus-kafeterya-10',
       partnerName: 'Growtogether Kafeterya',
-      title: 'Kampus kafeterya %10 indirim',
-      description: 'Kampus kafeteryasinda tek kullanimlik %10 indirim kodu (DEMO).',
+      title: 'Kampüs kafeterya %10 indirim',
+      description: 'Kampüs kafeteryasında tek kullanımlık %10 indirim kodu (DEMO).',
       type: 'DISCOUNT_CODE',
       pointCost: 300,
       stock: 100,
@@ -358,8 +358,8 @@ async function seedRewardOffers(now: Date): Promise<number> {
     {
       id: 'offer-hediye-ceki',
       partnerName: 'Demo Market',
-      title: 'Yesil market hediye ceki (50 TL)',
-      description: 'Demo Market kasasinda gecerli 50 TL hediye ceki kuponu (DEMO). Kupon partnerde dogrulanir; WASTE nakit odemez.',
+      title: 'Yeşil market hediye çeki (50 TL)',
+      description: 'Demo Market kasasında geçerli 50 TL hediye çeki kuponu (DEMO). Kupon partnerde doğrulanır; WASTE nakit ödemez.',
       type: 'GIFT_CARD',
       pointCost: 500,
       stock: 50,
@@ -371,9 +371,9 @@ async function seedRewardOffers(now: Date): Promise<number> {
     },
     {
       id: 'offer-dogalgaz-faturasi',
-      partnerName: 'Demo Dogal Gaz Dagitim',
-      title: 'Dogal gaz faturasi indirimi (25 TL)',
-      description: 'Abone numaranla 25 TL fatura indirimi kuponu (DEMO). Indirim dagitim sirketinin kendi sisteminde uygulanir; WASTE fatura uzerinde islem yapmaz.',
+      partnerName: 'Demo Doğal Gaz Dağıtım',
+      title: 'Doğal gaz faturası indirimi (25 TL)',
+      description: 'Abone numaranla 25 TL fatura indirimi kuponu (DEMO). İndirim dağıtım şirketinin kendi sisteminde uygulanır; WASTE fatura üzerinde işlem yapmaz.',
       type: 'UTILITY_BILL',
       pointCost: 1000,
       stock: 25,

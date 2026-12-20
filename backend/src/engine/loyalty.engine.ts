@@ -9,9 +9,39 @@ export interface LoyaltyPointEntry {
   at: Date;
 }
 
+/**
+ * Hicbir harcamanin dokunamadigi, kesin canli kazanc toplamlari (veritabani toplamindan gelir).
+ * `expiringFirstAt`: dolacak grubun en eski kazanc zamani (dolum tarihi motorda hesaplanir).
+ */
+export interface LoyaltySettled {
+  expiringPoints: number;
+  expiringFirstAt: Date | null;
+  steadyPoints: number;
+}
+
+export interface DateRange {
+  from: Date;
+  to: Date;
+}
+
+/** Veritabani sorgusunun hangi kazanc kumelerini tek tek, hangilerini toplamla alacagini soyler. */
+export interface LoyaltyWindow {
+  /** Bu tarihten eski kazanclar ne bakiyeye girer ne de harcama emer; sorgudan cikarilir. */
+  deadBefore: Date;
+  /** Dolum sinirina yakin kazanclar (ay sonu kirpmasi payi): tek tek okunur. */
+  grayLive: DateRange;
+  grayExpiring: DateRange;
+  /** Kesin "30 gun icinde dolacak" bolge (iki uc dahil degil). */
+  expiringRegion: { after: Date; before: Date };
+  /** Bu tarihten yeni kazanclar kesin canli ve 30 gunden uzun omurlu (dahil degil). */
+  steadyAfter: Date;
+}
+
 export interface LoyaltyInput {
   earns: readonly LoyaltyPointEntry[];
   spends: readonly LoyaltyPointEntry[];
+  /** Verilirse bakiyeye eklenir; bu kazanclar earns icinde TEKRAR verilmemelidir. */
+  settled?: LoyaltySettled;
   verifiedKg: number;
   now: Date;
   cfg: Coefficients;
@@ -30,6 +60,8 @@ export interface LoyaltyResult {
 
 const MS_PER_DAY = 86_400_000;
 const EXPIRING_WINDOW_DAYS = 30;
+// Ay sonu kirpmasi (31 -> 28 gun) dolum tarihini en fazla 3 gun oynatir; sinir bandi bunun iki katindan genis.
+const BOUNDARY_SLACK_MS = 7 * MS_PER_DAY;
 
 function assertValidDate(value: Date, name: string): number {
   if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
@@ -104,6 +136,45 @@ function resolveLevel(
   return { level: 'FIDAN', nextLevel: 'FILIZ', nextLevelKg: levels.FILIZ };
 }
 
+
+/**
+ * Sorgu penceresini planlar: eski olu kazanclari atar, harcamanin dokunamayacagi kazanclari toplama birakir.
+ * `firstSpendAt`: kullanicinin en eski harcamasi (yoksa null). Sinir bantlari tek tek okunan guvenli paydir.
+ */
+export function planLoyaltyWindow(
+  cfg: Coefficients,
+  now: Date,
+  firstSpendAt: Date | null,
+): LoyaltyWindow {
+  const { expiryMonths } = assertLoyaltyCoefficients(cfg.loyalty as LoyaltyCoefficients | undefined);
+  const nowMs = assertValidDate(now, 'now');
+  const back = (at: Date): number => addMonthsUtc(at, -expiryMonths).getTime();
+  const live = back(now);
+  const expiring = back(new Date(nowMs + EXPIRING_WINDOW_DAYS * MS_PER_DAY));
+  const at = (ms: number): Date => new Date(ms);
+  return {
+    deadBefore: at(back(firstSpendAt ?? now) - BOUNDARY_SLACK_MS),
+    grayLive: { from: at(live - BOUNDARY_SLACK_MS), to: at(live + BOUNDARY_SLACK_MS) },
+    grayExpiring: { from: at(expiring - BOUNDARY_SLACK_MS), to: at(expiring + BOUNDARY_SLACK_MS) },
+    expiringRegion: { after: at(live + BOUNDARY_SLACK_MS), before: at(expiring - BOUNDARY_SLACK_MS) },
+    steadyAfter: at(expiring + BOUNDARY_SLACK_MS),
+  };
+}
+
+function applySettled(
+  settled: LoyaltySettled,
+  loyaltyCfg: LoyaltyCoefficients,
+): { points: number; expiringPoints: number; firstExpiryMs: number } {
+  const expiringPoints = assertNonNegativeInt(settled.expiringPoints, 'settled.expiringPoints');
+  const steady = assertNonNegativeInt(settled.steadyPoints, 'settled.steadyPoints');
+  const firstAt = settled.expiringFirstAt;
+  const firstExpiryMs =
+    expiringPoints > 0 && firstAt
+      ? addMonthsUtc(new Date(assertValidDate(firstAt, 'settled.expiringFirstAt')), loyaltyCfg.expiryMonths).getTime()
+      : Number.POSITIVE_INFINITY;
+  return { points: expiringPoints + steady, expiringPoints, firstExpiryMs };
+}
+
 /**
  * Sadakat bakiyesi (12 ay dolum + FIFO harcama), seviye rozeti ve 30 gun icinde dolacak puanlari hesaplar.
  * Saf fonksiyondur; HTTP ve veritabanini bilmez.
@@ -166,6 +237,13 @@ export function computeLoyalty(input: LoyaltyInput): LoyaltyResult {
         earliestExpiringMs = lot.expiresAtMs;
       }
     }
+  }
+
+  if (input.settled) {
+    const extra = applySettled(input.settled, loyaltyCfg);
+    balance += extra.points;
+    expiringPoints += extra.expiringPoints;
+    earliestExpiringMs = Math.min(earliestExpiringMs, extra.firstExpiryMs);
   }
 
   const expiringAt =

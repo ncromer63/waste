@@ -1,4 +1,5 @@
 import { prisma } from '../../shared/db.ts';
+import { keysetAfter, type KeysetCursor } from '../../shared/pagination.ts';
 import type { Prisma } from '@prisma/client';
 import type { Role } from '../../middleware/auth.ts';
 import type { DepositStatus, VerifyIn } from './schemas.ts';
@@ -122,11 +123,11 @@ export function insertDeposit(
   return tx.deposit.create({ data: { ...data, status: 'PENDING' }, include: depositInclude });
 }
 
-export function findDepositsByUser(userId: string, limit: number): Promise<DepositRow[]> {
+export function findDepositsByUser(userId: string, take: number, cursor?: KeysetCursor): Promise<DepositRow[]> {
   return prisma.deposit.findMany({
-    where: { userId },
+    where: { userId, ...keysetAfter(cursor) },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: limit,
+    take,
     include: depositInclude,
   });
 }
@@ -149,16 +150,16 @@ export function findDepositById(
   return prisma.deposit.findFirst({ where: { id, ...scope }, include: depositInclude });
 }
 
-const OPERATOR_DEPOSITS_LIMIT = 200;
-
 export function findOperatorDeposits(
   operatorId: string | undefined,
   status: DepositStatus | undefined,
+  take: number,
+  cursor?: KeysetCursor,
 ): Promise<DepositRow[]> {
   return prisma.deposit.findMany({
-    where: { ...operatorScope(operatorId), ...(status ? { status } : {}) },
+    where: { AND: [operatorScope(operatorId), status ? { status } : {}, keysetAfter(cursor)] },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: OPERATOR_DEPOSITS_LIMIT,
+    take,
     include: depositInclude,
   });
 }

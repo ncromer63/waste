@@ -6,6 +6,8 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1).default('file:./dev.db'),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET en az 32 karakter olmali'),
+  // Ters vekil arkasinda: atlama sayisi veya CIDR listesi; bos = kapali (bkz. shared/trust-proxy.ts).
+  TRUST_PROXY: z.string().optional(),
   FRONTEND_URL: z.string().url().default('http://127.0.0.1:5173'),
   // Bos birakilirsa tarti ucu kapali kalir (fail-closed); doluysa kaba kuvvete karsi en az 32 karakter.
   SCALE_DEVICE_KEY: z.preprocess(

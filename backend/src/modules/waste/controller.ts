@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { setNextCursorHeader } from '../../shared/pagination.ts';
 import { createDeposit, getDepositFor, listCollectionPoints, listMyDeposits, listWasteTypes } from './service.ts';
 import { depositInSchema, depositListQuerySchema } from './schemas.ts';
 import { listOperatorDeposits, verifyDeposit, rejectDeposit } from './service.ts';
@@ -26,8 +27,10 @@ export function createPostDeposit(maxPendingDeposits: number, maxDepositsPerDay?
 }
 
 export const getMyDeposits: RequestHandler = async (req, res) => {
-  const { limit } = depositListQuerySchema.parse(req.query);
-  res.json(await listMyDeposits(req.user!, limit));
+  const { cursor, limit } = depositListQuerySchema.parse(req.query);
+  const page = await listMyDeposits(req.user!, limit, cursor);
+  setNextCursorHeader(res, page.nextCursor);
+  res.json(page.items);
 };
 
 export const getDeposit: RequestHandler = async (req, res) => {
@@ -35,8 +38,10 @@ export const getDeposit: RequestHandler = async (req, res) => {
 };
 
 export const getOperatorDeposits: RequestHandler = async (req, res) => {
-  const { status } = operatorDepositListQuerySchema.parse(req.query, operatorValidationOptions);
-  res.json(await listOperatorDeposits(req.user!, status));
+  const { status, cursor, limit } = operatorDepositListQuerySchema.parse(req.query, operatorValidationOptions);
+  const page = await listOperatorDeposits(req.user!, status, limit, cursor);
+  setNextCursorHeader(res, page.nextCursor);
+  res.json(page.items);
 };
 
 export const postVerifyDeposit: RequestHandler = async (req, res) => {
