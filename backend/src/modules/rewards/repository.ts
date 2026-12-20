@@ -1,8 +1,9 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/db.ts';
 
 export interface PointTransactionRow {
   id: string;
-  depositId: string;
+  depositId: string | null;
   amount: number;
   type: string;
   createdAt: Date;
@@ -14,6 +15,36 @@ export interface CitizenSummarySnapshot {
   energyWh: number;
   pendingCount: number;
   pointsBalance: number;
+}
+
+export interface LoyaltySnapshot {
+  transactions: Array<{ amount: number; type: string; createdAt: Date }>;
+  verifiedWeightG: number;
+}
+
+export interface RewardOfferRow {
+  id: string;
+  partnerName: string;
+  title: string;
+  description: string;
+  type: string;
+  pointCost: number;
+  stock: number;
+  validUntil: Date;
+  enabled: boolean;
+  disabledReason: string | null;
+}
+
+export interface RedemptionWithOfferRow {
+  id: string;
+  userId: string;
+  offerId: string;
+  pointCost: number;
+  code: string;
+  idempotencyKey: string;
+  ledgerSeq: number;
+  createdAt: Date;
+  offer: RewardOfferRow;
 }
 
 const TRANSACTIONS_LIMIT = 200;
@@ -60,5 +91,88 @@ export function findPointTransactionsByUser(userId: string): Promise<PointTransa
       type: true,
       createdAt: true,
     },
+  });
+}
+
+export async function readUserLoyaltySnapshot(userId: string): Promise<LoyaltySnapshot> {
+  const [transactions, verifiedTotals] = await prisma.$transaction([
+    prisma.pointTransaction.findMany({
+      where: { userId },
+      select: { amount: true, type: true, createdAt: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    }),
+    prisma.deposit.aggregate({
+      where: { userId, status: 'VERIFIED' },
+      _sum: { verifiedWeightG: true },
+    }),
+  ]);
+
+  return {
+    transactions,
+    verifiedWeightG: verifiedTotals._sum.verifiedWeightG ?? 0,
+  };
+}
+
+export function findUserPointTransactionsTx(
+  tx: Prisma.TransactionClient,
+  userId: string,
+): Promise<Array<{ amount: number; type: string; createdAt: Date }>> {
+  return tx.pointTransaction.findMany({
+    where: { userId },
+    select: { amount: true, type: true, createdAt: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
+export function findAllRewardOffers(): Promise<RewardOfferRow[]> {
+  return prisma.rewardOffer.findMany({
+    orderBy: [{ enabled: 'desc' }, { pointCost: 'asc' }, { id: 'asc' }],
+  });
+}
+
+export function findRewardOfferById(
+  client: Prisma.TransactionClient | typeof prisma,
+  offerId: string,
+): Promise<RewardOfferRow | null> {
+  return client.rewardOffer.findUnique({ where: { id: offerId } });
+}
+
+export function findRedemptionByIdempotencyKey(
+  client: Prisma.TransactionClient | typeof prisma,
+  userId: string,
+  idempotencyKey: string,
+): Promise<RedemptionWithOfferRow | null> {
+  return client.redemption.findUnique({
+    where: { userId_idempotencyKey: { userId, idempotencyKey } },
+    include: { offer: true },
+  });
+}
+
+export function findRedemptionsByUser(userId: string): Promise<RedemptionWithOfferRow[]> {
+  return prisma.redemption.findMany({
+    where: { userId },
+    include: { offer: true },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    take: TRANSACTIONS_LIMIT,
+  });
+}
+
+export function findLedgerEventIdBySeq(
+  client: Prisma.TransactionClient | typeof prisma,
+  seq: number,
+): Promise<{ eventId: string } | null> {
+  return client.ledgerEvent.findUnique({
+    where: { seq },
+    select: { eventId: true },
+  });
+}
+
+export function findLedgerEventIdsBySeqs(
+  seqs: readonly number[],
+): Promise<Array<{ seq: number; eventId: string }>> {
+  if (seqs.length === 0) return Promise.resolve([]);
+  return prisma.ledgerEvent.findMany({
+    where: { seq: { in: [...seqs] } },
+    select: { seq: true, eventId: true },
   });
 }

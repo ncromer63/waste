@@ -27,6 +27,14 @@ export interface CollectionPriorityCoefficients {
   energy_cap_kwh: number;
 }
 
+export type LoyaltyLevel = 'FIDAN' | 'FILIZ' | 'AGAC' | 'ORMAN';
+
+export interface LoyaltyCoefficients {
+  expiryMonths: number;
+  levels: Record<LoyaltyLevel, number>;
+  note: string;
+}
+
 export interface Coefficients {
   version: string;
   climate: {
@@ -41,6 +49,7 @@ export interface Coefficients {
   waste_types: WasteTypeCoefficients[];
   limits: { max_weight_kg: number };
   collection_priority: CollectionPriorityCoefficients;
+  loyalty: LoyaltyCoefficients;
 }
 
 export interface DepositEstimate {

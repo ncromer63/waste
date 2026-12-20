@@ -23,6 +23,25 @@ const CollectionPrioritySchema = z
     message: 'collection_priority.medium, high degerinden kucuk olmali',
   });
 
+const LoyaltySchema = z
+  .object({
+    expiryMonths: z.number().int().positive(),
+    levels: z.object({
+      FIDAN: nonNegative,
+      FILIZ: nonNegative,
+      AGAC: nonNegative,
+      ORMAN: nonNegative,
+    }),
+    note: z.string(),
+  })
+  .refine(
+    (l) =>
+      l.levels.FIDAN <= l.levels.FILIZ &&
+      l.levels.FILIZ < l.levels.AGAC &&
+      l.levels.AGAC < l.levels.ORMAN,
+    { message: 'loyalty.levels artan sirada olmali' },
+  );
+
 const CoefficientsSchema = z.object({
   version: z.string().min(1),
   climate: z.object({
@@ -49,6 +68,7 @@ const CoefficientsSchema = z.object({
     .min(1),
   limits: z.object({ max_weight_kg: positive }),
   collection_priority: CollectionPrioritySchema,
+  loyalty: LoyaltySchema,
 });
 
 const DEFAULT_PATH = fileURLToPath(new URL('../../../config/coefficients.json', import.meta.url));

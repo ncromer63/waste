@@ -1,0 +1,46 @@
+[
+  {
+    "key": "tr_municipal_waste_collected_2024",
+    "label": "Türkiye'de belediyelerin topladığı atık",
+    "value": 32300000,
+    "unit": "ton/yıl",
+    "year": 2024,
+    "source": "TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)",
+    "sourceUrl": "https://veriportali.tuik.gov.tr/tr/press/54134",
+    "retrievedAt": "2026-12-20",
+    "license": "TÜİK resmi istatistiği; kaynak gösterilerek kullanılır"
+  },
+  {
+    "key": "tr_municipal_waste_per_capita_2024",
+    "label": "Kişi başı günlük toplanan belediye atığı",
+    "value": 1.09,
+    "unit": "kg/kişi/gün",
+    "year": 2024,
+    "source": "TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)",
+    "sourceUrl": "https://veriportali.tuik.gov.tr/tr/press/54134",
+    "retrievedAt": "2026-12-20",
+    "license": "TÜİK resmi istatistiği; kaynak gösterilerek kullanılır"
+  },
+  {
+    "key": "tr_municipal_waste_to_dumpsites_2024",
+    "label": "Belediye çöplüklerine giden toplanan atık payı",
+    "value": 10.9,
+    "unit": "%",
+    "year": 2024,
+    "source": "TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)",
+    "sourceUrl": "https://veriportali.tuik.gov.tr/tr/press/54134",
+    "retrievedAt": "2026-12-20",
+    "license": "TÜİK resmi istatistiği; kaynak gösterilerek kullanılır"
+  },
+  {
+    "key": "tr_compost_recovered_2024",
+    "label": "Kompost tesislerinde geri kazanılan atık",
+    "value": 124000,
+    "unit": "ton/yıl",
+    "year": 2024,
+    "source": "TÜİK, Atık İstatistikleri 2024 (Haber Bülteni 54134, 10.11.2025)",
+    "sourceUrl": "https://veriportali.tuik.gov.tr/tr/press/54134",
+    "retrievedAt": "2026-12-20",
+    "license": "TÜİK resmi istatistiği; kaynak gösterilerek kullanılır"
+  }
+]

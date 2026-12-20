@@ -5,6 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { loadCoefficients } from '../src/config/coefficients.ts';
 import { estimateDeposit } from '../src/engine/index.ts';
 import type { Coefficients, Quality } from '../src/engine/index.ts';
+import { appendEvent } from '../src/modules/ledger/service.ts';
 import { gToKg, kgToG, kwhToWh, m3ToL } from '../src/shared/units.ts';
 
 const prisma = new PrismaClient();
@@ -12,7 +13,15 @@ const DEMO_PASSWORD = 'Demo1234!';
 const MIN_STAFF_PASSWORD_LEN = 12;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_HOUR = 3_600_000;
+const MS_PER_DAY = 86_400_000;
 const VERIFY_DELAY_MS = 20 * MS_PER_MINUTE;
+const PHASE2_DISABLED_REASON = 'Faz 2: hukuki gorus ve kurum anlasmasi bekleniyor';
+
+const SEED_ORG = {
+  id: 'org-growtogether-kampus',
+  name: 'Growtogether Kampus',
+  type: 'KAMPUS',
+} as const;
 
 const users = [
   { email: 'vatandas@demo.waste', name: 'Demo Vatandas', role: 'CITIZEN' },
@@ -213,18 +222,34 @@ async function seedVerifiedDeposits(
       createdAt: verifiedAt,
     };
 
-    await prisma.$transaction([
-      prisma.deposit.upsert({
+    await prisma.$transaction(async (tx) => {
+      await tx.deposit.upsert({
         where: { id: item.id },
         update: depositData,
         create: { id: item.id, ...depositData },
-      }),
-      prisma.pointTransaction.upsert({
+      });
+      const existingTx = await tx.pointTransaction.findUnique({
         where: { idempotencyKey },
-        update: earnData,
-        create: { ...earnData, idempotencyKey },
-      }),
-    ]);
+        select: { id: true, ledgerSeq: true },
+      });
+      let ledgerSeq = existingTx?.ledgerSeq ?? null;
+      if (ledgerSeq === null) {
+        const event = await appendEvent(tx, {
+          userId: citizenId,
+          type: 'EARN',
+          points: estimate.points,
+          grams: weightG,
+          coefficientVersion: estimate.coefficientVersion,
+          occurredAt: verifiedAt,
+        });
+        ledgerSeq = event.seq;
+      }
+      await tx.pointTransaction.upsert({
+        where: { idempotencyKey },
+        update: { ...earnData, ledgerSeq },
+        create: { ...earnData, idempotencyKey, ledgerSeq },
+      });
+    });
 
     totalPoints += estimate.points;
   }
@@ -285,6 +310,78 @@ async function seedPendingDeposits(
   return PENDING_DEMO_DEPOSITS.length;
 }
 
+async function seedRewardOffers(now: Date): Promise<number> {
+  const validUntil = new Date(now.getTime() + 180 * MS_PER_DAY);
+  const offers = [
+    {
+      id: 'offer-kampus-kafeterya-10',
+      partnerName: 'Growtogether Kafeterya',
+      title: 'Kampus kafeterya %10 indirim',
+      description: 'Kampus kafeteryasinda tek kullanimlik %10 indirim kodu (DEMO).',
+      type: 'DISCOUNT_CODE',
+      pointCost: 300,
+      stock: 100,
+      validUntil,
+      enabled: true,
+      disabledReason: null,
+    },
+    {
+      id: 'offer-hediye-ceki',
+      partnerName: 'Growtogether Partner',
+      title: 'Yesil market hediye ceki',
+      description: 'Anlasmali marketlerde gecerli hediye ceki (DEMO).',
+      type: 'GIFT_CARD',
+      pointCost: 500,
+      stock: 50,
+      validUntil,
+      enabled: false,
+      disabledReason: PHASE2_DISABLED_REASON,
+    },
+    {
+      id: 'offer-dogalgaz-faturasi',
+      partnerName: 'Enerji Partner',
+      title: 'Dogal gaz faturasi indirimi',
+      description: 'Dogal gaz faturasinda puan mahsubu (DEMO).',
+      type: 'UTILITY_BILL',
+      pointCost: 1000,
+      stock: 25,
+      validUntil,
+      enabled: false,
+      disabledReason: PHASE2_DISABLED_REASON,
+    },
+  ] as const;
+
+  for (const offer of offers) {
+    const { id, ...data } = offer;
+    await prisma.rewardOffer.upsert({
+      where: { id },
+      update: data,
+      create: { id, ...data },
+    });
+  }
+  return offers.length;
+}
+
+async function seedOrganizations(citizenId: string, now: Date): Promise<void> {
+  const joinedAt = new Date(now.getTime() - 10 * MS_PER_DAY);
+  await prisma.organization.upsert({
+    where: { id: SEED_ORG.id },
+    update: { name: SEED_ORG.name, type: SEED_ORG.type },
+    create: { ...SEED_ORG, createdAt: joinedAt },
+  });
+  await prisma.membership.upsert({
+    where: { userId_orgId: { userId: citizenId, orgId: SEED_ORG.id } },
+    update: { role: 'ORG_ADMIN' },
+    create: {
+      userId: citizenId,
+      orgId: SEED_ORG.id,
+      role: 'ORG_ADMIN',
+      alias: 'Fidan-1001',
+      joinedAt,
+    },
+  });
+}
+
 async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Seed uretimde calismaz.');
@@ -306,6 +403,8 @@ async function main(): Promise<void> {
     now,
   );
   const pendingCount = await seedPendingDeposits(activeWasteTypes, citizenId, now);
+  const offerCount = await seedRewardOffers(now);
+  await seedOrganizations(citizenId, now);
 
   const emails = users.map((u) => u.email).join(', ');
   if (staffPassword.fromEnv) {
@@ -316,7 +415,7 @@ async function main(): Promise<void> {
     console.log(`Seed tamam. Demo hesaplar: ${emails} / parola: README (yazdirilmadi)`);
   }
   console.log(
-    `Demo ozet: ${verifiedSummary.verifiedCount} VERIFIED, ${pendingCount} PENDING, ${verifiedSummary.earnCount} EARN, toplam puan: ${verifiedSummary.totalPoints}`,
+    `Demo ozet: ${verifiedSummary.verifiedCount} VERIFIED, ${pendingCount} PENDING, ${verifiedSummary.earnCount} EARN, ${offerCount} RewardOffer, 1 Organization, toplam puan: ${verifiedSummary.totalPoints}`,
   );
 }
 

@@ -176,9 +176,17 @@ export function insertDepositEarn(
   depositId: string,
   userId: string,
   amount: number,
+  ledgerSeq: number,
 ) {
   return tx.pointTransaction.create({
-    data: { depositId, userId, amount, type: 'EARN', idempotencyKey: `deposit:${depositId}:earn` },
+    data: {
+      depositId,
+      userId,
+      amount,
+      type: 'EARN',
+      idempotencyKey: `deposit:${depositId}:earn`,
+      ledgerSeq,
+    },
   });
 }
 

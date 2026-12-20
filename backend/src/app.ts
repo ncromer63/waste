@@ -7,13 +7,18 @@ import { errorHandler, notFoundHandler } from './middleware/error.ts';
 import { createAuthRouter } from './modules/auth/routes.ts';
 import type { AuthRouterOptions } from './modules/auth/routes.ts';
 import { AppError } from './shared/errors.ts';
-import { rewardsRouter } from './modules/rewards/routes.ts';
+import { createRewardsRouter } from './modules/rewards/routes.ts';
 import { adminRouter } from './modules/admin/routes.ts';
 import { createScaleRouter } from './modules/scale/routes.ts';
 import { createPriorityRouter } from './modules/priority/routes.ts';
+import { createLedgerRouter, type LedgerRouterOptions } from './modules/ledger/routes.ts';
+import { createOrgsRouter } from './modules/orgs/routes.ts';
 import type { CollectionPriorityCalculator } from './modules/priority/types.ts';
 
-export interface AppOptions extends AuthRouterOptions, WasteRouterOptions {
+export interface AppOptions
+  extends AuthRouterOptions,
+    WasteRouterOptions,
+    Omit<LedgerRouterOptions, 'now'> {
   scaleDeviceKey?: string;
   scaleReadingLimit?: number;
   collectionPriorityCalculator?: CollectionPriorityCalculator;
@@ -54,7 +59,16 @@ export function createApp(options: AppOptions = {}): Express {
   api.use(loadSession);
   api.use('/auth', createAuthRouter(options));
   api.use(createWasteRouter(options));
-  api.use(rewardsRouter);
+  api.use(createRewardsRouter({ now: options.clock }));
+  api.use(
+    createLedgerRouter({
+      now: options.clock,
+      publicStatsPath: options.publicStatsPath,
+      transparencyLimit: options.transparencyLimit,
+      transparencyWindowMs: options.transparencyWindowMs,
+    }),
+  );
+  api.use(createOrgsRouter({ now: options.clock }));
   api.use(adminRouter);
   api.use(
     createPriorityRouter({

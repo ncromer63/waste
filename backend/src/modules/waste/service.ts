@@ -5,6 +5,7 @@ import { gToKg, kgToG, kwhToWh, m3ToL, whToKwh } from '../../shared/units.ts';
 import { loadCoefficients } from '../../config/coefficients.ts';
 import { EngineError, estimateDeposit } from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
+import { appendEvent } from '../ledger/service.ts';
 import {
   findActiveCollectionPointById,
   findActiveCollectionPoints,
@@ -172,7 +173,16 @@ async function decideDeposit(user: AuthUser, id: string, decision: DepositDecisi
           energyWh: kwhToWh(estimate.energyKwh),
           coefficientVersion: estimate.coefficientVersion,
         });
-        await insertDepositEarn(tx, id, row.userId, estimate.points);
+        const verifiedAt = row.verifiedAt ?? new Date();
+        const ledgerEvent = await appendEvent(tx, {
+          userId: row.userId,
+          type: 'EARN',
+          points: estimate.points,
+          grams: kgToG(decision.verifiedWeightKg),
+          coefficientVersion: estimate.coefficientVersion,
+          occurredAt: verifiedAt,
+        });
+        await insertDepositEarn(tx, id, row.userId, estimate.points, ledgerEvent.seq);
       }
       await insertDepositDecisionAudit(tx, user.id, id, decision.status);
       return toDepositOut(row);

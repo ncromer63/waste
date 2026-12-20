@@ -25,6 +25,9 @@ model User {
   verifications Deposit[]          @relation("DepositVerifier")
   transactions  PointTransaction[]
   points        CollectionPoint[]
+  userKey       UserKey?
+  memberships   Membership[]
+  redemptions   Redemption[]
 }
 
 model Session {
@@ -111,13 +114,14 @@ model Deposit {
 model PointTransaction {
   id             String   @id @default(cuid())
   userId         String
-  depositId      String
+  depositId      String?
   amount         Int
-  type           String // EARN | REVERSAL
-  idempotencyKey String   @unique // deposit:<id>:earn -> teslim basina tek kazanim
+  type           String // EARN | REVERSAL | SPEND
+  idempotencyKey String   @unique // deposit:<id>:earn veya redeem:<userId>:<key>
+  ledgerSeq      Int?     @unique
   createdAt      DateTime @default(now())
   user           User     @relation(fields: [userId], references: [id])
-  deposit        Deposit  @relation(fields: [depositId], references: [id])
+  deposit        Deposit? @relation(fields: [depositId], references: [id])
 
   @@index([userId, createdAt])
 }
@@ -131,4 +135,108 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([entityType, entityId])
+}
+
+model UserKey {
+  userId    String   @id
+  key       Bytes
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LedgerEvent {
+  seq        Int      @id @default(autoincrement())
+  eventId    String   @unique @default(cuid())
+  type       String // EARN | REDEEM | EXPIRE | ADJUST
+  commitment String
+  prevHash   String
+  hash       String   @unique
+  day        String // YYYY-MM-DD UTC
+  canonical  String
+  createdAt  DateTime @default(now())
+
+  @@index([day])
+}
+
+model DailyRoot {
+  day                String   @id
+  root               String
+  eventCount         Int
+  participantCount   Int
+  verifiedKg         Float
+  co2eAvoidedKg      Float
+  energyKwh          Float
+  pointsEarned       Int
+  pointsRedeemed     Int
+  lastSeq            Int
+  lastHash           String
+  includesDemoData   Boolean
+  coefficientVersion String
+  publishedAt        DateTime @default(now())
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  type      String // KAMPUS | BELEDIYE | ISLETME | OKUL | APARTMAN
+  createdAt DateTime @default(now())
+
+  memberships Membership[]
+  invites     OrgInvite[]
+}
+
+model Membership {
+  userId       String
+  orgId        String
+  role         String // ORG_ADMIN | MEMBER
+  alias        String
+  joinedAt     DateTime     @default(now())
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@id([userId, orgId])
+  @@index([orgId])
+}
+
+model OrgInvite {
+  id           String       @id @default(cuid())
+  orgId        String
+  codeHash     String       @unique
+  expiresAt    DateTime
+  maxUses      Int
+  uses         Int          @default(0)
+  createdAt    DateTime     @default(now())
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model RewardOffer {
+  id             String       @id @default(cuid())
+  partnerName    String
+  title          String
+  description    String
+  type           String // DISCOUNT_CODE | GIFT_CARD | UTILITY_BILL
+  pointCost      Int
+  stock          Int
+  validUntil     DateTime
+  enabled        Boolean      @default(false)
+  disabledReason String?
+  redemptions    Redemption[]
+}
+
+model Redemption {
+  id             String      @id @default(cuid())
+  userId         String
+  offerId        String
+  pointCost      Int
+  code           String      @unique
+  idempotencyKey String
+  ledgerSeq      Int
+  createdAt      DateTime    @default(now())
+  user           User        @relation(fields: [userId], references: [id])
+  offer          RewardOffer @relation(fields: [offerId], references: [id])
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
 }

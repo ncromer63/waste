@@ -1,18 +1,71 @@
+import { randomInt } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import { loadCoefficients } from '../../config/coefficients.ts';
+import { computeLoyalty, type LoyaltyPointEntry } from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
+import { prisma } from '../../shared/db.ts';
+import { AppError, Errors } from '../../shared/errors.ts';
 import { getMethodology } from '../../shared/methodology.ts';
+import { parseOutput } from '../../shared/output.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
+import { appendEvent } from '../ledger/service.ts';
 import {
+  findAllRewardOffers,
+  findLedgerEventIdBySeq,
+  findLedgerEventIdsBySeqs,
   findPointTransactionsByUser,
+  findRedemptionByIdempotencyKey,
+  findRedemptionsByUser,
+  findRewardOfferById,
+  findUserPointTransactionsTx,
   readCitizenSummarySnapshot,
+  readUserLoyaltySnapshot,
   type PointTransactionRow,
+  type RedemptionWithOfferRow,
+  type RewardOfferRow,
 } from './repository.ts';
 import {
   citizenSummaryOutSchema,
+  loyaltyOutSchema,
   pointTransactionOutSchema,
+  redemptionOutSchema,
+  rewardOfferOutSchema,
   type CitizenSummaryOut,
+  type LoyaltyOut,
   type PointTransactionOut,
+  type RedeemIn,
+  type RedemptionOut,
+  type RewardOfferOut,
 } from './schemas.ts';
-import { parseOutput } from '../../shared/output.ts';
+
+const PHASE2_DISABLED_REASON = 'Faz 2: hukuki gorus ve kurum anlasmasi bekleniyor';
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const REDEMPTION_CODE_LEN = 8;
+
+const coefficients = loadCoefficients();
+
+function generateRedemptionCode(): string {
+  let suffix = '';
+  for (let i = 0; i < REDEMPTION_CODE_LEN; i += 1) {
+    suffix += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)] ?? '0';
+  }
+  return `WST-${suffix}`;
+}
+
+function splitLoyaltyEntries(
+  transactions: ReadonlyArray<{ amount: number; type: string; createdAt: Date }>,
+): { earns: LoyaltyPointEntry[]; spends: LoyaltyPointEntry[] } {
+  const earns: LoyaltyPointEntry[] = [];
+  const spends: LoyaltyPointEntry[] = [];
+  for (const row of transactions) {
+    if (row.type === 'EARN' && row.amount > 0) {
+      earns.push({ points: row.amount, at: row.createdAt });
+    } else if ((row.type === 'SPEND' || row.type === 'REVERSAL') && row.amount !== 0) {
+      spends.push({ points: Math.abs(row.amount), at: row.createdAt });
+    }
+  }
+  return { earns, spends };
+}
 
 function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
   return parseOutput(pointTransactionOutSchema, {
@@ -22,6 +75,54 @@ function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
     type: row.type,
     createdAt: row.createdAt.toISOString(),
   });
+}
+
+function toRewardOfferOut(row: RewardOfferRow): RewardOfferOut {
+  // Faz 1 kurali: GIFT_CARD ve UTILITY_BILL her zaman devre disidir.
+  const effectiveEnabled = row.type === 'DISCOUNT_CODE' && row.enabled;
+  const disabledReason = effectiveEnabled
+    ? null
+    : (row.disabledReason ?? PHASE2_DISABLED_REASON);
+
+  return parseOutput(rewardOfferOutSchema, {
+    id: row.id,
+    partnerName: row.partnerName,
+    title: row.title,
+    description: row.description,
+    type: row.type,
+    pointCost: row.pointCost,
+    stock: row.stock,
+    validUntil: row.validUntil.toISOString(),
+    enabled: effectiveEnabled,
+    disabledReason,
+  });
+}
+
+function toRedemptionOut(row: RedemptionWithOfferRow, eventId: string): RedemptionOut {
+  return parseOutput(redemptionOutSchema, {
+    id: row.id,
+    offer: toRewardOfferOut(row.offer),
+    pointCost: row.pointCost,
+    code: row.code,
+    createdAt: row.createdAt.toISOString(),
+    eventId,
+  });
+}
+
+function assertOfferRedeemable(offer: RewardOfferRow | null, now: Date): asserts offer is RewardOfferRow {
+  if (!offer) {
+    throw Errors.notFound('Odul teklifi');
+  }
+  if (!offer.enabled || offer.type !== 'DISCOUNT_CODE') {
+    throw new AppError(
+      422,
+      'OFFER_DISABLED',
+      offer.disabledReason ?? PHASE2_DISABLED_REASON,
+    );
+  }
+  if (offer.validUntil <= now) {
+    throw new AppError(422, 'OFFER_EXPIRED', 'Bu odul teklifinin gecerlilik suresi dolmustur.');
+  }
 }
 
 /** Ozet hicbir hesap yapmaz; veritabanindaki VERIFIED alanlari ve puan defterini toplar. */
@@ -41,4 +142,158 @@ export async function getCitizenSummary(user: AuthUser): Promise<CitizenSummaryO
 export async function listMyPointTransactions(user: AuthUser): Promise<PointTransactionOut[]> {
   const rows = await findPointTransactionsByUser(user.id);
   return rows.map(toPointTransactionOut);
+}
+
+export async function getMyLoyalty(user: AuthUser, now: Date = new Date()): Promise<LoyaltyOut> {
+  const snapshot = await readUserLoyaltySnapshot(user.id);
+  const { earns, spends } = splitLoyaltyEntries(snapshot.transactions);
+  const loyalty = computeLoyalty({
+    earns,
+    spends,
+    verifiedKg: gToKg(snapshot.verifiedWeightG),
+    now,
+    cfg: coefficients,
+  });
+  return parseOutput(loyaltyOutSchema, loyalty);
+}
+
+export async function listRewardOffers(): Promise<RewardOfferOut[]> {
+  const rows = await findAllRewardOffers();
+  return rows.map(toRewardOfferOut);
+}
+
+export async function listMyRedemptions(user: AuthUser): Promise<RedemptionOut[]> {
+  const rows = await findRedemptionsByUser(user.id);
+  const seqs = rows.map((r) => r.ledgerSeq);
+  const eventRows = await findLedgerEventIdsBySeqs(seqs);
+  const eventIdBySeq = new Map(eventRows.map((e) => [e.seq, e.eventId]));
+
+  return rows.map((row) => {
+    const eventId = eventIdBySeq.get(row.ledgerSeq);
+    if (!eventId) {
+      throw new AppError(500, 'INTERNAL_ERROR', 'Harcama defter olayi bulunamadi.');
+    }
+    return toRedemptionOut(row, eventId);
+  });
+}
+
+async function resolveExistingRedemption(
+  existing: RedemptionWithOfferRow,
+  offerId: string,
+  client: Prisma.TransactionClient | typeof prisma,
+): Promise<{ status: 200; redemption: RedemptionOut }> {
+  if (existing.offerId !== offerId) {
+    throw new AppError(
+      409,
+      'IDEMPOTENCY_CONFLICT',
+      'Bu islem anahtari daha once farkli bir odul teklifi icin kullanilmistir.',
+    );
+  }
+  const eventRow = await findLedgerEventIdBySeq(client, existing.ledgerSeq);
+  if (!eventRow) {
+    throw new AppError(500, 'INTERNAL_ERROR', 'Harcama defter olayi bulunamadi.');
+  }
+  return { status: 200, redemption: toRedemptionOut(existing, eventRow.eventId) };
+}
+
+/**
+ * Tek transaction icinde puan harcama: bakiye kontrolu + kosullu stok azaltimi +
+ * PointTransaction SPEND + REDEEM defter olayi + Redemption kaydi.
+ */
+export async function redeemRewardOffer(
+  user: AuthUser,
+  offerId: string,
+  input: RedeemIn,
+  now: Date = new Date(),
+): Promise<{ status: 200 | 201; redemption: RedemptionOut }> {
+  const preExisting = await findRedemptionByIdempotencyKey(prisma, user.id, input.idempotencyKey);
+  if (preExisting) {
+    return resolveExistingRedemption(preExisting, offerId, prisma);
+  }
+
+  const preOffer = await findRewardOfferById(prisma, offerId);
+  assertOfferRedeemable(preOffer, now);
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const existing = await findRedemptionByIdempotencyKey(tx, user.id, input.idempotencyKey);
+      if (existing) {
+        return resolveExistingRedemption(existing, offerId, tx);
+      }
+
+      const offer = await findRewardOfferById(tx, offerId);
+      assertOfferRedeemable(offer, now);
+
+      const userTxs = await findUserPointTransactionsTx(tx, user.id);
+      const { earns, spends } = splitLoyaltyEntries(userTxs);
+      const loyalty = computeLoyalty({
+        earns,
+        spends,
+        verifiedKg: 0,
+        now,
+        cfg: coefficients,
+      });
+      if (loyalty.balance < offer.pointCost) {
+        throw new AppError(409, 'INSUFFICIENT_POINTS', 'Bu odul icin yeterli puan bakiyeniz yok.');
+      }
+
+      const stockResult = await tx.rewardOffer.updateMany({
+        where: {
+          id: offerId,
+          stock: { gt: 0 },
+          enabled: true,
+          type: 'DISCOUNT_CODE',
+          validUntil: { gt: now },
+        },
+        data: { stock: { decrement: 1 } },
+      });
+      if (stockResult.count === 0) {
+        throw new AppError(409, 'OUT_OF_STOCK', 'Bu odul teklifinin stogu tukenmistir.');
+      }
+
+      const ledgerEvent = await appendEvent(tx, {
+        userId: user.id,
+        type: 'REDEEM',
+        points: -offer.pointCost,
+        grams: 0,
+        coefficientVersion: coefficients.version,
+        occurredAt: now,
+      });
+
+      await tx.pointTransaction.create({
+        data: {
+          userId: user.id,
+          depositId: null,
+          amount: -offer.pointCost,
+          type: 'SPEND',
+          idempotencyKey: `redeem:${user.id}:${input.idempotencyKey}`,
+          ledgerSeq: ledgerEvent.seq,
+          createdAt: now,
+        },
+      });
+
+      const created = await tx.redemption.create({
+        data: {
+          userId: user.id,
+          offerId: offer.id,
+          pointCost: offer.pointCost,
+          code: generateRedemptionCode(),
+          idempotencyKey: input.idempotencyKey,
+          ledgerSeq: ledgerEvent.seq,
+          createdAt: now,
+        },
+        include: { offer: true },
+      });
+
+      return { status: 201 as const, redemption: toRedemptionOut(created, ledgerEvent.eventId) };
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const existing = await findRedemptionByIdempotencyKey(prisma, user.id, input.idempotencyKey);
+      if (existing) {
+        return resolveExistingRedemption(existing, offerId, prisma);
+      }
+    }
+    throw error;
+  }
 }

@@ -3,13 +3,13 @@ import { methodologyOutSchema } from '../../shared/methodology.ts';
 
 export { methodologyOutSchema, type MethodologyOut } from '../../shared/methodology.ts';
 
-export const pointTransactionTypeSchema = z.enum(['EARN', 'REVERSAL']);
+export const pointTransactionTypeSchema = z.enum(['EARN', 'REVERSAL', 'SPEND']);
 export type PointTransactionType = z.infer<typeof pointTransactionTypeSchema>;
 
 /** contracts/openapi.yaml: PointTransaction. */
 export const pointTransactionOutSchema = z.object({
   id: z.string(),
-  depositId: z.string(),
+  depositId: z.string().nullable(),
   amount: z.number().int(),
   type: pointTransactionTypeSchema,
   createdAt: z.string(),
@@ -26,3 +26,54 @@ export const citizenSummaryOutSchema = z.object({
   methodology: methodologyOutSchema,
 });
 export type CitizenSummaryOut = z.infer<typeof citizenSummaryOutSchema>;
+
+/** contracts/openapi.yaml: Loyalty. */
+export const loyaltyOutSchema = z.object({
+  balance: z.number().int().nonnegative(),
+  level: z.enum(['FIDAN', 'FILIZ', 'AGAC', 'ORMAN']),
+  nextLevel: z.enum(['FILIZ', 'AGAC', 'ORMAN']).nullable(),
+  nextLevelKg: z.number().nullable(),
+  verifiedKg: z.number(),
+  expiringPoints: z.number().int().nonnegative(),
+  expiringAt: z.string().nullable(),
+  coefficientVersion: z.string(),
+});
+export type LoyaltyOut = z.infer<typeof loyaltyOutSchema>;
+
+export const rewardTypeSchema = z.enum(['DISCOUNT_CODE', 'GIFT_CARD', 'UTILITY_BILL']);
+export type RewardType = z.infer<typeof rewardTypeSchema>;
+
+/** contracts/openapi.yaml: RewardOffer. */
+export const rewardOfferOutSchema = z.object({
+  id: z.string(),
+  partnerName: z.string(),
+  title: z.string(),
+  description: z.string(),
+  type: rewardTypeSchema,
+  pointCost: z.number().int().min(1),
+  stock: z.number().int().nonnegative(),
+  validUntil: z.string(),
+  enabled: z.boolean(),
+  disabledReason: z.string().nullable(),
+});
+export type RewardOfferOut = z.infer<typeof rewardOfferOutSchema>;
+
+export const redeemInSchema = z.object({
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(8, 'Islem anahtari en az 8 karakter olmalidir.')
+    .max(64, 'Islem anahtari en fazla 64 karakter olmalidir.'),
+});
+export type RedeemIn = z.infer<typeof redeemInSchema>;
+
+/** contracts/openapi.yaml: Redemption. */
+export const redemptionOutSchema = z.object({
+  id: z.string(),
+  offer: rewardOfferOutSchema,
+  pointCost: z.number().int(),
+  code: z.string(),
+  createdAt: z.string(),
+  eventId: z.string(),
+});
+export type RedemptionOut = z.infer<typeof redemptionOutSchema>;

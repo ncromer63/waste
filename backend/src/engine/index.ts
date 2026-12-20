@@ -14,6 +14,13 @@ export type {
   PriorityLevelReason,
   PriorityResult,
 } from './priority.engine.ts';
+export { computeLoyalty } from './loyalty.engine.ts';
+export type {
+  LoyaltyInput,
+  LoyaltyPointEntry,
+  LoyaltyResult,
+  NextLoyaltyLevel,
+} from './loyalty.engine.ts';
 
 /** Dogrulanmis bir teslim icin tum hesaplari tek yerde yapar. */
 export function estimateDeposit(
