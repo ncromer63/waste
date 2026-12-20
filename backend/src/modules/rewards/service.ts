@@ -10,6 +10,7 @@ import { parseOutput } from '../../shared/output.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
 import { runLedgerTransaction } from '../ledger/repository.ts';
 import { appendEvent } from '../ledger/service.ts';
+import { hashSubscriberRef, maskSubscriberRef, deriveSubscriberKey } from './subscriber.ts';
 import {
   findAllRewardOffers,
   findLedgerEventIdBySeq,
@@ -35,6 +36,7 @@ import {
   type LoyaltyOut,
   type PointTransactionOut,
   type RedeemIn,
+  type VoucherOut,
   type RedemptionOut,
   type RewardOfferOut,
 } from './schemas.ts';
@@ -42,6 +44,19 @@ import {
 const PHASE2_DISABLED_REASON = 'Faz 2: hukuki gorus ve kurum anlasmasi bekleniyor';
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const REDEMPTION_CODE_LEN = 8;
+const VOUCHER_VALIDITY_DAYS = 90;
+const MS_PER_DAY = 86_400_000;
+
+/** Partner kuponu ureten teklif turleri (ADR-0010 "Partner kuponu"). */
+const VOUCHER_TYPES: ReadonlySet<string> = new Set(['GIFT_CARD', 'UTILITY_BILL']);
+
+interface VoucherFields {
+  partnerId: string | null;
+  faceValueTry: number | null;
+  expiresAt: Date | null;
+  subscriberHash: string | null;
+  subscriberMask: string | null;
+}
 
 const coefficients = loadCoefficients();
 
@@ -79,11 +94,8 @@ function toPointTransactionOut(row: PointTransactionRow): PointTransactionOut {
 }
 
 function toRewardOfferOut(row: RewardOfferRow): RewardOfferOut {
-  // Faz 1 kurali: GIFT_CARD ve UTILITY_BILL her zaman devre disidir.
-  const effectiveEnabled = row.type === 'DISCOUNT_CODE' && row.enabled;
-  const disabledReason = effectiveEnabled
-    ? null
-    : (row.disabledReason ?? PHASE2_DISABLED_REASON);
+  const effectiveEnabled = row.enabled;
+  const disabledReason = effectiveEnabled ? null : (row.disabledReason ?? PHASE2_DISABLED_REASON);
 
   return parseOutput(rewardOfferOutSchema, {
     id: row.id,
@@ -96,11 +108,23 @@ function toRewardOfferOut(row: RewardOfferRow): RewardOfferOut {
     validUntil: row.validUntil.toISOString(),
     enabled: effectiveEnabled,
     disabledReason,
+    faceValueTry: row.faceValueTry,
   });
+}
+
+function toVoucherOut(row: RedemptionWithOfferRow): VoucherOut | undefined {
+  if (row.faceValueTry === null || row.expiresAt === null) return undefined;
+  return {
+    code: row.code,
+    faceValueTry: row.faceValueTry,
+    expiresAt: row.expiresAt.toISOString(),
+    ...(row.subscriberMask ? { subscriberMask: row.subscriberMask } : {}),
+  };
 }
 
 function toRedemptionOut(row: RedemptionWithOfferRow, eventId: string): RedemptionOut {
   return parseOutput(redemptionOutSchema, {
+    voucher: toVoucherOut(row),
     id: row.id,
     offer: toRewardOfferOut(row.offer),
     pointCost: row.pointCost,
@@ -114,7 +138,7 @@ function assertOfferRedeemable(offer: RewardOfferRow | null, now: Date): asserts
   if (!offer) {
     throw Errors.notFound('Odul teklifi');
   }
-  if (!offer.enabled || offer.type !== 'DISCOUNT_CODE') {
+  if (!offer.enabled) {
     throw new AppError(
       422,
       'OFFER_DISABLED',
@@ -200,6 +224,36 @@ async function resolveExistingRedemption(
   return { status: 200, redemption: toRedemptionOut(existing, eventRow.eventId) };
 }
 
+/** Kupon alanlarini hazirlar; UTILITY_BILL'de abone numarasi dogrulanir, yalniz HMAC ozeti + maske doner. */
+function prepareVoucherFields(offer: RewardOfferRow, input: RedeemIn, now: Date): VoucherFields {
+  const none: VoucherFields = {
+    partnerId: offer.partnerId,
+    faceValueTry: null,
+    expiresAt: null,
+    subscriberHash: null,
+    subscriberMask: null,
+  };
+  if (!VOUCHER_TYPES.has(offer.type)) return none;
+  if (offer.faceValueTry === null || offer.partnerId === null) {
+    throw new AppError(422, 'OFFER_DISABLED', 'Bu teklifin kupon tutari veya partneri tanimli degil.');
+  }
+  const voucher: VoucherFields = {
+    ...none,
+    faceValueTry: offer.faceValueTry,
+    expiresAt: new Date(now.getTime() + VOUCHER_VALIDITY_DAYS * MS_PER_DAY),
+  };
+  if (offer.type !== 'UTILITY_BILL') return voucher;
+  if (!input.subscriberRef) {
+    throw new AppError(422, 'VALIDATION_ERROR', 'subscriberRef: Abone numarasi zorunludur.');
+  }
+  const key = deriveSubscriberKey();
+  return {
+    ...voucher,
+    subscriberHash: hashSubscriberRef(input.subscriberRef, key),
+    subscriberMask: maskSubscriberRef(input.subscriberRef),
+  };
+}
+
 /**
  * Tek transaction icinde puan harcama: bakiye kontrolu + kosullu stok azaltimi +
  * PointTransaction SPEND + REDEEM defter olayi + Redemption kaydi.
@@ -227,6 +281,7 @@ export async function redeemRewardOffer(
 
       const offer = await findRewardOfferById(tx, offerId);
       assertOfferRedeemable(offer, now);
+      const voucherFields = prepareVoucherFields(offer, input, now);
 
       const userTxs = await findUserPointTransactionsTx(tx, user.id);
       const { earns, spends } = splitLoyaltyEntries(userTxs);
@@ -246,7 +301,6 @@ export async function redeemRewardOffer(
           id: offerId,
           stock: { gt: 0 },
           enabled: true,
-          type: 'DISCOUNT_CODE',
           validUntil: { gt: now },
         },
         data: { stock: { decrement: 1 } },
@@ -284,6 +338,7 @@ export async function redeemRewardOffer(
           idempotencyKey: input.idempotencyKey,
           ledgerSeq: ledgerEvent.seq,
           createdAt: now,
+          ...voucherFields,
         },
         include: { offer: true },
       });

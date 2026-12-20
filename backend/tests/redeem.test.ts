@@ -29,8 +29,6 @@ let makeSession: (userId: string) => Promise<string>;
 let fruitVegId: string;
 let pointId: string;
 let activeOfferId: string;
-let giftCardOfferId: string;
-let utilityBillOfferId: string;
 
 beforeAll(async () => {
   run(['prisma', 'migrate', 'deploy']);
@@ -56,8 +54,6 @@ beforeAll(async () => {
 
   const offers = await prisma.rewardOffer.findMany();
   activeOfferId = offers.find((o) => o.type === 'DISCOUNT_CODE')!.id;
-  giftCardOfferId = offers.find((o) => o.type === 'GIFT_CARD')!.id;
-  utilityBillOfferId = offers.find((o) => o.type === 'UTILITY_BILL')!.id;
 }, 120_000);
 
 afterAll(async () => {
@@ -105,7 +101,7 @@ async function createUserWithPoints(email: string, points: number): Promise<{ id
 }
 
 describe('T-116: Odul teklifleri ve harcama (R-01..R-03)', () => {
-  it('GET /rewards/offers tum teklifleri dondurur; GIFT_CARD ve UTILITY_BILL devre disidir', async () => {
+  it('GET /rewards/offers tum teklifleri dondurur; uc tur de etkindir ve kupon tutari doner', async () => {
     const u = await createUserWithPoints('offers-list@test.waste', 0);
     const res = await request(app).get(`${API}/rewards/offers`).set('Cookie', u.cookie);
     expect(res.status).toBe(200);
@@ -113,10 +109,13 @@ describe('T-116: Odul teklifleri ve harcama (R-01..R-03)', () => {
 
     const gift = res.body.find((o: { type: string }) => o.type === 'GIFT_CARD');
     const util = res.body.find((o: { type: string }) => o.type === 'UTILITY_BILL');
-    expect(gift.enabled).toBe(false);
-    expect(gift.disabledReason).toContain('Faz 2');
-    expect(util.enabled).toBe(false);
-    expect(util.disabledReason).toContain('Faz 2');
+    expect(gift.enabled).toBe(true);
+    expect(gift.disabledReason).toBeNull();
+    expect(gift.faceValueTry).toBe(50);
+    expect(util.enabled).toBe(true);
+    expect(util.faceValueTry).toBe(25);
+    expect(gift.partnerName).toMatch(/^Demo /);
+    expect(util.partnerName).toMatch(/^Demo /);
   });
 
   it('R-01: yetersiz bakiye 409 doner ve REDEEM olayi olusmaz', async () => {
@@ -133,20 +132,27 @@ describe('T-116: Odul teklifleri ve harcama (R-01..R-03)', () => {
     expect(afterRedeemEvents).toBe(beforeRedeemEvents);
   });
 
-  it('R-03: devre disi teklif (GIFT_CARD / UTILITY_BILL) 422 doner; olmayan teklif 404', async () => {
+  it('R-03: devre disi birakilmis teklif 422 doner; olmayan teklif 404', async () => {
     const u = await createUserWithPoints('r03-disabled@test.waste', 2000);
+    const disabled = await prismaClient.rewardOffer.create({
+      data: {
+        partnerName: 'Demo Kapali',
+        title: 'Kapali teklif',
+        description: 'Devre disi',
+        type: 'DISCOUNT_CODE',
+        pointCost: 100,
+        stock: 5,
+        validUntil: new Date(Date.now() + 86_400_000),
+        enabled: false,
+        disabledReason: 'Kapali',
+      },
+    });
 
-    const giftRes = await request(app)
-      .post(`${API}/rewards/offers/${giftCardOfferId}/redeem`)
+    const res = await request(app)
+      .post(`${API}/rewards/offers/${disabled.id}/redeem`)
       .set('Cookie', u.cookie)
-      .send({ idempotencyKey: 'key-r03-gift-card' });
-    expect(giftRes.status).toBe(422);
-
-    const utilRes = await request(app)
-      .post(`${API}/rewards/offers/${utilityBillOfferId}/redeem`)
-      .set('Cookie', u.cookie)
-      .send({ idempotencyKey: 'key-r03-utility' });
-    expect(utilRes.status).toBe(422);
+      .send({ idempotencyKey: 'key-r03-disabled' });
+    expect(res.status).toBe(422);
 
     const missingRes = await request(app)
       .post(`${API}/rewards/offers/nonexistent-offer/redeem`)
