@@ -2,21 +2,23 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
-import { EraseAccountSection } from '../features/account/AccountPage.tsx';
+import { EraseAccountSection, finishAfterErase } from '../features/account/AccountPage.tsx';
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
 import { HomeImpactSection } from '../features/home/HomePage.tsx';
 import { verifiedMessage } from '../features/operator/OperatorPage.tsx';
 import { OrgDashboardPanel, OrgInviteBanner } from '../features/orgs/OrgPage.tsx';
-import { StoreOfferCard } from '../features/store/StorePage.tsx';
-import { TransparencyDaysList } from '../features/transparency/TransparencyPage.tsx';
-import { LoyaltyCard } from '../features/wallet/WalletPage.tsx';
+import { StoreOfferCard, createIdempotencyKeys, isDefinitiveRedeemFailure } from '../features/store/StorePage.tsx';
+import { TransparencyDaysList, TransparencySummaryStrip } from '../features/transparency/TransparencyPage.tsx';
+import { LoyaltyCard, ReceiptRow } from '../features/wallet/WalletPage.tsx';
+import { ApiError } from '../services/api.ts';
 import type {
   AdminDashboard,
   CitizenSummary,
   Deposit,
   Loyalty,
   OrgDashboard,
+  ReceiptSummary,
   RewardOffer,
   Role,
   TransparencyDay,
@@ -377,5 +379,119 @@ describe('kaynak kurallari (AGENTS.md)', () => {
       expect(text, file).not.toMatch(/karbon kredi|sertifikal|kesin azalt/i);
       expect(text, file).not.toMatch(/#[0-9a-f]{6}\b|(local|session)Storage\s*[.[]|dangerouslySetInnerHTML/i);
     }
+  });
+});
+
+describe('V5 arayuz duzeltmeleri', () => {
+  const org = { id: 'org-1', name: 'Küçük Okul', type: 'OKUL' as const, createdAt: '2026-12-01T00:00:00.000Z' };
+  const baseDash: OrgDashboard = {
+    organization: org,
+    memberCount: 3,
+    verifiedKg: 0,
+    co2eAvoidedKg: 0,
+    energyKwh: 0,
+    points: 0,
+    leaderboard: [],
+    includesDemoData: true,
+    coefficientVersion: '2026-12-19.1',
+  };
+
+  it('kurum paneli 5ten az uyede esik mesajini gosterir, sayilari ve siralamayi gostermez', () => {
+    const html = renderToStaticMarkup(<OrgDashboardPanel dashboard={baseDash} role="MEMBER" invite={null} />);
+    expect(html).toContain('Gizlilik eşiği');
+    expect(html).toContain('5&#x27;ten az aktif üye olduğu için üye sıralaması gösterilmiyor');
+    expect(html).not.toContain('Doğrulanmış Atık');
+    expect(html).not.toContain('Henüz sıralama verisi yok');
+  });
+
+  it('kurum paneli esik ustunde "Toplam Puan" baslikli karti gosterir', () => {
+    const html = renderToStaticMarkup(
+      <OrgDashboardPanel dashboard={{ ...baseDash, memberCount: 8, points: 120 }} role="MEMBER" invite={null} />,
+    );
+    expect(html).toContain('Toplam Puan');
+    expect(html).not.toContain('Toplam Puan / Üye');
+    expect(html).not.toContain('Gizlilik eşiği');
+  });
+
+  const receipt = (type: ReceiptSummary['type'], points: number): ReceiptSummary => ({
+    eventId: 'e1',
+    seq: 4,
+    type,
+    points,
+    createdAt: '2026-12-19T10:00:00.000Z',
+    day: '2026-12-19',
+    closed: true,
+  });
+  const rowHtml = (r: ReceiptSummary) =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <ReceiptRow item={r} />
+      </MemoryRouter>,
+    );
+
+  it.each<[ReceiptSummary['type'], number, string]>([
+    ['EARN', 40, '+40 WP'],
+    ['REDEEM', -120, '-120 WP'],
+    ['EXPIRE', -5, '-5 WP'],
+  ])('makbuz %s %i puani tek isaretle gosterir', (type, points, text) => {
+    const html = rowHtml(receipt(type, points));
+    expect(html).toContain(`>${text}<`);
+    expect(html).not.toContain('+-');
+  });
+
+  it('seffaflik ozeti includesDemoData iken DEMO etiketi gosterir', () => {
+    const summary: TransparencySummary = {
+      suppressed: false,
+      days: 2,
+      eventCount: 9,
+      verifiedKg: 20,
+      co2eAvoidedKg: 10,
+      energyKwh: 5,
+      lastSeq: 9,
+      lastHash: 'a'.repeat(64),
+      includesDemoData: true,
+      coefficientVersion: '2026-12-19.1',
+    };
+    expect(renderToStaticMarkup(<TransparencySummaryStrip summary={summary} />)).toContain('DEMO');
+    expect(
+      renderToStaticMarkup(<TransparencySummaryStrip summary={{ ...summary, includesDemoData: false }} />),
+    ).not.toContain('DEMO');
+  });
+
+  it('kayit formu KVKK baglantisi verir, kesin saklama iddiasi icermez', () => {
+    const html = renderAt('/giris?tab=corporate');
+    expect(html).toContain('href="/kvkk"');
+    expect(html).toContain('Hangi verilerin işlendiğini');
+    expect(html).not.toContain('şifrelenmiş özeti saklanır');
+  });
+
+  it('idempotencyKey ag hatasinda korunur, kesin 4xx sonrasi yenilenir', () => {
+    let n = 0;
+    const keys = createIdempotencyKeys(() => `k${++n}`);
+    expect(keys.keyFor('a')).toBe('k1');
+    expect(keys.keyFor('a')).toBe('k1');
+    expect(keys.keyFor('b')).toBe('k2');
+    expect(isDefinitiveRedeemFailure(new ApiError(0, 'NETWORK', 'x'))).toBe(false);
+    expect(isDefinitiveRedeemFailure(new ApiError(503, 'X', 'x'))).toBe(false);
+    expect(isDefinitiveRedeemFailure(new ApiError(429, 'X', 'x'))).toBe(false);
+    expect(isDefinitiveRedeemFailure(new ApiError(409, 'X', 'x'))).toBe(true);
+    keys.forget('a');
+    expect(keys.keyFor('a')).toBe('k3');
+  });
+
+  it('silme sonrasi logout hata verse de temizlik ve ana sayfa yonlendirmesi calisir', async () => {
+    const calls: string[] = [];
+    await finishAfterErase(
+      [
+        async () => {
+          throw new Error('ag');
+        },
+        async () => {
+          calls.push('refresh');
+        },
+      ],
+      () => calls.push('home'),
+    );
+    expect(calls).toEqual(['refresh', 'home']);
   });
 });

@@ -21,6 +21,9 @@ export const formatKg = (kg: number): string => `${nf(3).format(kg)} kg`;
 export const formatCo2e = (kg: number): string => `${nf(2).format(kg)} kg CO₂e`;
 export const formatKwh = (kwh: number): string => `${nf(1).format(kwh)} kWh`;
 export const formatPoints = (p: number): string => `${nf(0).format(p)} WP`;
+/** Isareti degerin kendisinden alir (sunucu harcamayi negatif gonderir); isaret tek kez yazilir. */
+export const formatSignedPoints = (p: number): string =>
+  `${p > 0 ? '+' : p < 0 ? '-' : ''}${formatPoints(Math.abs(p))}`;
 export const formatNumber = (n: number, digits = 0): string => nf(digits).format(n);
 
 export const formatDateTime = (iso: string): string => {

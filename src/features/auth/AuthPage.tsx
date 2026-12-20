@@ -328,11 +328,11 @@ export function AuthPage() {
 
           {tab === 'register' ? (
             <p className="rounded-2xl border border-ink/10 bg-support/55 p-3.5 text-xs leading-relaxed text-ink/85">
-              Kişisel verilerinizin nasıl işlendiğini{' '}
+              Hangi verilerin işlendiğini{' '}
               <Link to="/kvkk" className="font-semibold text-brand underline hover:text-deep">
                 KVKK Aydınlatma Metni
               </Link>
-              ’nde okuyabilirsiniz. Yalnızca ad, e-posta ve parolanızın şifrelenmiş özeti saklanır.
+              ’nde görebilirsiniz.
             </p>
           ) : null}
 

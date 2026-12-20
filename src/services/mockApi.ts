@@ -391,6 +391,18 @@ let ledgerEvents: MockLedgerEvent[] = [];
 let transparencyDays: TransparencyDay[] = [];
 let ledgerReadyPromise: Promise<void> | null = null;
 
+/** Gizlilik esigi (sozlesme 0.2.0): 5'ten az farkli katilimci. */
+export const PRIVACY_MIN_PARTICIPANTS = 5;
+
+function isBelowPrivacyThreshold(events: ReadonlyArray<{ ownerId: string }>): boolean {
+  return new Set(events.map((e) => e.ownerId)).size < PRIVACY_MIN_PARTICIPANTS;
+}
+
+/** Defter olayinin isaretli puani: REDEEM/EXPIRE harcamadir, backend gibi negatif doner. */
+function signedLedgerPoints(type: LedgerEventType, points: number): number {
+  return type === 'REDEEM' || type === 'EXPIRE' ? -Math.abs(points) : points;
+}
+
 async function buildInitialLedger(): Promise<void> {
   const seedSpecs: Array<{
     eventId: string;
@@ -470,6 +482,28 @@ async function buildInitialLedger(): Promise<void> {
       nonce: 'n-1002c',
     },
     {
+      eventId: 'evt-1002d',
+      ownerId: 'u-community-6',
+      type: 'EARN',
+      grams: 3900,
+      points: 43,
+      day: '2026-12-17',
+      createdAt: '2026-12-17T19:20:00.000Z',
+      closed: true,
+      nonce: 'n-1002d',
+    },
+    {
+      eventId: 'evt-1002e',
+      ownerId: 'u-community-7',
+      type: 'EARN',
+      grams: 2700,
+      points: 30,
+      day: '2026-12-17',
+      createdAt: '2026-12-17T20:05:00.000Z',
+      closed: true,
+      nonce: 'n-1002e',
+    },
+    {
       eventId: 'evt-1003',
       ownerId: 'u-citizen',
       type: 'EARN',
@@ -542,7 +576,9 @@ async function buildInitialLedger(): Promise<void> {
     prevHash = hash;
   }
 
-  const closedDayOrder = ['2026-12-18', '2026-12-17', '2026-12-16', '2026-12-15'];
+  const closedDayOrder = Array.from(new Set(events.filter((e) => e.closed).map((e) => e.day))).sort((a, b) =>
+    b.localeCompare(a),
+  );
   const builtDays: TransparencyDay[] = [];
 
   for (const date of closedDayOrder) {
@@ -555,10 +591,14 @@ async function buildInitialLedger(): Promise<void> {
     });
 
     const lastEvent = dayEvents[dayEvents.length - 1]!;
-    const suppressed = date === '2026-12-15';
+    // Sozlesme: gunde 5'ten az farkli katilimci varsa sayisal toplamlar ve eventCount null (kok ve zincir ucu yayimlanir).
+    const suppressed = isBelowPrivacyThreshold(dayEvents);
     const totalKg = round2(dayEvents.reduce((acc, e) => acc + e.grams / 1000, 0));
     const earned = dayEvents.filter((e) => e.type === 'EARN').reduce((acc, e) => acc + e.points, 0);
-    const redeemed = dayEvents.filter((e) => e.type === 'REDEEM').reduce((acc, e) => acc + e.points, 0);
+    // Defterde harcama negatif tutulur; gunluk ozette harcanan puan pozitif buyukluktur.
+    const redeemed = dayEvents
+      .filter((e) => e.type === 'REDEEM')
+      .reduce((acc, e) => acc + Math.abs(e.points), 0);
 
     builtDays.push({
       date,
@@ -986,13 +1026,15 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const closedEvents = ledgerEvents.filter((e) => e.closed);
     const totalKg = round2(closedEvents.reduce((acc, e) => acc + e.grams / 1000, 0));
     const latestClosed = closedEvents[closedEvents.length - 1] ?? null;
+    // Sozlesme: toplam farkli katilimci 5'ten azsa suppressed=true ve sayilar null (zincir ucu yayimlanir).
+    const suppressed = isBelowPrivacyThreshold(closedEvents);
     const summary: TransparencySummary = {
-      suppressed: false,
+      suppressed,
       days: transparencyDays.length,
-      eventCount: closedEvents.length,
-      verifiedKg: totalKg,
-      co2eAvoidedKg: round2(totalKg * CO2E_FACTOR_PER_KG),
-      energyKwh: round2(totalKg * ENERGY_KWH_PER_KG),
+      eventCount: suppressed ? null : closedEvents.length,
+      verifiedKg: suppressed ? null : totalKg,
+      co2eAvoidedKg: suppressed ? null : round2(totalKg * CO2E_FACTOR_PER_KG),
+      energyKwh: suppressed ? null : round2(totalKg * ENERGY_KWH_PER_KG),
       lastSeq: latestClosed?.seq ?? null,
       lastHash: latestClosed?.hash ?? null,
       includesDemoData: true,
@@ -1029,7 +1071,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       eventId: e.eventId,
       seq: e.seq,
       type: e.type,
-      points: e.points,
+      points: signedLedgerPoints(e.type, e.points),
       createdAt: e.createdAt,
       day: e.day,
       closed: e.closed,
@@ -1168,10 +1210,24 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     if (!membership || !org) {
       throw new ApiError(403, 'FORBIDDEN', 'Bu kurumun paneline erişim yetkiniz yok.');
     }
-    const memberCount = Math.max(
-      orgState.memberships.filter((m) => m.orgId === orgId).length,
-      orgId === 'org-kampus' ? 14 : 6,
-    );
+    const actualMembers = orgState.memberships.filter((m) => m.orgId === orgId).length;
+    // DEMO senaryosu: Yesil Kampus ornek topluluk olarak 14 uyeli gosterilir; diger kurumlar gercek uye sayisiyla.
+    const memberCount = orgId === 'org-kampus' ? Math.max(actualMembers, 14) : actualMembers;
+    if (memberCount < PRIVACY_MIN_PARTICIPANTS) {
+      // Esik alti: uye siralamasi bos; sozlesmede toplamlar null olamaz, 0 doner ve arayuz gostermez.
+      const suppressedDashboard: OrgDashboard = {
+        organization: org,
+        memberCount,
+        verifiedKg: 0,
+        co2eAvoidedKg: 0,
+        energyKwh: 0,
+        points: 0,
+        leaderboard: [],
+        includesDemoData: true,
+        coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      };
+      return suppressedDashboard as T;
+    }
     const baseKg = orgId === 'org-kampus' ? 68.4 : 24.8;
     const dashboard: OrgDashboard = {
       organization: org,
@@ -1248,7 +1304,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       eventId,
       type: 'REDEEM',
       grams: 0,
-      points: offer.pointCost,
+      points: signedLedgerPoints('REDEEM', offer.pointCost),
       coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
       day,
       nonce: `n-${seq}`,
@@ -1261,7 +1317,7 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       ownerId: user.id,
       seq: nextEventSeq,
       type: 'REDEEM',
-      points: offer.pointCost,
+      points: signedLedgerPoints('REDEEM', offer.pointCost),
       grams: 0,
       day,
       createdAt: now,

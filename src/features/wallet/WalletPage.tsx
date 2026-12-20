@@ -4,7 +4,7 @@ import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { api, errorMessage } from '../../services/api.ts';
-import { formatDate, formatDateTime, formatKg, formatPoints } from '../../services/format.ts';
+import { formatDate, formatDateTime, formatKg, formatPoints, formatSignedPoints } from '../../services/format.ts';
 import type { LedgerEventType, Loyalty, LoyaltyLevel, ReceiptSummary, Redemption } from '../../services/types.ts';
 
 const LEVEL_META: Record<LoyaltyLevel, { label: string; subtitle: string }> = {
@@ -167,6 +167,42 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
   );
 }
 
+/** Makbuz satiri. Puan isareti sunucudan gelen degerin kendisinden alinir (harcama negatif gelir). */
+export function ReceiptRow({ item }: { item: ReceiptSummary }) {
+  return (
+    <article className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-4 shadow-[var(--shadow-card)]">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-deep">{EVENT_TYPE_LABELS[item.type]}</span>
+          <span className="font-mono text-xs text-ink/65">#{item.seq}</span>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+              item.closed ? 'bg-support text-brand' : 'bg-ink/5 text-ink/75'
+            }`}
+          >
+            {item.closed ? 'Mühürlü' : 'Gün kapanmadı'}
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-ink/70">
+          {formatDateTime(item.createdAt)} · UTC Gün: {item.day}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span data-testid="receipt-points" className="text-sm font-semibold text-brand">
+          {formatSignedPoints(item.points)}
+        </span>
+        <Link
+          to={`/seffaflik?eventId=${encodeURIComponent(item.eventId)}`}
+          className="rounded-full border border-brand/25 bg-support/60 px-3.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white"
+        >
+          Doğrula
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 async function loadWalletInitial() {
   const [loyalty, receiptsPage, redemptions] = await Promise.all([
     api.myLoyalty(),
@@ -266,40 +302,7 @@ export function WalletPage() {
               ) : (
                 <div className="space-y-2.5">
                   {allReceipts.map((item) => (
-                    <article
-                      key={item.eventId}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-4 shadow-[var(--shadow-card)]"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-deep">{EVENT_TYPE_LABELS[item.type]}</span>
-                          <span className="font-mono text-xs text-ink/65">#{item.seq}</span>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                              item.closed ? 'bg-support text-brand' : 'bg-ink/5 text-ink/75'
-                            }`}
-                          >
-                            {item.closed ? 'Mühürlü' : 'Gün kapanmadı'}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-ink/70">
-                          {formatDateTime(item.createdAt)} · UTC Gün: {item.day}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-semibold text-brand">
-                          {item.type === 'REDEEM' || item.type === 'EXPIRE' ? '-' : '+'}
-                          {formatPoints(item.points)}
-                        </span>
-                        <Link
-                          to={`/seffaflik?eventId=${encodeURIComponent(item.eventId)}`}
-                          className="rounded-full border border-brand/25 bg-support/60 px-3.5 py-1.5 text-xs font-semibold text-brand transition hover:bg-brand hover:text-white"
-                        >
-                          Doğrula
-                        </Link>
-                      </div>
-                    </article>
+                    <ReceiptRow key={item.eventId} item={item} />
                   ))}
 
                   {moreError ? <ErrorAlert message={moreError} /> : null}

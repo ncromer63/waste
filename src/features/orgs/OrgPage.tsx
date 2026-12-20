@@ -51,6 +51,9 @@ export function OrgInviteBanner({
   );
 }
 
+/** Sozlesme gizlilik esigi: 5'ten az aktif uyede toplamlar ve uye siralamasi gosterilmez. */
+export const ORG_PRIVACY_MIN_MEMBERS = 5;
+
 export function OrgDashboardPanel({
   dashboard,
   role,
@@ -66,6 +69,7 @@ export function OrgDashboardPanel({
   onCreateInvite?: () => void;
   onDismissInvite?: () => void;
 }) {
+  const belowThreshold = dashboard.memberCount < ORG_PRIVACY_MIN_MEMBERS;
   return (
     <section
       aria-label="Kurum etki paneli"
@@ -104,6 +108,11 @@ export function OrgDashboardPanel({
 
       {invite ? <OrgInviteBanner invite={invite} onDismiss={onDismissInvite} /> : null}
 
+      {belowThreshold ? (
+        <div role="status" className="rounded-2xl border border-ink/10 bg-canvas p-4 text-sm text-deep">
+          <strong>Gizlilik eşiği:</strong> 5'ten az aktif üye olduğu için üye sıralaması gösterilmiyor.
+        </div>
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
           <p className="text-xs text-ink/70">Doğrulanmış Atık</p>
@@ -124,13 +133,14 @@ export function OrgDashboardPanel({
           </p>
         </div>
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
-          <p className="text-xs text-ink/70">Toplam Puan / Üye</p>
+          <p className="text-xs text-ink/70">Toplam Puan</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
             {formatPoints(dashboard.points)}
           </p>
           <p className="mt-0.5 text-[11px] text-ink/70">{dashboard.memberCount} aktif üye</p>
         </div>
       </div>
+      )}
 
       {/* Takma adli liderlik tablosu */}
       <div className="space-y-3 border-t border-ink/10 pt-5">
@@ -141,7 +151,7 @@ export function OrgDashboardPanel({
           </p>
         </div>
 
-        {dashboard.leaderboard.length === 0 ? (
+        {belowThreshold ? null : dashboard.leaderboard.length === 0 ? (
           <EmptyState
             title="Henüz sıralama verisi yok"
             description="Kurum üyelerinin teslimleri doğrulandıkça takma adlı sıralama burada görünür."

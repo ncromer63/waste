@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { REWARD_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
@@ -99,23 +99,88 @@ interface PendingAttempt {
   idempotencyKey: string;
 }
 
+/**
+ * Kesin sonuc: sunucu istegi isleyip reddetti (4xx; 408/429 gecici sayilir). Ag hatasi (status 0)
+ * ve 5xx'te sonuc belirsizdir; ayni anahtarla tekrar denemek cift harcamayi onler.
+ */
+export function isDefinitiveRedeemFailure(err: unknown): boolean {
+  return err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 429;
+}
+
+/** Teklif kimligine gore idempotencyKey tutar; yalniz kesin sonucta unutulur. */
+export function createIdempotencyKeys(newKey: () => string = () => crypto.randomUUID()) {
+  const keys = new Map<string, string>();
+  return {
+    keyFor(offerId: string): string {
+      let key = keys.get(offerId);
+      if (!key) {
+        key = newKey();
+        keys.set(offerId, key);
+      }
+      return key;
+    },
+    forget(offerId: string): void {
+      keys.delete(offerId);
+    },
+  };
+}
+
+const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function StorePage() {
   const { data, error, loading, refresh } = useResource(loadStoreData);
   const [attempt, setAttempt] = useState<PendingAttempt | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [completed, setCompleted] = useState<Redemption | null>(null);
+  const keysRef = useRef<ReturnType<typeof createIdempotencyKeys> | null>(null);
+  keysRef.current ??= createIdempotencyKeys();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   function openConfirm(offer: RewardOffer) {
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setRedeemError(null);
     setCompleted(null);
-    setAttempt({ offer, idempotencyKey: crypto.randomUUID() });
+    setAttempt({ offer, idempotencyKey: keysRef.current!.keyFor(offer.id) });
   }
 
   function closeConfirm() {
     if (redeeming) return;
     setAttempt(null);
     setRedeemError(null);
+  }
+
+  // Pencere acilinca onay dugmesine odak; kapaninca tetikleyen dugmeye don.
+  const dialogOpen = attempt !== null;
+  useEffect(() => {
+    if (!dialogOpen) return;
+    confirmButtonRef.current?.focus();
+    const trigger = triggerRef.current;
+    return () => {
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [dialogOpen]);
+
+  function handleDialogKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeConfirm();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const items = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
   async function handleConfirmRedeem() {
@@ -127,10 +192,12 @@ export function StorePage() {
       const redemption = await api.redeemOffer(attempt.offer.id, {
         idempotencyKey: attempt.idempotencyKey,
       });
+      keysRef.current!.forget(attempt.offer.id);
       setCompleted(redemption);
       setAttempt(null);
       refresh();
     } catch (err: unknown) {
+      if (isDefinitiveRedeemFailure(err)) keysRef.current!.forget(attempt.offer.id);
       setRedeemError(redeemErrorMessage(err));
     } finally {
       setRedeeming(false);
@@ -244,6 +311,8 @@ export function StorePage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="redeem-dialog-title"
+          ref={dialogRef}
+          onKeyDown={handleDialogKeyDown}
           className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4 backdrop-blur-xs"
         >
           <div className="w-full max-w-md space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
@@ -272,6 +341,7 @@ export function StorePage() {
                 Vazgeç
               </button>
               <button
+                ref={confirmButtonRef}
                 type="button"
                 disabled={redeeming}
                 onClick={() => void handleConfirmRedeem()}

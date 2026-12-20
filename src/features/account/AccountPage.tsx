@@ -69,8 +69,23 @@ export function EraseAccountSection({
   );
 }
 
+/**
+ * Silme basarili oldu: hesap artik yok. Oturum kapatma hata verse bile (ag, 5xx) yerel oturum
+ * durumu temizlenir (refreshUser kullaniciyi null yapar) ve kullanici ana sayfaya gider.
+ */
+export async function finishAfterErase(cleanups: Array<() => Promise<unknown>>, goHome: () => void): Promise<void> {
+  for (const cleanup of cleanups) {
+    try {
+      await cleanup();
+    } catch {
+      // Hesap silindi; temizlik hatasi sonucu degistirmez.
+    }
+  }
+  goHome();
+}
+
 export function AccountPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [confirmText, setConfirmText] = useState('');
   const { pending, error, run } = useSubmit();
@@ -80,8 +95,7 @@ export function AccountPage() {
     if (confirmText.trim() !== 'SIL') return;
     void run(async () => {
       await api.eraseMe({ confirm: 'SIL' });
-      await logout();
-      navigate('/');
+      await finishAfterErase([logout, refreshUser], () => navigate('/'));
     });
   }
 

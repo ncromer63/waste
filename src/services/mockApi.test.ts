@@ -213,3 +213,54 @@ describe('Kayit ve oturum (sozlesme: cookie yalniz /auth/login ile)', () => {
     });
   });
 });
+
+describe('gizlilik esigi ve isaretli puan (mockApi, sozlesme 0.2.0)', () => {
+  beforeEach(() => {
+    setApiMode('demo');
+    resetMockStore('u-citizen');
+  });
+
+  it('gun ozeti: 5ten az farkli katilimci olan gun suppressed, 5 ve ustu degil', async () => {
+    const days = await api.transparencyDays();
+    expect(days.some((d) => d.suppressed)).toBe(true);
+    expect(days.some((d) => !d.suppressed)).toBe(true);
+    for (const d of days) {
+      if (d.suppressed) {
+        expect([d.eventCount, d.verifiedKg, d.co2eAvoidedKg, d.energyKwh, d.pointsEarned, d.pointsRedeemed]).toEqual(
+          Array(6).fill(null),
+        );
+        expect(d.merkleRoot).not.toBeNull();
+      } else {
+        expect(d.eventCount).not.toBeNull();
+        expect(d.verifiedKg).not.toBeNull();
+      }
+    }
+  });
+
+  it('toplam ozet: yeterli katilimci varken sayilar dolu, zincir ucu her durumda yayimlanir', async () => {
+    const summary = await api.transparencySummary();
+    expect(summary.suppressed).toBe(false);
+    expect(summary.verifiedKg).not.toBeNull();
+    expect(summary.lastHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('makbuzda harcama puani negatif gelir (backend ReceiptSummary gibi)', async () => {
+    await api.redeemOffer('off-cafe', { idempotencyKey: 'idem-sign-key-0001' });
+    const page = await api.myReceipts();
+    const redeem = page.items.find((r) => r.type === 'REDEEM');
+    expect(redeem).toBeDefined();
+    expect(redeem!.points).toBeLessThan(0);
+    for (const r of page.items.filter((i) => i.type === 'EARN')) expect(r.points).toBeGreaterThan(0);
+  });
+
+  it('kurum paneli: 5ten az uyede siralama bos doner, demo kampus 14 uyeyle dolu kalir', async () => {
+    const org = await api.createOrg({ name: 'Kucuk Okul', type: 'OKUL' });
+    const small = await api.orgDashboard(org.id);
+    expect(small.memberCount).toBeLessThan(5);
+    expect(small.leaderboard).toEqual([]);
+
+    const campus = await api.orgDashboard('org-kampus');
+    expect(campus.memberCount).toBeGreaterThanOrEqual(5);
+    expect(campus.leaderboard.length).toBeGreaterThan(0);
+  });
+});

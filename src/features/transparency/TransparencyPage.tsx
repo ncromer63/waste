@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
@@ -203,7 +203,16 @@ export function ReceiptVerificationSteps({
   );
 }
 
-function TransparencySummaryStrip({ summary }: { summary: TransparencySummary }) {
+export function TransparencySummaryStrip({ summary }: { summary: TransparencySummary }) {
+  return (
+    <div className="space-y-3">
+      {summary.includesDemoData ? <DemoBadge /> : null}
+      <TransparencySummaryBody summary={summary} />
+    </div>
+  );
+}
+
+function TransparencySummaryBody({ summary }: { summary: TransparencySummary }) {
   if (summary.suppressed) {
     return (
       <div
@@ -348,9 +357,12 @@ export function TransparencyPage() {
   }, [user]);
 
   // URL ?eventId=... ile gelindiyse otomatik yukle ve dogrula
+  // Ayni eventId icin yalnizca bir kez: veri yenilenince kullanicinin duzenledigi JSON ezilmez.
   const queryEventId = searchParams.get('eventId');
+  const autoVerifiedRef = useRef<string | null>(null);
   useEffect(() => {
-    if (queryEventId && user) {
+    if (queryEventId && user && autoVerifiedRef.current !== queryEventId) {
+      autoVerifiedRef.current = queryEventId;
       void loadAndVerifyOwnReceipt(queryEventId);
     }
   }, [queryEventId, user, loadAndVerifyOwnReceipt]);
