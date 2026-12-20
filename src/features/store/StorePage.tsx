@@ -427,7 +427,7 @@ export function StorePage() {
           aria-labelledby="redeem-dialog-title"
           ref={dialogRef}
           onKeyDown={handleDialogKeyDown}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-deep/55 p-4"
         >
           <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
             <div>

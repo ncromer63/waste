@@ -1,13 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
-import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../components/ui/SystemStatusChip.tsx';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
-import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 import type { Role } from '../services/types.ts';
 
 interface NavItem {
@@ -59,7 +57,7 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 export function AppLayout() {
-  const { user, mode, logout, login, switchMode } = useAuth();
+  const { user, mode, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
@@ -88,13 +86,6 @@ export function AppLayout() {
     });
   }
 
-  function handleDemoRoleSwitch(email: string, password: string) {
-    void run(async () => {
-      const next = await login({ email, password });
-      navigate(ROLE_HOME[next.role]);
-    });
-  }
-
   return (
     <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-ink lg:pb-0">
       <a
@@ -104,69 +95,33 @@ export function AppLayout() {
         İçeriğe geç
       </a>
 
-      {/* Ince ve sade DEMO / Canli API ust cubugu */}
-      <div className="bg-deep text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-1.5 text-xs">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {mode === 'demo' ? (
-              <>
-                <DemoBadge label="DEMO MODU" />
-                <span className="truncate text-white/80">Örnek veri ile çalışıyor.</span>
-              </>
-            ) : (
-              <span className="font-medium text-accent">Canlı API (/api/v1)</span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {mode === 'demo' ? (
-              <div className="flex flex-wrap items-center gap-1">
-                {DEMO_ACCOUNTS.map((acc) => {
-                  const active = user?.email === acc.email;
-                  return (
-                    <button
-                      key={acc.email}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => handleDemoRoleSwitch(acc.email, acc.password)}
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
-                        active
-                          ? 'bg-accent text-deep'
-                          : 'bg-white/10 text-white/90 hover:bg-white/20'
-                      }`}
-                    >
-                      {acc.role === 'CITIZEN' ? 'Vatandaş' : acc.role === 'OPERATOR' ? 'Görevli' : 'Yönetici'}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(() => switchMode(mode === 'demo' ? 'live' : 'demo'))}
-              className="rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-medium text-white/95 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-            >
-              {mode === 'demo' ? 'Canlı API’ye geç' : 'DEMO moduna geç'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Yapiskan ust cubuk. Telefonda bulaniklik yok: backdrop-filter, alttaki sabit menuyu basliga hapseder. */}
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white lg:bg-white/85 lg:backdrop-blur-md">
+      {/* Yapiskan ust cubuk. Bulaniklik yok: backdrop-filter kaydirmayi yavaslatir ve alttaki sabit menuyu basliga hapseder. */}
+      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <div className="flex shrink-0 items-center gap-2.5">
           <Link
             to="/"
             className="flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
           >
             <img
-              src="/brand/WASTE_Ana_Logo.png"
+              src="/brand/WASTE_Ana_Logo_Kucuk.png"
               alt="WASTE"
+              width={402}
+              height={112}
               className="h-8 w-auto object-contain"
             />
           </Link>
+          {mode === 'demo' ? (
+            <span title="Örnek veri ile çalışıyor.">
+              <span className="sm:hidden">
+                <DemoBadge />
+              </span>
+              <span className="hidden sm:inline">
+                <DemoBadge label="DEMO MODU" />
+              </span>
+            </span>
+          ) : null}
+          </div>
 
           <nav
             aria-label="Ana gezinme"
@@ -221,7 +176,7 @@ export function AppLayout() {
                   className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-deep transition hover:border-brand/30 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <Icon name="log-out" className="h-3.5 w-3.5" />
-                  Çıkış
+                  <span className="max-sm:sr-only">Çıkış</span>
                 </button>
               </>
             ) : (
@@ -254,7 +209,7 @@ export function AppLayout() {
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
-              <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-6 w-auto object-contain" />
+              <img src="/brand/WASTE_Ana_Logo_Kucuk.png" alt="WASTE" className="h-6 w-auto object-contain" />
               <span className="text-ink/70">
                 Growtogether · Organik atıktan şeffaf çevresel etkiye.
               </span>

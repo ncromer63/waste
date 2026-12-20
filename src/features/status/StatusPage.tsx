@@ -83,7 +83,7 @@ export function StatusPage() {
           badge={mode === 'demo' ? <DemoBadge /> : undefined}
           hint={
             mode === 'demo'
-              ? 'Üst çubuktan tek tıkla rol değiştirebilir veya Canlı API moduna geçebilirsiniz.'
+              ? 'Sunucuya ulaşılamadığı için örnek veri gösteriliyor. Sunucu açılınca sayfayı yenilemeniz yeterli.'
               : 'Tüm istekler doğrudan /api/v1 ucuna gönderiliyor.'
           }
         />

@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Suspense, lazy } from 'react';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
 import { CountUp } from '../../components/ui/CountUp.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
@@ -8,6 +8,9 @@ import { useResource } from '../../hooks/useResource.ts';
 import { api } from '../../services/api.ts';
 import { formatCo2e, formatKg, formatKwh } from '../../services/format.ts';
 import type { AdminDashboard } from '../../services/types.ts';
+
+/** Grafik kutuphanesi buyuktur; yalniz yonetici paneli acilinca iner. */
+const WasteTypeChart = lazy(() => import('./WasteTypeChart.tsx'));
 
 /** T-80: Yonetici paneli icerigi (test edilebilir saf gorunum). */
 export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard }) {
@@ -97,22 +100,9 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         ) : (
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <div className="h-72 w-full lg:col-span-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dashboard.byWasteType} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-support)" />
-                  <XAxis dataKey="name" tick={{ fill: 'var(--color-ink)', fontSize: 12 }} />
-                  <YAxis tick={{ fill: 'var(--color-ink)', fontSize: 12 }} unit=" kg" />
-                  <Tooltip
-                    formatter={(value: number | string) => [formatKg(Number(value)), 'Doğrulanmış']}
-                    contentStyle={{
-                      borderRadius: '12px',
-                      borderColor: 'var(--color-support)',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="verifiedKg" fill="var(--color-brand)" radius={[8, 8, 0, 0]} maxBarSize={64} />
-                </BarChart>
-              </ResponsiveContainer>
+              <Suspense fallback={<LoadingState label="Grafik yükleniyor…" />}>
+                <WasteTypeChart rows={dashboard.byWasteType} />
+              </Suspense>
             </div>
 
             <div className="overflow-x-auto">

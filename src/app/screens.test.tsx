@@ -55,7 +55,6 @@ function renderAt(path: string, auth: Partial<AuthContextValue> = {}) {
     register: fail,
     logout: fail,
     refreshUser: fail,
-    switchMode: fail,
     ...auth,
   };
   return renderToStaticMarkup(
@@ -138,6 +137,7 @@ describe('yetki (U-07)', () => {
   it('DEMO modu her ekranda yazar, canli modda yazmaz', () => {
     expect(renderAt('/giris', { mode: 'demo' })).toContain('DEMO MODU');
     expect(renderAt('/giris')).not.toContain('DEMO MODU');
+    expect(renderAt('/', { mode: 'demo' })).not.toContain('Canlı API');
   });
 });
 

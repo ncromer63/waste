@@ -34,6 +34,35 @@ describe('veri yukleme', () => {
     resource.stop();
   });
 
+  it('yoklamada veri degismediyse ekrani yeniden cizdirmez', async () => {
+    const onChange = vi.fn();
+    const load = vi.fn(async () => ({ puan: load.mock.calls.length < 3 ? 1 : 2 }));
+    const resource = createResource(load, onChange, 3000);
+    await resource.refresh();
+    const first = onChange.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenCalledTimes(first);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(onChange).toHaveBeenCalledTimes(first + 1);
+    resource.stop();
+  });
+
+  it('sekme arka plandayken istek atmaz, donunce surdurur', async () => {
+    const doc = { hidden: true };
+    vi.stubGlobal('document', doc);
+    const load = vi.fn(async () => 1);
+    const resource = createResource(load, () => {}, 3000);
+    await resource.refresh();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(load).toHaveBeenCalledTimes(1);
+    doc.hidden = false;
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(load).toHaveBeenCalledTimes(2);
+    resource.stop();
+    vi.unstubAllGlobals();
+  });
+
   it('gec gelen eski yanit yenisini ezmez', async () => {
     const resolvers: ((v: string) => void)[] = [];
     const states: ResourceState<string>[] = [];

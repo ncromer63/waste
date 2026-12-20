@@ -94,10 +94,6 @@ body {
     min-height: 44px;
   }
 
-  .bg-deep button {
-    min-height: 36px;
-  }
-
   header :is(a.rounded-full, button) {
     align-items: center;
     display: inline-flex;
@@ -146,7 +142,7 @@ body {
 
 .plant-sway {
   transform-origin: 50% 90%;
-  animation: sway 6s ease-in-out infinite;
+  animation: sway 2.5s ease-in-out 2;
 }
 
 .leaf-burst {

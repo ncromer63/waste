@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   ApiError,
   api,
@@ -21,7 +21,6 @@ export interface AuthContextValue {
   register: (input: RegisterIn) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
-  switchMode: (next: ApiMode) => Promise<void>;
 }
 
 /** Yanit vermeyen sunucu acilisi bekletmesin. */
@@ -51,8 +50,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<ApiMode>(() => getApiMode());
-  /** Kullanici modu elle sectiyse otomatik algilama onu ezmez. */
-  const modeChosen = useRef(false);
 
   const refreshUser = useCallback(async () => {
     setLoading(true);
@@ -73,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnauthorizedHandler(() => setUser(null));
     let cancelled = false;
     void detectMode().then((detected) => {
-      if (cancelled || modeChosen.current) return;
+      if (cancelled) return;
       setApiMode(detected);
       return refreshUser();
     });
@@ -110,18 +107,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const switchMode = useCallback(
-    async (next: ApiMode) => {
-      modeChosen.current = true;
-      setApiMode(next);
-      setMode(next);
-      await refreshUser();
-    },
-    [refreshUser],
-  );
-
   return (
-    <AuthContext.Provider value={{ user, loading, error, mode, login, register, logout, refreshUser, switchMode }}>
+    <AuthContext.Provider value={{ user, loading, error, mode, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

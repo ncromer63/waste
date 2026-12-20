@@ -93,7 +93,7 @@ export function AuthPage() {
   return (
     <section className="mx-auto max-w-md space-y-8">
       <div className="flex flex-col items-center text-center">
-        <img src="/brand/WASTE_Ana_Logo.png" alt="WASTE" className="h-14 w-auto object-contain" />
+        <img src="/brand/WASTE_Ana_Logo_Kucuk.png" alt="WASTE" className="h-14 w-auto object-contain" />
         <h1 className="mt-4 text-3xl font-semibold tracking-tight text-deep">
           {audience === 'corporate' ? 'Kurumsal Giriş ve Kayıt' : 'WASTE Hesabınız'}
         </h1>
