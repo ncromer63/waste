@@ -3,13 +3,22 @@ import { Link } from 'react-router';
 import { REWARD_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { VoucherDetails } from '../../components/ui/VoucherDetails.tsx';
+import { CountUp } from '../../components/ui/CountUp.tsx';
+import { Icon, type IconName } from '../../components/ui/Icon.tsx';
+import { LeafBurst } from '../../components/ui/LeafBurst.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useReveal } from '../../hooks/useReveal.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
-import { formatDate, formatPoints } from '../../services/format.ts';
-import type { Redemption, RewardOffer } from '../../services/types.ts';
+import { formatDate, formatNumber, formatPoints } from '../../services/format.ts';
+import type { Redemption, RewardOffer, RewardType } from '../../services/types.ts';
 import { parseSubscriberRef } from '../../services/validation.ts';
+
+const REWARD_ICONS: Record<RewardType, IconName> = {
+  DISCOUNT_CODE: 'ticket-percent',
+  GIFT_CARD: 'gift',
+  UTILITY_BILL: 'receipt-text',
+};
 
 async function loadStoreData() {
   const [offers, loyalty] = await Promise.all([api.rewardOffers(), api.myLoyalty()]);
@@ -48,7 +57,10 @@ export function StoreOfferCard({
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-brand">
+          <span className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-brand">
+            <span className={`grid h-10 w-10 place-items-center rounded-xl ${offer.enabled ? 'bg-gold-soft text-gold' : 'bg-ink/5 text-ink/75'}`}>
+              <Icon name={offer.enabled ? REWARD_ICONS[offer.type] : 'lock'} className="h-5 w-5" />
+            </span>
             {offer.partnerName}
           </span>
           <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
@@ -77,6 +89,30 @@ export function StoreOfferCard({
             {outOfStock ? 'Stok tükendi' : `Stok: ${offer.stock}`} · Son: {formatDate(offer.validUntil)}
           </span>
         </div>
+
+        {insufficient && !outOfStock && balance !== null ? (
+          <div className="space-y-1.5">
+            <p className="flex justify-between text-xs text-ink/80">
+              <span>Bu ödüle ilerlemeniz</span>
+              <span className="font-semibold tabular-nums text-gold">
+                {formatNumber(balance)} / {formatPoints(offer.pointCost)}
+              </span>
+            </p>
+            <div
+              role="progressbar"
+              aria-label={`${offer.title} için puan ilerlemesi`}
+              aria-valuemin={0}
+              aria-valuenow={balance}
+              aria-valuemax={offer.pointCost}
+              className="h-2 overflow-hidden rounded-full bg-gold-soft"
+            >
+              <div
+                className="grow-x h-full rounded-full bg-gold"
+                style={{ width: `${Math.min(100, Math.max(0, (balance / offer.pointCost) * 100))}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
 
         <button
           type="button"
@@ -284,17 +320,17 @@ export function StorePage() {
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
             Puanlarını Yerel Faydaya Dönüştür
           </h1>
-          <p className="mt-2 text-sm text-ink/80">
+          <p className="mt-2 text-sm text-ink/80 max-w-2xl">
             Doğrulanmış organik atık teslimlerinden kazandığınız puanlarla indirim kodu, hediye çeki veya fatura
             indirimi kuponu alın. Kuponu partner kendi sisteminde uygular; WASTE nakit ödemez.
           </p>
         </div>
 
         {data ? (
-          <div className="rounded-[var(--radius-card)] border border-brand/20 bg-support/65 px-5 py-3 sm:text-right">
-            <span className="block text-xs text-ink/75">Mevcut Bakiyeniz</span>
-            <span className="text-2xl font-semibold tracking-tight text-brand">
-              {formatPoints(data.loyalty.balance)}
+          <div className="forest-panel flex w-full items-center justify-between gap-4 rounded-[var(--radius-card)] px-6 py-4 sm:w-auto sm:flex-col sm:items-end sm:gap-0">
+            <span className="text-xs text-white/85">Mevcut Bakiyeniz</span>
+            <span className="text-3xl font-semibold tabular-nums tracking-tight text-gold-bright">
+              <CountUp value={data.loyalty.balance} format={formatPoints} />
             </span>
           </div>
         ) : null}
@@ -314,8 +350,9 @@ export function StorePage() {
           ref={completedRef}
           tabIndex={-1}
           role="status"
-          className="outline-none space-y-4 rounded-[var(--radius-card)] border border-brand/30 bg-support/70 p-6 sm:p-8"
+          className="pop-in relative space-y-4 rounded-[var(--radius-card)] border border-brand/30 bg-support p-6 outline-none sm:p-8"
         >
+          <LeafBurst />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-brand">Harcama Tamamlandı</p>

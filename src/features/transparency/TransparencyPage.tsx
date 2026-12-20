@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge, EVENT_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
@@ -471,7 +471,7 @@ export function TransparencyPage() {
                 }}
                 className="min-w-0 flex-1 rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               >
-                <option value="">Makbuz seçin…</option>
+                <option value="">{myReceipts.length > 0 ? 'Makbuz seçin…' : 'Henüz makbuzunuz yok'}</option>
                 {myReceipts.map((item) => (
                   <option key={item.eventId} value={item.eventId}>
                     #{item.seq} · {item.day} · {EVENT_TYPE_LABELS[item.type]} ({formatPoints(item.points)}){' '}
@@ -481,6 +481,17 @@ export function TransparencyPage() {
               </select>
             </div>
           </div>
+        ) : queryEventId ? (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-gold/30 bg-gold-soft p-4 text-sm text-deep">
+            <span className="min-w-0 flex-1">Bu makbuzu görmek için sahibinin giriş yapması gerekir.</span>
+            <Link
+              to="/giris"
+              state={{ from: `/seffaflik?eventId=${encodeURIComponent(queryEventId)}` }}
+              className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            >
+              Giriş yap
+            </Link>
+          </p>
         ) : null}
 
         <div ref={resultRef} tabIndex={-1} className="space-y-4 outline-none empty:hidden">

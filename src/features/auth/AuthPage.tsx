@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
-import { ROLE_HOME } from '../../app/RequireRole.tsx';
-import { DemoBadge, ORG_TYPE_LABELS } from '../../components/ui/Badges.tsx';
+import { ROLE_HOME, destinationAfterLogin } from '../../app/RequireRole.tsx';
+import { DemoBadge, ORG_TYPE_LABELS, ROLE_LABELS } from '../../components/ui/Badges.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { ErrorAlert } from '../../components/ui/Feedback.tsx';
 import { ApiError, api } from '../../services/api.ts';
 import { DEMO_ACCOUNTS } from '../../services/mockApi.ts';
@@ -11,9 +12,10 @@ import type { OrganizationType } from '../../services/types.ts';
 const ORG_TYPES: OrganizationType[] = ['KAMPUS', 'BELEDIYE', 'ISLETME', 'OKUL', 'APARTMAN'];
 
 export function AuthPage() {
-  const { login, register, mode } = useAuth();
+  const { user, login, register, mode } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const from: unknown = (useLocation().state as { from?: unknown } | null)?.from;
 
   const initialAudience = searchParams.get('tab') === 'corporate' ? 'corporate' : 'personal';
   const [audience, setAudience] = useState<'personal' | 'corporate'>(initialAudience);
@@ -45,13 +47,13 @@ export function AuthPage() {
     try {
       if (tab === 'login') {
         const loggedIn = await login({ email: email.trim(), password });
-        navigate(audience === 'corporate' ? '/kurum' : ROLE_HOME[loggedIn.role]);
+        navigate(audience === 'corporate' ? '/kurum' : destinationAfterLogin(loggedIn.role, from));
         return;
       }
 
       if (audience === 'personal') {
         const created = await register({ name: name.trim(), email: email.trim(), password });
-        navigate(ROLE_HOME[created.role]);
+        navigate(destinationAfterLogin(created.role, from));
         return;
       }
 
@@ -79,8 +81,8 @@ export function AuthPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await login({ email: demoEmail, password: demoPassword });
-      navigate(ROLE_HOME[user.role]);
+      const loggedIn = await login({ email: demoEmail, password: demoPassword });
+      navigate(destinationAfterLogin(loggedIn.role, from));
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'Demo girişi yapılamadı.');
     } finally {
@@ -97,6 +99,24 @@ export function AuthPage() {
         </h1>
         <p className="mt-1.5 text-sm text-ink/75">Bugünün atıkları, yarının enerjisi.</p>
       </div>
+
+      {user && !submitting && !accountCreated ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-brand/25 bg-support p-5 text-sm text-deep"
+        >
+          <span>
+            <strong className="font-semibold">{user.name}</strong> olarak oturumunuz açık ({ROLE_LABELS[user.role]}).
+          </span>
+          <Link
+            to={ROLE_HOME[user.role]}
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+          >
+            Panelime git
+            <Icon name="arrow-right" className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : null}
 
       {/* Bireysel / Kurumsal sekmeleri */}
       <div className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] sm:p-7">
@@ -188,6 +208,7 @@ export function AuthPage() {
               <input
                 id="auth-name"
                 type="text"
+                autoComplete="name"
                 required
                 minLength={2}
                 maxLength={80}
@@ -256,7 +277,11 @@ export function AuthPage() {
                   Kurum Adımı
                 </legend>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-ink/15 bg-canvas px-3 py-2 text-xs font-medium text-deep">
+                  <label
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-medium text-deep ${
+                      orgAction === 'create' ? 'border-brand bg-support' : 'border-ink/15 bg-canvas'
+                    }`}
+                  >
                     <input
                       type="radio"
                       name="org-action"
@@ -265,7 +290,11 @@ export function AuthPage() {
                     />
                     <span>Kurum oluştur</span>
                   </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-2xl border border-ink/15 bg-canvas px-3 py-2 text-xs font-medium text-deep">
+                  <label
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-medium text-deep ${
+                      orgAction === 'join' ? 'border-brand bg-support' : 'border-ink/15 bg-canvas'
+                    }`}
+                  >
                     <input
                       type="radio"
                       name="org-action"
@@ -321,6 +350,8 @@ export function AuthPage() {
                   <input
                     id="auth-invite-code"
                     type="text"
+                    autoComplete="off"
+                    spellCheck={false}
                     required
                     minLength={8}
                     maxLength={64}

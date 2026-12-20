@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
-import { Icon } from '../../components/ui/Icon.tsx';
+import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useReveal } from '../../hooks/useReveal.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
@@ -9,7 +9,19 @@ import { api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
 import type { Deposit } from '../../services/types.ts';
 import { parseWeight } from '../../services/validation.ts';
+import { DepositJourney } from './DepositJourney.tsx';
+import { VerifiedCelebration } from './VerifiedCelebration.tsx';
 import { estimatePoints } from './estimate.ts';
+
+const POLL_MS = 5000;
+const QUICK_WEIGHTS = ['1', '2', '3', '5'];
+
+/** Bilinmeyen atik turu genel yaprak ikonuyla gosterilir. */
+const WASTE_ICONS: Record<string, IconName> = {
+  SEBZE_MEYVE: 'apple',
+  KAHVE_POSASI: 'coffee',
+  UYGUN_YEMEK: 'utensils',
+};
 
 /** Sunucu capped isaretlediyse puan siniri bilgisi; hesap sunucudadir. */
 export function CappedNotice({ deposit }: { deposit: Deposit }) {
@@ -24,17 +36,19 @@ export function CappedNotice({ deposit }: { deposit: Deposit }) {
 }
 
 async function loadDepositPage() {
-  const [wasteTypes, points, deposits] = await Promise.all([
+  const [wasteTypes, points, deposits, limits] = await Promise.all([
     api.wasteTypes(),
     api.collectionPoints(),
     api.myDeposits(100),
+    // Sinir bilgisi yardimcidir; alinamazsa form yine acilir.
+    api.myLimits().catch(() => null),
   ]);
-  return { wasteTypes, points, deposits };
+  return { wasteTypes, points, deposits, limits };
 }
 
 export function DepositPage() {
-  const { data, error: loadError, loading, refresh } = useResource(loadDepositPage);
-  const { wasteTypes, points, deposits } = data ?? { wasteTypes: [], points: [], deposits: [] };
+  const { data, error: loadError, loading, refresh } = useResource(loadDepositPage, POLL_MS);
+  const { wasteTypes, points, deposits, limits } = data ?? { wasteTypes: [], points: [], deposits: [], limits: null };
 
   const [wasteTypeId, setWasteTypeId] = useState('');
   const [collectionPointId, setCollectionPointId] = useState('');
@@ -98,6 +112,8 @@ export function DepositPage() {
         </p>
       </div>
 
+      <VerifiedCelebration deposits={data?.deposits ?? null} />
+
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (
@@ -122,22 +138,37 @@ export function DepositPage() {
             </div>
 
             <div>
-              <label htmlFor="deposit-waste-type" className="block text-sm font-medium text-deep">
-                Atık Türü
-              </label>
-              <select
-                id="deposit-waste-type"
-                required
-                value={wasteTypeId}
-                onChange={(e) => setWasteTypeId(e.target.value)}
-                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-              >
-                {wasteTypes.map((wt) => (
-                  <option key={wt.id} value={wt.id}>
-                    {wt.name} ({wt.pointFactor} WP/kg)
-                  </option>
-                ))}
-              </select>
+              <fieldset>
+                <legend className="text-sm font-medium text-deep">Ne getiriyorsunuz?</legend>
+                <div className="mt-1.5 grid gap-2">
+                  {wasteTypes.map((wt) => (
+                    <label
+                      key={wt.id}
+                      className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${
+                        wasteTypeId === wt.id
+                          ? 'border-brand bg-support'
+                          : 'border-ink/15 bg-canvas hover:border-brand/40'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="deposit-waste-type"
+                        value={wt.id}
+                        checked={wasteTypeId === wt.id}
+                        onChange={() => setWasteTypeId(wt.id)}
+                        className="sr-only"
+                      />
+                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
+                          wasteTypeId === wt.id ? 'bg-brand text-white' : 'bg-white text-brand'
+                        }`}>
+                        <Icon name={WASTE_ICONS[wt.code] ?? 'leaf'} className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1 font-medium text-deep">{wt.name}</span>
+                      <span className="shrink-0 text-xs font-semibold text-gold">{wt.pointFactor} WP/kg</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             </div>
 
             <div>
@@ -178,11 +209,41 @@ export function DepositPage() {
                 placeholder="Örn. 2,85"
                 className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas aria-invalid:border-danger px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               />
+              <div role="group" aria-label="Hazır ağırlıklar" className="mt-2 grid grid-cols-4 gap-2">
+                {QUICK_WEIGHTS.map((kg) => (
+                  <button
+                    key={kg}
+                    type="button"
+                    aria-pressed={declaredWeight === kg}
+                    onClick={() => {
+                      setDeclaredWeight(kg);
+                      setWeightError(null);
+                    }}
+                    className={`min-h-11 rounded-2xl border text-sm font-semibold transition ${
+                      declaredWeight === kg
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-ink/15 bg-white text-deep hover:border-brand/40 hover:bg-support'
+                    }`}
+                  >
+                    {kg} kg
+                  </button>
+                ))}
+              </div>
               <FieldError id="deposit-weight-error" message={weightError} />
               <p id="deposit-weight-hint" className="mt-1 text-xs text-ink/75">
                 0 ile 50 kg arasında girin.
               </p>
             </div>
+
+            {limits ? (
+              <p className="flex items-start gap-2 text-xs text-ink/80">
+                <Icon name="info" className="mt-px h-4 w-4 text-lagoon" />
+                <span>
+                  Bugün {limits.day.deposits} / {limits.day.maxDeposits} teslim · puan sınırı{' '}
+                  {formatKg(limits.day.usedKg)} / {formatKg(limits.day.maxKg)}
+                </span>
+              </p>
+            ) : null}
 
             {/* T-51 Tahmini Puan Onizlemesi */}
             <div className="rounded-2xl border border-dashed border-gold/40 bg-gold-soft/70 p-4">
@@ -252,6 +313,8 @@ export function DepositPage() {
                         ) : null}
                       </div>
                     </div>
+
+                    {d.status === 'PENDING' ? <DepositJourney status="PENDING" /> : null}
 
                     {d.status === 'VERIFIED' ? (
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3 text-xs">

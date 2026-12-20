@@ -13,7 +13,7 @@ const TONES: Record<Tone, { chip: string; value: string; border: string }> = {
 
 interface StatCardProps {
   label: string;
-  value: string;
+  value: ReactNode;
   hint?: string;
   badge?: ReactNode;
   emphasis?: boolean;

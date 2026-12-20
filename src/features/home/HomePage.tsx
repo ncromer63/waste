@@ -2,57 +2,74 @@ import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { ROLE_HOME } from '../../app/RequireRole.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
+import { CountUp } from '../../components/ui/CountUp.tsx';
+import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../../components/ui/SystemStatusChip.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { api } from '../../services/api.ts';
 import { formatCo2e, formatKg, formatKwh, formatNumber } from '../../services/format.ts';
-import type { PublicStat, TransparencySummary } from '../../services/types.ts';
+import type { OrganizationType, PublicStat, TransparencySummary } from '../../services/types.ts';
+import { ORG_TYPE_ICONS } from '../orgs/OrgPage.tsx';
 
 async function loadHomeData() {
   const [summary, stats] = await Promise.all([api.transparencySummary(), api.transparencyStats()]);
   return { summary, stats };
 }
 
-const STEPS = [
+const STEPS: { number: string; icon: IconName; title: string; description: string }[] = [
   {
-    number: '01',
+    number: '1',
+    icon: 'package-plus',
     title: 'Getir',
     description:
       'Tüketilemeyecek organik atıklarını (kabuk, posa, yemek artığı) ayrıştır ve en yakın toplama noktasına teslim talebi oluştur.',
   },
   {
-    number: '02',
+    number: '2',
+    icon: 'scale',
     title: 'Tartılsın ve doğrulansın',
     description:
       'Toplama noktasındaki görevli veya tartı sistemi gerçek ağırlığı ve kaliteyi doğrulayarak kaydı tek işlemde kesinleştirsin.',
   },
   {
-    number: '03',
+    number: '3',
+    icon: 'award',
     title: 'Puan ve makbuz',
     description:
       'Hesabına WASTE puanı işlensin, teslimini sonradan kontrol edebileceğin, kişisel veri içermeyen bir makbuz verilsin.',
   },
 ];
 
-const ORG_SECTORS = [
+const HERO_STOPS: { label: string; icon: IconName; tone: string; position: string }[] = [
+  { label: 'Getir', icon: 'leaf', tone: 'bg-support text-brand', position: 'left-1/2 top-0 -translate-x-1/2' },
+  { label: 'Tartılsın', icon: 'scale', tone: 'bg-lagoon-soft text-lagoon', position: 'bottom-8 right-0' },
+  { label: 'Kazan', icon: 'award', tone: 'bg-gold-soft text-gold', position: 'bottom-8 left-0' },
+];
+
+const ORG_SECTORS: { type: OrganizationType; title: string; description: string }[] = [
   {
+    type: 'KAMPUS',
     title: 'Kampüs',
     description: 'Yemekhane ve kafeteryalardan çıkan organik atıkları öğrenci topluluklarıyla ölçülebilir etkiye dönüştürün.',
   },
   {
+    type: 'BELEDIYE',
     title: 'Belediye',
     description: 'Mahalle bazlı toplama noktalarının verisini günlük özetlerle vatandaşlara açık biçimde yayımlayın.',
   },
   {
+    type: 'ISLETME',
     title: 'İşletme',
     description: 'Mutfak ve ofis kaynaklı organik atıkları düzenli takip edin, ekip içi takma adlı hedefler belirleyin.',
   },
   {
+    type: 'OKUL',
     title: 'Okul',
     description: 'Öğrencilerle sıfır israf kültürünü somut kilogram ve tahmini iklim göstergeleriyle görünür kılın.',
   },
   {
+    type: 'APARTMAN',
     title: 'Apartman',
     description: 'Site ve bina kompost veya toplama noktalarında komşularla ortak döngüsel katkı oluşturun.',
   },
@@ -99,7 +116,7 @@ export function HomeImpactSection({
             <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]">
               <p className="text-xs font-medium text-ink/70">Doğrulanmış Toplam Atık</p>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-deep">
-                {summary.verifiedKg !== null ? formatKg(summary.verifiedKg) : '—'}
+                {summary.verifiedKg !== null ? <CountUp value={summary.verifiedKg} format={formatKg} /> : '—'}
               </p>
               <p className="mt-2 text-xs text-ink/70">Yalnızca tartılmış ve doğrulanmış kayıtlar</p>
             </div>
@@ -110,7 +127,7 @@ export function HomeImpactSection({
                 <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-brand">Tahmini</span>
               </div>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-brand">
-                {summary.co2eAvoidedKg !== null ? formatCo2e(summary.co2eAvoidedKg) : '—'}
+                {summary.co2eAvoidedKg !== null ? <CountUp value={summary.co2eAvoidedKg} format={formatCo2e} /> : '—'}
               </p>
               <p className="mt-2 text-xs text-ink/75">Tahmini potansiyel iklim etkisi</p>
             </div>
@@ -121,7 +138,7 @@ export function HomeImpactSection({
                 <span className="rounded-full bg-support px-2 py-0.5 text-xs font-medium text-deep">Tahmini</span>
               </div>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-deep">
-                {summary.energyKwh !== null ? formatKwh(summary.energyKwh) : '—'}
+                {summary.energyKwh !== null ? <CountUp value={summary.energyKwh} format={formatKwh} /> : '—'}
               </p>
               <p className="mt-2 text-xs text-ink/70">Teorik brüt kimyasal enerji potansiyeli</p>
             </div>
@@ -203,43 +220,56 @@ export function HomePage() {
   const corporateTo = user ? '/kurum' : '/giris?tab=corporate';
 
   return (
-    <div className="space-y-20 pb-6">
+    <div className="space-y-16 pb-6 sm:space-y-20">
       {/* 1) Hero */}
-      <section className="grid items-center gap-10 pt-4 lg:grid-cols-12 lg:gap-12">
+      <section className="forest-panel relative grid items-center gap-10 overflow-hidden rounded-[var(--radius-card)] px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid-cols-12 lg:gap-8 lg:px-14">
         <div className="space-y-6 lg:col-span-7">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand">
-            WASTE · Şeffaf Organik Atık Platformu
-          </p>
-          <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-deep sm:text-5xl lg:text-6xl">
+          <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-6xl">
             Bugünün atıkları, yarının enerjisi.
           </h1>
-          <p className="max-w-xl text-base leading-relaxed text-ink/80 sm:text-lg">
-            Belediyeler, kampüsler ve vatandaşlar için doğrulanmış organik atık takibi. Her teslim tartılır, tahmini
-            iklim katkısı hesaplanır ve sonradan kontrol edebileceğiniz bir makbuz verilir.
+          <p className="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+            Mutfağınızdan çıkan kabuğu, posayı getirin. Her teslim tartılır, tahmini iklim katkısı hesaplanır ve
+            sonradan kontrol edebileceğiniz bir makbuz verilir.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               to={personalTo}
-              className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-deep transition hover:bg-white"
             >
               {personalLabel}
+              <Icon name="arrow-right" className="h-4 w-4" />
             </Link>
             <Link
               to={corporateTo}
-              className="rounded-full border border-ink/15 bg-white px-6 py-3 text-sm font-semibold text-deep transition hover:border-brand/35 hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="rounded-full border border-white/35 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10"
             >
               Kurumunu kaydet
             </Link>
           </div>
         </div>
 
-        <div className="flex justify-center lg:col-span-5 lg:justify-end">
-          <img
-            src="/brand/WASTE_Sembol.png"
-            alt="WASTE organik döngü sembolü"
-            className="h-56 w-56 object-contain sm:h-72 sm:w-72"
-          />
+        {/* Sembolun cevresinde dongu: getir, tart, kazan */}
+        <div className="relative mx-auto h-72 w-72 sm:h-80 sm:w-80 lg:col-span-5">
+          <span aria-hidden="true" className="absolute inset-4 rounded-full border border-dashed border-white/30" />
+          <div className="absolute inset-12 grid place-items-center rounded-full bg-white">
+            <img
+              src="/brand/WASTE_Sembol.png"
+              alt="WASTE organik döngü sembolü"
+              className="h-[78%] w-[78%] object-contain"
+            />
+          </div>
+          {HERO_STOPS.map((stop) => (
+            <span
+              key={stop.label}
+              className={`absolute inline-flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-deep shadow-lg ${stop.position}`}
+            >
+              <span className={`grid h-8 w-8 place-items-center rounded-full ${stop.tone}`}>
+                <Icon name={stop.icon} className="h-4 w-4" />
+              </span>
+              {stop.label}
+            </span>
+          ))}
         </div>
       </section>
 
@@ -268,9 +298,14 @@ export function HomePage() {
               key={step.number}
               className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-7 shadow-[var(--shadow-card)]"
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-support text-xs font-semibold text-brand">
-                {step.number}
-              </span>
+              <div className="flex items-center justify-between">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-white">
+                  <Icon name={step.icon} className="h-6 w-6" />
+                </span>
+                <span aria-hidden="true" className="text-4xl font-semibold tabular-nums text-brand/25">
+                  {step.number}
+                </span>
+              </div>
               <h3 className="mt-5 text-xl font-semibold tracking-tight text-deep">{step.title}</h3>
               <p className="mt-2.5 text-sm leading-relaxed text-ink/80">{step.description}</p>
             </article>
@@ -338,7 +373,10 @@ export function HomePage() {
               key={sector.title}
               className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
             >
-              <h3 className="text-base font-semibold text-deep">{sector.title}</h3>
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-support text-brand">
+                <Icon name={ORG_TYPE_ICONS[sector.type]} className="h-5 w-5" />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-deep">{sector.title}</h3>
               <p className="mt-2 text-xs leading-relaxed text-ink/75">{sector.description}</p>
             </article>
           ))}
@@ -346,23 +384,23 @@ export function HomePage() {
       </section>
 
       {/* 6) Sade CTA + Sistem durumu */}
-      <section className="flex flex-col items-center rounded-[var(--radius-card)] border border-ink/10 bg-support/55 px-6 py-12 text-center">
-        <h2 className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl">
+      <section className="forest-panel flex flex-col items-center rounded-[var(--radius-card)] px-6 py-14 text-center">
+        <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
           İlk doğrulanmış tesliminle başla.
         </h2>
-        <p className="mt-3 max-w-lg text-sm text-ink/80">
+        <p className="mt-3 max-w-lg text-sm text-white/85">
           Ücretsiz bireysel hesap açın veya kurumunuzu birkaç saniyede kaydedin. Verilerinizin nasıl işlendiğini KVKK Aydınlatma Metni’nde görebilirsiniz.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to={personalTo}
-            className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="rounded-full bg-accent px-6 py-3 text-sm font-semibold text-deep transition hover:bg-white"
           >
             {personalLabel}
           </Link>
           <Link
             to="/seffaflik"
-            className="rounded-full border border-ink/15 bg-white px-6 py-3 text-sm font-semibold text-deep transition hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="rounded-full border border-white/35 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
           >
             Şeffaflık defterini gör
           </Link>

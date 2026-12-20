@@ -15,15 +15,17 @@ interface NavItem {
   label: string;
   icon: IconName;
   end?: boolean;
+  /** Telefonda yer acmak icin gizlenir; logo ayni yere gider. */
+  desktopOnly?: boolean;
 }
 
 function getNavLinks(role: Role | null): NavItem[] {
   const links: NavItem[] = [
-    { to: '/', label: 'Ana sayfa', icon: 'house', end: true },
-    { to: '/seffaflik', label: 'Şeffaflık', icon: 'eye' },
+    { to: '/', label: 'Ana sayfa', icon: 'house', end: true, desktopOnly: role === 'CITIZEN' },
   ];
   if (role === 'CITIZEN') {
     links.push(
+      { to: '/vatandas', label: 'Panelim', icon: 'layout-dashboard' },
       { to: '/cuzdan', label: 'Cüzdan', icon: 'wallet' },
       { to: '/teslim', label: 'Teslim', icon: 'package-plus' },
       { to: '/magaza', label: 'Mağaza', icon: 'gift' },
@@ -36,6 +38,7 @@ function getNavLinks(role: Role | null): NavItem[] {
   if (role === 'ADMIN') {
     links.push({ to: '/yonetim', label: 'Yönetim', icon: 'chart-column' });
   }
+  links.push({ to: '/seffaflik', label: 'Şeffaflık', icon: 'eye' });
   return links;
 }
 
@@ -175,14 +178,20 @@ export function AppLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap py-2 text-xs font-medium tracking-tight transition-colors lg:flex-none lg:rounded-full lg:px-3 lg:py-1.5 lg:text-sm lg:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  `${item.desktopOnly ? 'hidden lg:flex' : 'flex'} min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap pb-1.5 pt-1 text-xs font-medium tracking-tight transition-colors lg:flex-none lg:rounded-full lg:px-3 lg:py-1.5 lg:text-sm lg:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     isActive
                       ? 'font-semibold text-brand lg:bg-support lg:font-medium'
                       : 'text-ink/80 hover:bg-ink/5 hover:text-deep'
                   }`
                 }
               >
-                <Icon name={item.icon} className="h-5 w-5 lg:hidden" />
+                <span
+                  className={`grid h-7 w-12 place-items-center rounded-full transition-colors lg:hidden ${
+                    pathname === item.to ? 'bg-support' : ''
+                  }`}
+                >
+                  <Icon name={item.icon} className="h-5 w-5" />
+                </span>
                 {item.label}
               </NavLink>
             ))}
@@ -235,7 +244,9 @@ export function AppLayout() {
         ) : null}
         {/* Mod (DEMO/Canli) degisince sayfa yeniden baglanir; ilk acilista DEMO'da yuklenen veri canliya gecince kalmaz. */}
         <div key={mode}>
-          <Outlet />
+          <div key={pathname} className="page-enter">
+            <Outlet />
+          </div>
         </div>
       </main>
 

@@ -6,6 +6,9 @@ import { ErrorAlert } from '../../components/ui/Feedback.tsx';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api } from '../../services/api.ts';
 
+/** Turkce klavyede buyuk i noktali yazilir; ikisi de ayni niyettir. */
+export const confirmsErase = (text: string): boolean => text.trim().replace('İ', 'I') === 'SIL';
+
 export function EraseAccountSection({
   confirmText,
   onConfirmTextChange,
@@ -19,7 +22,7 @@ export function EraseAccountSection({
   error: string | null;
   onSubmit: (e: FormEvent) => void;
 }) {
-  const canErase = confirmText.trim() === 'SIL' && !pending;
+  const canErase = confirmsErase(confirmText) && !pending;
 
   return (
     <section
@@ -92,7 +95,7 @@ export function AccountPage() {
 
   function handleErase(e: FormEvent) {
     e.preventDefault();
-    if (confirmText.trim() !== 'SIL') return;
+    if (!confirmsErase(confirmText)) return;
     void run(async () => {
       await api.eraseMe({ confirm: 'SIL' });
       await finishAfterErase([logout, refreshUser], () => navigate('/'));

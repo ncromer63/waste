@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { isDemoDeposit } from '../components/ui/Badges.tsx';
-import { EraseAccountSection, finishAfterErase } from '../features/account/AccountPage.tsx';
+import { EraseAccountSection, confirmsErase, finishAfterErase } from '../features/account/AccountPage.tsx';
 import { FieldError } from '../components/ui/Feedback.tsx';
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
@@ -33,7 +33,10 @@ import type {
   TransparencyDay,
   TransparencySummary,
 } from '../services/types.ts';
+import { CelebrationCard } from '../features/deposits/VerifiedCelebration.tsx';
+import { newlyVerified } from '../features/deposits/verifiedWatch.ts';
 import { AppRoutes } from './App.tsx';
+import { destinationAfterLogin } from './RequireRole.tsx';
 import { AuthContext, type AuthContextValue } from './AuthContext.tsx';
 
 const userWith = (role: Role) => ({ id: 'u', name: 'Ada', email: 'a@b.c', role });
@@ -587,5 +590,62 @@ describe('V5 sinirlar ve partner kuponlari', () => {
     expect(html).toContain('25');
     expect(html).toContain('******7890');
     expect(html).toContain('Kuponu partner kendi sisteminde uygular; WASTE nakit ödemez.');
+  });
+});
+
+describe('giris ve yonlendirme', () => {
+  it('istenen sayfaya doner; rol acamiyorsa kendi paneline gider', () => {
+    expect(destinationAfterLogin('CITIZEN', '/teslim')).toBe('/teslim');
+    expect(destinationAfterLogin('CITIZEN', '/seffaflik?eventId=e1')).toBe('/seffaflik?eventId=e1');
+    expect(destinationAfterLogin('OPERATOR', '/teslim')).toBe('/gorevli');
+    expect(destinationAfterLogin('CITIZEN', '/gorevli')).toBe('/cuzdan');
+    expect(destinationAfterLogin('OPERATOR', '/yonetim')).toBe('/gorevli');
+  });
+
+  it.each([undefined, null, 5, 'https://kotu.example', '//kotu.example', '/\\kotu.example', '/giris'])(
+    'gecersiz donus adresini kullanmaz: %s',
+    (from) => {
+      expect(destinationAfterLogin('CITIZEN', from)).toBe('/cuzdan');
+    },
+  );
+
+  it('yetki ekrani rolu Turkce yazar', () => {
+    const html = renderAt('/teslim', { user: userWith('OPERATOR') });
+    expect(html).toContain('Mevcut oturumunuz: Görevli');
+    expect(html).not.toContain('OPERATOR');
+  });
+
+  it('oturum acikken giris sayfasi panele yol gosterir', () => {
+    expect(renderAt('/giris', { user: userWith('CITIZEN') })).toContain('Panelime git');
+    expect(renderAt('/giris')).not.toContain('Panelime git');
+  });
+});
+
+describe('silme onayi', () => {
+  it('Turkce klavyedeki noktali buyuk i kabul edilir, baska metin edilmez', () => {
+    expect(confirmsErase('SIL')).toBe(true);
+    expect(confirmsErase(' SİL ')).toBe(true);
+    expect(confirmsErase('sil')).toBe(false);
+    expect(confirmsErase('')).toBe(false);
+  });
+});
+
+describe('teslim kutlamasi', () => {
+  it('yalniz bekleyenden dogrulanana geceni secer', () => {
+    const deposits = [verified, { ...verified, id: 'd2' }, { ...verified, id: 'd3', status: 'PENDING' as const }];
+    expect(newlyVerified(new Map(), deposits)).toEqual([]);
+    expect(newlyVerified(new Map([['d1', 'PENDING'], ['d2', 'VERIFIED'], ['d3', 'PENDING']]), deposits)).toEqual([verified]);
+  });
+
+  it('sunucu puanini yazar; puan yoksa uydurmaz', () => {
+    const render = (d: Deposit) =>
+      renderToStaticMarkup(
+        <MemoryRouter>
+          <CelebrationCard deposit={d} onClose={() => {}} />
+        </MemoryRouter>,
+      );
+    expect(render(verified)).toContain('+33 WP');
+    expect(render(verified)).toContain('(tahmini)');
+    expect(render({ ...verified, points: null })).not.toContain('WP');
   });
 });

@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
+import { CountUp } from '../../components/ui/CountUp.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
@@ -22,12 +23,12 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
         </div>
       ) : null}
 
-      <section aria-label="Toplu etki kartları" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Toplu etki kartları" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           emphasis
           icon="leaf"
           label="Toplam Önlenen Emisyon (Tahmini Potansiyel)"
-          value={formatCo2e(dashboard.co2eAvoidedKg)}
+          value={<CountUp value={dashboard.co2eAvoidedKg} format={formatCo2e} />}
           badge={
             <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand">
               ANA İKLİM METRİĞİ
@@ -40,7 +41,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
           icon="scale"
           tone="lagoon"
           label="Doğrulanmış Toplam Atık"
-          value={formatKg(dashboard.verifiedKg)}
+          value={<CountUp value={dashboard.verifiedKg} format={formatKg} />}
           hint="Reddedilen ve bekleyen kayıtlar hariçtir."
         />
 
@@ -48,7 +49,7 @@ export function AdminDashboardContent({ dashboard }: { dashboard: AdminDashboard
           icon="zap"
           tone="sprout"
           label="Teorik Biyogaz Enerjisi"
-          value={formatKwh(dashboard.energyKwh)}
+          value={<CountUp value={dashboard.energyKwh} format={formatKwh} />}
           badge={
             <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
               Örnek katsayı

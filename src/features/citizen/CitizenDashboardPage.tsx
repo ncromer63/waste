@@ -1,12 +1,16 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { DemoBadge, isDemoDeposit, StatusBadge } from '../../components/ui/Badges.tsx';
+import { CountUp } from '../../components/ui/CountUp.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
-import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
+import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints, formatSignedPoints } from '../../services/format.ts';
 import type { CitizenSummary } from '../../services/types.ts';
+import { DepositJourney } from '../deposits/DepositJourney.tsx';
+import { VerifiedCelebration } from '../deposits/VerifiedCelebration.tsx';
 
 const POLL_MS = 3000;
 const RECENT_COUNT = 5;
@@ -48,7 +52,7 @@ export function CitizenDashboardPage() {
             {includesDemo ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
           </div>
           <p className="mt-2 text-sm text-ink/80">
-            Doğrulanmış organik atık teslimlerinizin tahmini iklim ve enerji katkısı aşağıda özetlenmiştir.
+            Attığınız her adımın karşılığı burada: puanınız, teslimleriniz ve tahmini iklim katkınız.
           </p>
         </div>
 
@@ -61,12 +65,15 @@ export function CitizenDashboardPage() {
           </Link>
           <Link
             to="/teslim"
-            className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
           >
-            + Yeni Teslim Oluştur
+            <Icon name="package-plus" className="h-4 w-4" />
+            Yeni teslim oluştur
           </Link>
         </div>
       </div>
+
+      <VerifiedCelebration deposits={data?.deposits ?? null} />
 
       {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
 
@@ -108,8 +115,9 @@ export function CitizenDashboardPage() {
                   {data.deposits.slice(0, RECENT_COUNT).map((d) => (
                     <article
                       key={d.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
+                      className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
                     >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-deep">{d.wasteType.name}</span>
@@ -131,6 +139,8 @@ export function CitizenDashboardPage() {
                           <div className="font-semibold text-brand">{formatCo2e(d.co2eAvoidedKg)} (tahmini)</div>
                         ) : null}
                       </div>
+                      </div>
+                      {d.status === 'PENDING' ? <DepositJourney status="PENDING" /> : null}
                     </article>
                   ))}
                 </div>
@@ -157,8 +167,7 @@ export function CitizenDashboardPage() {
                         <div className="text-ink/75">{formatDateTime(tx.createdAt)}</div>
                       </div>
                       <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold tabular-nums">
-                        {tx.type === 'EARN' ? '+' : '-'}
-                        {formatPoints(tx.amount)}
+                        {formatSignedPoints(tx.type === 'EARN' ? tx.amount : -Math.abs(tx.amount))}
                       </span>
                     </li>
                   ))}
@@ -175,12 +184,12 @@ export function CitizenDashboardPage() {
 /** Ana Metrik (en buyuk sayi: onlenen CO2e) ve destekleyici kartlar */
 export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
   return (
-    <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="İklim ve puan özeti" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatCard
         emphasis
         icon="leaf"
         label="Önlenen Emisyon (Tahmini Potansiyel)"
-        value={formatCo2e(summary.co2eAvoidedKg)}
+        value={<CountUp value={summary.co2eAvoidedKg} format={formatCo2e} />}
         badge={
           <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-brand">
             ANA İKLİM METRİĞİ
@@ -193,7 +202,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         icon="award"
         tone="gold"
         label="WASTE Puanı"
-        value={formatPoints(summary.pointsBalance)}
+        value={<CountUp value={summary.pointsBalance} format={formatPoints} />}
         hint="Yalnızca doğrulanmış teslimlerden kazanılır. Puanların parasal değeri yoktur."
       />
 
@@ -201,7 +210,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         icon="scale"
         tone="lagoon"
         label="Doğrulanmış Atık"
-        value={formatKg(summary.verifiedKg)}
+        value={<CountUp value={summary.verifiedKg} format={formatKg} />}
         hint={`Bekleyen teslim sayısı: ${summary.pendingCount}`}
       />
 
@@ -209,7 +218,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         icon="zap"
         tone="sprout"
         label="Teorik Biyogaz Enerjisi"
-        value={formatKwh(summary.energyKwh)}
+        value={<CountUp value={summary.energyKwh} format={formatKwh} />}
         badge={
           <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-medium text-deep">
             Örnek katsayı
@@ -218,7 +227,7 @@ export function ImpactSummary({ summary }: { summary: CitizenSummary }) {
         hint="Teorik brüt kimyasal enerji potansiyelidir; tesis kayıpları hariçtir."
       />
 
-      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-support/50 p-5 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-3">
+      <div className="rounded-[var(--radius-card)] border border-ink/10 bg-support/50 p-5 text-xs leading-relaxed text-ink/80 sm:col-span-2 lg:col-span-1">
         <strong className="font-semibold text-deep">Yöntem ve Sınırlama Notu: </strong>
         {summary.methodology.note}
       </div>

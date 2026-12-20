@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { Icon } from './Icon.tsx';
 
 export function LoadingState({ label = 'Veriler yükleniyor…' }: { label?: string }) {
@@ -28,18 +28,21 @@ export function EmptyState({
   description,
   actionTo,
   actionLabel,
+  heading: Heading = 'h3',
 }: {
   title: string;
   description: string;
   actionTo?: string;
   actionLabel?: string;
+  /** Sayfanin tek icerigi buysa 'h1' verilir. */
+  heading?: 'h1' | 'h3';
 }) {
   return (
     <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/50 p-8 text-center">
       <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-white text-brand">
         <Icon name="inbox" className="h-5 w-5" />
       </span>
-      <h3 className="text-base font-semibold text-deep">{title}</h3>
+      <Heading className="text-base font-semibold text-deep">{title}</Heading>
       <p className="mx-auto mt-1.5 max-w-md text-sm text-ink/75">{description}</p>
       {actionTo && actionLabel ? (
         <Link
@@ -90,32 +93,48 @@ export function FieldError({ id, message }: { id: string; message: string | null
   );
 }
 
+/** currentRole ve homeTo yalniz oturum aciksa gelir. Giristen sonra kullanici bu adrese doner. */
 export function UnauthorizedState({
   requiredRole,
   currentRole,
+  homeTo,
 }: {
   requiredRole: string;
   currentRole?: string | null;
+  homeTo?: string;
 }) {
+  const { pathname, search } = useLocation();
+  const signedIn = Boolean(currentRole);
   return (
-    <section className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-8 shadow-[var(--shadow-card)]">
-      <h1 className="text-2xl font-semibold tracking-tight text-deep">Bu sayfaya erişim yetkiniz yok</h1>
+    <section className="mx-auto max-w-xl rounded-[var(--radius-card)] border border-ink/10 bg-white p-8 text-center shadow-[var(--shadow-card)]">
+      <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-support text-brand">
+        <Icon name={signedIn ? 'lock' : 'log-in'} className="h-6 w-6" />
+      </span>
+      <h1 className="text-2xl font-semibold tracking-tight text-deep">
+        {signedIn ? 'Bu sayfaya erişim yetkiniz yok' : 'Devam etmek için giriş yapın'}
+      </h1>
       <p className="mt-2 text-sm text-ink/80">
-        Bu ekran <strong>{requiredRole}</strong> yetkisi gerektirir.
-        {currentRole ? ` Mevcut oturumunuz: ${currentRole}.` : ' Önce oturum açmanız gerekiyor.'}
+        {signedIn ? (
+          <>
+            Bu ekran <strong>{requiredRole}</strong> yetkisi gerektirir. Mevcut oturumunuz: {currentRole}.
+          </>
+        ) : (
+          'Önce oturum açmanız gerekiyor. Girişten sonra bu sayfaya döneceksiniz.'
+        )}
       </p>
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link
           to="/giris"
+          state={signedIn ? undefined : { from: pathname + search }}
           className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Giriş / Hesap Değiştir
+          {signedIn ? 'Hesap değiştir' : 'Giriş yap'}
         </Link>
         <Link
-          to="/"
+          to={homeTo ?? '/'}
           className="rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-semibold text-deep transition hover:bg-support focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          Ana sayfaya dön
+          {homeTo ? 'Panelime dön' : 'Ana sayfaya dön'}
         </Link>
       </div>
     </section>

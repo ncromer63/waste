@@ -1,12 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { DemoBadge, ORG_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
+import { CountUp } from '../../components/ui/CountUp.tsx';
+import { Icon, type IconName } from '../../components/ui/Icon.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api, errorMessage } from '../../services/api.ts';
 import { formatCo2e, formatDate, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
 import type { Membership, OrgDashboard, OrgInvite, OrganizationType } from '../../services/types.ts';
+
+export const ORG_TYPE_ICONS: Record<OrganizationType, IconName> = {
+  KAMPUS: 'graduation-cap',
+  BELEDIYE: 'landmark',
+  ISLETME: 'store',
+  OKUL: 'school',
+  APARTMAN: 'house',
+};
 
 const ORG_TYPE_OPTIONS: OrganizationType[] = ['KAMPUS', 'BELEDIYE', 'ISLETME', 'OKUL', 'APARTMAN'];
 
@@ -70,6 +80,7 @@ export function OrgDashboardPanel({
   onDismissInvite?: () => void;
 }) {
   const belowThreshold = dashboard.memberCount < ORG_PRIVACY_MIN_MEMBERS;
+  const leaderKg = Math.max(0, ...dashboard.leaderboard.map((entry) => entry.verifiedKg));
   return (
     <section
       aria-label="Kurum etki paneli"
@@ -78,7 +89,8 @@ export function OrgDashboardPanel({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-support px-2.5 py-0.5 text-xs font-semibold text-brand">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-support px-2.5 py-0.5 text-xs font-semibold text-brand">
+              <Icon name={ORG_TYPE_ICONS[dashboard.organization.type]} className="h-3.5 w-3.5" />
               {ORG_TYPE_LABELS[dashboard.organization.type]}
             </span>
             <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
@@ -117,25 +129,25 @@ export function OrgDashboardPanel({
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
           <p className="text-xs text-ink/70">Doğrulanmış Atık</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            {formatKg(dashboard.verifiedKg)}
+            <CountUp value={dashboard.verifiedKg} format={formatKg} />
           </p>
         </div>
         <div className="rounded-2xl border border-brand/20 bg-support/60 p-4">
           <p className="text-xs text-ink/75">Önlenen Emisyon (Tahmini)</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-brand">
-            {formatCo2e(dashboard.co2eAvoidedKg)}
+            <CountUp value={dashboard.co2eAvoidedKg} format={formatCo2e} />
           </p>
         </div>
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
           <p className="text-xs text-ink/70">Teorik Enerji</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            {formatKwh(dashboard.energyKwh)}
+            <CountUp value={dashboard.energyKwh} format={formatKwh} />
           </p>
         </div>
         <div className="rounded-2xl border border-ink/10 bg-canvas p-4">
           <p className="text-xs text-ink/70">Toplam Puan</p>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-deep">
-            {formatPoints(dashboard.points)}
+            <CountUp value={dashboard.points} format={formatPoints} />
           </p>
           <p className="mt-0.5 text-xs text-ink/70">{dashboard.memberCount} aktif üye</p>
         </div>
@@ -162,16 +174,32 @@ export function OrgDashboardPanel({
               <thead>
                 <tr className="border-b border-ink/10 text-xs text-ink/70">
                   <th className="py-2 pr-3 font-semibold">Sıra</th>
-                  <th className="py-2 pr-3 font-semibold">Takma Ad</th>
-                  <th className="py-2 text-right font-semibold">Doğrulanmış Atık</th>
+                  <th className="py-2 pr-3 font-semibold w-full">Takma Ad</th>
+                  <th className="whitespace-nowrap py-2 text-right font-semibold">Doğrulanmış Atık</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10">
                 {dashboard.leaderboard.map((entry, idx) => (
                   <tr key={`${entry.alias}-${idx}`}>
-                    <td className="py-2.5 pr-3 text-xs font-semibold text-ink/70">#{idx + 1}</td>
-                    <td className="py-2.5 pr-3 font-medium text-deep">{entry.alias}</td>
-                    <td className="py-2.5 text-right font-semibold text-brand">
+                    <td className="w-14 py-3 pr-3">
+                      <span
+                        className={`inline-grid h-8 min-w-8 place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums ${
+                          idx === 0 ? 'bg-gold text-white' : idx < 3 ? 'bg-gold-soft text-gold' : 'bg-ink/5 text-ink/80'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-3 font-medium text-deep">
+                      {entry.alias}
+                      <span aria-hidden="true" className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-support">
+                        <span
+                          className="grow-x block h-full rounded-full bg-leaf"
+                          style={{ width: `${leaderKg > 0 ? Math.min(100, (entry.verifiedKg / leaderKg) * 100) : 0}%` }}
+                        />
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap py-3 text-right font-semibold text-brand tabular-nums">
                       {formatKg(entry.verifiedKg)}
                     </td>
                   </tr>
@@ -191,6 +219,7 @@ export function OrgPage() {
   const [dashboard, setDashboard] = useState<OrgDashboard | null>(null);
   const [dashLoading, setDashLoading] = useState(false);
   const [dashError, setDashError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [invite, setInvite] = useState<OrgInvite | null>(null);
   const { pending: invitePending, error: inviteError, run: runInvite, clearError: clearInviteError } = useSubmit();
@@ -226,6 +255,8 @@ export function OrgPage() {
       return;
     }
     let active = true;
+    // Baska kurumun verisi, yeni kurumun panelinde (veya hatasinda) gorunmesin.
+    setDashboard((prev) => (prev?.organization.id === selectedOrgId ? prev : null));
     setDashLoading(true);
     setDashError(null);
     setInvite(null);
@@ -244,9 +275,14 @@ export function OrgPage() {
     return () => {
       active = false;
     };
-  }, [selectedOrgId, clearInviteError]);
+  }, [selectedOrgId, reloadKey, clearInviteError]);
 
   const selectedMembership = memberships?.find((m) => m.organization.id === selectedOrgId) ?? null;
+
+  function handleRefresh() {
+    refresh();
+    setReloadKey((k) => k + 1);
+  }
 
   function handleCreateOrg(e: FormEvent) {
     e.preventDefault();
@@ -298,9 +334,10 @@ export function OrgPage() {
         </div>
         <button
           type="button"
-          onClick={refresh}
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-deep transition hover:bg-support"
+          onClick={handleRefresh}
+          className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-deep transition hover:bg-support"
         >
+          <Icon name="refresh-cw" className="h-3.5 w-3.5" />
           Yenile
         </button>
       </div>
@@ -343,9 +380,9 @@ export function OrgPage() {
               </div>
 
               {inviteError ? <ErrorAlert message={inviteError} /> : null}
-              {dashError ? <ErrorAlert message={dashError} /> : null}
+              {dashError ? <ErrorAlert message={dashError} onRetry={handleRefresh} /> : null}
 
-              {dashLoading ? (
+              {dashLoading && !dashboard ? (
                 <LoadingState label="Kurum paneli yükleniyor…" />
               ) : dashboard && selectedMembership ? (
                 <OrgDashboardPanel
@@ -451,6 +488,8 @@ export function OrgPage() {
             <input
               id="org-join-code"
               type="text"
+              autoComplete="off"
+              spellCheck={false}
               required
               minLength={8}
               maxLength={64}

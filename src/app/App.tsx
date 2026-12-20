@@ -51,6 +51,7 @@ export function AppRoutes() {
           path="*"
           element={
             <EmptyState
+              heading="h1"
               title="Sayfa bulunamadı"
               description="Aradığınız adres yok veya taşınmış."
               actionTo="/"
