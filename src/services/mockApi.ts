@@ -13,6 +13,7 @@ import type {
   LoginIn,
   Methodology,
   PointTransaction,
+  PriorityLevel,
   Quality,
   RegisterIn,
   RejectIn,
@@ -53,62 +54,7 @@ const WASTE_TYPES: WasteType[] = [
 const COLLECTION_POINTS: CollectionPoint[] = [
   { id: 'cp-yemekhane', name: 'Kampüs Yemekhane', address: 'Merkez Kampüs, A Blok Yanı', capacityKg: 120 },
   { id: 'cp-kutuphane', name: 'Kütüphane Önü', address: 'Merkez Kampüs, Kütüphane Girişi', capacityKg: 80 },
-  { id: 'cp-yurt', name: 'Öğrenci Yurdu Girişi', address: 'Merkez Kampüs, B Blok Yurt', capacityKg: 100 },
 ];
-
-function createDemoCollectionPriorities(): CollectionPriority[] {
-  const yemekhane = COLLECTION_POINTS[0]!;
-  const kutuphane = COLLECTION_POINTS[1]!;
-  const yurt = COLLECTION_POINTS[2]!;
-
-  return [
-    {
-      pointId: yemekhane.id,
-      name: yemekhane.name,
-      score: 86,
-      level: 'HIGH',
-      levelReason: 'FULL',
-      pendingCount: 4,
-      pendingDeclaredKg: 114,
-      oldestPendingAt: '2026-12-19T08:30:00.000Z',
-      components: { fill: 95.0, wait: 72.5, energy: 78.0 },
-      includesDemoData: true,
-      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
-      basis: 'DECLARED_PENDING',
-      error: null,
-    },
-    {
-      pointId: kutuphane.id,
-      name: kutuphane.name,
-      score: 54,
-      level: 'MEDIUM',
-      levelReason: 'WAIT_CAP',
-      pendingCount: 2,
-      pendingDeclaredKg: 18.5,
-      oldestPendingAt: '2026-12-17T10:15:00.000Z',
-      components: { fill: 23.1, wait: 100.0, energy: 46.5 },
-      includesDemoData: true,
-      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
-      basis: 'DECLARED_PENDING',
-      error: null,
-    },
-    {
-      pointId: yurt.id,
-      name: yurt.name,
-      score: 18,
-      level: 'LOW',
-      levelReason: 'SCORE',
-      pendingCount: 1,
-      pendingDeclaredKg: 6.2,
-      oldestPendingAt: '2026-12-19T16:45:00.000Z',
-      components: { fill: 6.2, wait: 15.0, energy: 40.0 },
-      includesDemoData: true,
-      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
-      basis: 'DECLARED_PENDING',
-      error: null,
-    },
-  ];
-}
 
 // Backend seed'i ile ayni parola (waste-backend/backend/prisma/seed.ts); Canli moda gecince de calisir.
 export const DEMO_PASSWORD = 'Demo1234!';
@@ -259,6 +205,54 @@ function requireAuth(): MockUserRecord {
 
 // Agirlik gercek backend'deki gibi gram hassasiyetinde tutulur.
 const toGrams = (kg: number): number => Math.round(kg * 1000) / 1000;
+
+// Yalniz DEMO modu sahte sunucusu icindir; gercek oncelik hesabi backend'de yapilir.
+// Mock PENDING teslimlerden dinamik uretilir; boylece dogrulama/ret sonrasi kart degisir.
+function createDemoCollectionPriorities(): CollectionPriority[] {
+  return COLLECTION_POINTS.map((point): CollectionPriority => {
+    const pending = deposits.filter((d) => d.status === 'PENDING' && d.collectionPoint.id === point.id);
+    const pendingCount = pending.length;
+    const pendingDeclaredKg = toGrams(pending.reduce((acc, d) => acc + d.declaredWeightKg, 0));
+    const oldestPendingAt = pending.reduce<string | null>(
+      (oldest, d) => (!oldest || Date.parse(d.createdAt) < Date.parse(oldest) ? d.createdAt : oldest),
+      null,
+    );
+    const score =
+      pendingCount === 0 ? 0 : Math.min(100, Math.round((pendingDeclaredKg / point.capacityKg) * 100));
+    const level: PriorityLevel =
+      pendingCount === 0 ? 'LOW' : score >= 75 ? 'HIGH' : score >= 45 ? 'MEDIUM' : 'LOW';
+    const fill =
+      pendingCount === 0 ? 0 : Math.min(100, Math.round((pendingDeclaredKg / point.capacityKg) * 1000) / 10);
+
+    return {
+      pointId: point.id,
+      name: point.name,
+      score,
+      level,
+      levelReason: 'SCORE',
+      pendingCount,
+      pendingDeclaredKg,
+      oldestPendingAt,
+      components: { fill, wait: 0, energy: 0 },
+      includesDemoData: pending.some((d) => d.isDemo),
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    };
+  }).sort((a, b) => {
+    if (a.score !== b.score) {
+      if (a.score === null) return 1;
+      if (b.score === null) return -1;
+      return b.score - a.score;
+    }
+    if (a.oldestPendingAt !== b.oldestPendingAt) {
+      if (a.oldestPendingAt === null) return 1;
+      if (b.oldestPendingAt === null) return -1;
+      return Date.parse(a.oldestPendingAt) - Date.parse(b.oldestPendingAt);
+    }
+    return a.name.localeCompare(b.name, 'tr');
+  });
+}
 
 function validateWeight(weightKg: number): void {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 50) {

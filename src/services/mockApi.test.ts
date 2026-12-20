@@ -82,42 +82,59 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
     expect(reading.receivedAt).toBeTruthy();
   });
 
-  it('T-71 (P1): /operator/collection-priority yalniz gorevli/yoneticiye aciktir ve sozlesme alanlarini doner', async () => {
+  it('T-71 (P1): /operator/collection-priority yalniz gorevli/yoneticiye aciktir ve PENDING degisince guncellenir', async () => {
+    await api.logout();
+    await expect(api.collectionPriority()).rejects.toMatchObject({ status: 401 });
+
+    await api.login({ email: 'vatandas@demo.waste', password: DEMO_PASSWORD });
     await expect(api.collectionPriority()).rejects.toMatchObject({ status: 403 });
 
     await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
-    const list = await api.collectionPriority();
-    expect(list).toHaveLength(3);
-    expect(list.map((p) => p.level)).toEqual(['HIGH', 'MEDIUM', 'LOW']);
-    expect(list[0]).toMatchObject({
+    const before = await api.collectionPriority();
+    expect(before).toHaveLength(2);
+    expect(before[0]).toMatchObject({
       pointId: 'cp-yemekhane',
-      level: 'HIGH',
-      levelReason: 'FULL',
-      includesDemoData: true,
-      basis: 'DECLARED_PENDING',
-      error: null,
-    });
-    expect(list[1]).toMatchObject({
-      pointId: 'cp-kutuphane',
-      level: 'MEDIUM',
-      levelReason: 'WAIT_CAP',
-      includesDemoData: true,
-      basis: 'DECLARED_PENDING',
-      error: null,
-    });
-    expect(list[2]).toMatchObject({
-      pointId: 'cp-yurt',
+      score: 3,
       level: 'LOW',
+      levelReason: 'SCORE',
+      pendingCount: 1,
+      pendingDeclaredKg: 3,
+      oldestPendingAt: '2026-12-19T15:30:00.000Z',
       includesDemoData: true,
       basis: 'DECLARED_PENDING',
       error: null,
+    });
+    expect(before[1]).toMatchObject({
+      pointId: 'cp-kutuphane',
+      score: 0,
+      level: 'LOW',
+      levelReason: 'SCORE',
+      pendingCount: 0,
+      pendingDeclaredKg: 0,
+      oldestPendingAt: null,
+      includesDemoData: false,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    });
+
+    await api.verifyDeposit('dep-1004', {
+      verifiedWeightKg: 2.9,
+      quality: 'normal',
+      weightSource: 'MANUAL',
+    });
+    const after = await api.collectionPriority();
+    const yemekhaneAfter = after.find((p) => p.pointId === 'cp-yemekhane');
+    expect(yemekhaneAfter).toMatchObject({
+      pendingCount: 0,
+      pendingDeclaredKg: 0,
+      oldestPendingAt: null,
+      score: 0,
+      level: 'LOW',
+      levelReason: 'SCORE',
     });
 
     await api.login({ email: 'yonetici@demo.waste', password: DEMO_PASSWORD });
-    await expect(api.collectionPriority()).resolves.toHaveLength(3);
-
-    await api.logout();
-    await expect(api.collectionPriority()).rejects.toMatchObject({ status: 401 });
+    await expect(api.collectionPriority()).resolves.toHaveLength(2);
   });
 
   it('A-04: gerekcesiz ret 422 doner', async () => {

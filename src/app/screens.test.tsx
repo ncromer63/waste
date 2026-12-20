@@ -144,13 +144,13 @@ describe('toplama onceligi (T-71)', () => {
   const highPoint: CollectionPriority = {
     pointId: 'cp-yemekhane',
     name: 'Kampüs Yemekhane',
-    score: 86,
+    score: 60,
     level: 'HIGH',
     levelReason: 'FULL',
     pendingCount: 4,
     pendingDeclaredKg: 114,
     oldestPendingAt: '2026-12-19T08:30:00.000Z',
-    components: { fill: 95, wait: 72.5, energy: 78 },
+    components: { fill: 95, wait: 15, energy: 40 },
     includesDemoData: true,
     coefficientVersion: 'v1.0-demo',
     basis: 'DECLARED_PENDING',
@@ -160,13 +160,13 @@ describe('toplama onceligi (T-71)', () => {
   const mediumPoint: CollectionPriority = {
     pointId: 'cp-kutuphane',
     name: 'Kütüphane Önü',
-    score: 54,
+    score: 38,
     level: 'MEDIUM',
     levelReason: 'WAIT_CAP',
     pendingCount: 2,
     pendingDeclaredKg: 18.5,
     oldestPendingAt: '2026-12-17T10:15:00.000Z',
-    components: { fill: 23.1, wait: 100, energy: 46.5 },
+    components: { fill: 10, wait: 100, energy: 15 },
     includesDemoData: false,
     coefficientVersion: 'v1.0-demo',
     basis: 'DECLARED_PENDING',
@@ -210,7 +210,8 @@ describe('toplama onceligi (T-71)', () => {
     ]) {
       expect(html).toContain(text);
     }
-    expect(html).toMatch(/Skor: <span[^>]*>86<\/span>/);
+    expect(html).toMatch(/Skor: <span[^>]*>60<\/span>/);
+    expect(html).toMatch(/Skor: <span[^>]*>38<\/span>/);
     expect(html).toMatch(/Skor: <span[^>]*>-<\/span>/);
   });
 
