@@ -16,3 +16,4 @@ device/scale/secrets.h
 Thumbs.db
 _to_delete/
 .claude/settings.local.json
+backend/prisma/postgres/
