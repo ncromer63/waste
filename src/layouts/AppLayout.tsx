@@ -4,6 +4,7 @@ import { useAuth } from '../app/AuthContext.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../components/ui/SystemStatusChip.tsx';
+import { OfflineNotice } from '../pwa/OfflineNotice.tsx';
 import { Icon, type IconName } from '../components/ui/Icon.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
 import type { Role } from '../services/types.ts';
@@ -96,7 +97,7 @@ export function AppLayout() {
       </a>
 
       {/* Yapiskan ust cubuk. Bulaniklik yok: backdrop-filter kaydirmayi yavaslatir ve alttaki sabit menuyu basliga hapseder. */}
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white">
+      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <div className="flex shrink-0 items-center gap-2.5">
           <Link
@@ -190,6 +191,8 @@ export function AppLayout() {
           </div>
         </div>
       </header>
+
+      <OfflineNotice />
 
       <main id="icerik" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12 focus:outline-none">
         {error ? (

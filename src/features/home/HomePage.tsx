@@ -8,6 +8,8 @@ import { ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../../components/ui/SystemStatusChip.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { api } from '../../services/api.ts';
+import { InstallCard } from '../../pwa/InstallCard.tsx';
+import { QrShareCard } from '../jury/QrShareCard.tsx';
 import { formatCo2e, formatDate, formatKg, formatKwh, formatNumber } from '../../services/format.ts';
 import type { OrganizationType, PublicStat, TransparencySummary } from '../../services/types.ts';
 import { ORG_TYPE_ICONS } from '../orgs/OrgPage.tsx';
@@ -272,6 +274,9 @@ export function HomePage() {
           ))}
         </div>
       </section>
+
+      <InstallCard />
+      <QrShareCard />
 
       {/* 2) Canli etki sayaclari + kamu istatistikleri */}
       <div className="border-t border-ink/10 pt-14">

@@ -30,6 +30,8 @@
 
 body {
   @apply bg-canvas font-sans text-ink antialiased;
+  /* Yan tutulan telefonda centik icerigi kesmesin. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 /* Ortak etkilesim gorunumu (shadcn/ui odak halkasi yaklasimindan uyarlandi). */
