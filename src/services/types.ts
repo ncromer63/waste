@@ -48,6 +48,8 @@ export interface VerifyIn {
   quality: Quality;
   weightSource: WeightSource;
   notes?: string;
+  /** 8 kg ustu teslimde zorunlu (en az 10 karakter); REVIEW_NOTE_REQUIRED. */
+  reviewNote?: string;
 }
 
 export interface RejectIn {
@@ -68,6 +70,10 @@ export interface Deposit {
   co2eAvoidedKg?: number | null;
   energyKwh?: number | null;
   coefficientVersion?: string | null;
+  /** Puan verilen kg (kotuye kullanim siniri sonrasi); sunucudan gelir. */
+  pointedKg?: number | null;
+  /** true: sinir nedeniyle puan eksik verildi ya da hic verilmedi. */
+  capped?: boolean;
   isDemo: boolean;
   createdAt: string;
   verifiedAt?: string | null;
@@ -274,6 +280,27 @@ export interface RewardOffer {
 
 export interface RedeemIn {
   idempotencyKey: string;
+  /** UTILITY_BILL icin zorunlu abone/tesisat no (6-20 rakam). */
+  subscriberRef?: string;
+}
+
+export interface Voucher {
+  code: string;
+  faceValueTry: number;
+  expiresAt: string;
+  subscriberMask?: string | null;
+}
+
+export interface LimitWindow {
+  usedKg: number;
+  maxKg: number;
+}
+
+export interface MyLimits {
+  day: LimitWindow & { deposits: number; maxDeposits: number };
+  week: LimitWindow;
+  month: LimitWindow;
+  coefficientVersion: string;
 }
 
 export interface Redemption {
@@ -281,6 +308,7 @@ export interface Redemption {
   offer: RewardOffer;
   pointCost: number;
   code: string;
+  voucher?: Voucher | null;
   createdAt: string;
   eventId: string;
 }

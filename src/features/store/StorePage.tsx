@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { REWARD_TYPE_LABELS } from '../../components/ui/Badges.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
+import { VoucherDetails } from '../../components/ui/VoucherDetails.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
 import { formatDate, formatPoints } from '../../services/format.ts';
 import type { Redemption, RewardOffer } from '../../services/types.ts';
+import { parseSubscriberRef } from '../../services/validation.ts';
 
 async function loadStoreData() {
   const [offers, loyalty] = await Promise.all([api.rewardOffers(), api.myLoyalty()]);
@@ -127,12 +129,54 @@ export function createIdempotencyKeys(newKey: () => string = () => crypto.random
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Abone/tesisat no alani: numara saklanmaz, yalniz son 4 hane maske olarak gosterilir. */
+export function SubscriberField({
+  value,
+  error,
+  onChange,
+}: {
+  value: string;
+  error: string | null;
+  onChange: (next: string) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor="subscriber-ref" className="block text-sm font-medium text-deep">
+        Abone / tesisat no
+      </label>
+      <input
+        id="subscriber-ref"
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={24}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby="subscriber-ref-help"
+        placeholder="6-20 rakam"
+        className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+      />
+      <p id="subscriber-ref-help" className="mt-1 text-xs text-ink/75">
+        Numaranız saklanmaz, yalnız son 4 hane gösterilir.
+      </p>
+      {error ? (
+        <p role="alert" className="mt-1 text-xs font-medium text-danger">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function StorePage() {
   const { data, error, loading, refresh } = useResource(loadStoreData);
   const [attempt, setAttempt] = useState<PendingAttempt | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState<string | null>(null);
   const [completed, setCompleted] = useState<Redemption | null>(null);
+  const [subscriberRef, setSubscriberRef] = useState('');
+  const [subscriberError, setSubscriberError] = useState<string | null>(null);
   const keysRef = useRef<ReturnType<typeof createIdempotencyKeys> | null>(null);
   keysRef.current ??= createIdempotencyKeys();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -143,6 +187,8 @@ export function StorePage() {
     triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setRedeemError(null);
     setCompleted(null);
+    setSubscriberRef('');
+    setSubscriberError(null);
     setAttempt({ offer, idempotencyKey: keysRef.current!.keyFor(offer.id) });
   }
 
@@ -150,6 +196,8 @@ export function StorePage() {
     if (redeeming) return;
     setAttempt(null);
     setRedeemError(null);
+    setSubscriberRef('');
+    setSubscriberError(null);
   }
 
   // Pencere acilinca onay dugmesine odak; kapaninca tetikleyen dugmeye don.
@@ -185,16 +233,28 @@ export function StorePage() {
 
   async function handleConfirmRedeem() {
     if (!attempt || redeeming) return;
+    let ref: string | undefined;
+    if (attempt.offer.type === 'UTILITY_BILL') {
+      const parsed = parseSubscriberRef(subscriberRef);
+      if (!parsed.ok) {
+        setSubscriberError(parsed.error);
+        return;
+      }
+      ref = parsed.value;
+    }
+    setSubscriberError(null);
     setRedeeming(true);
     setRedeemError(null);
     try {
       // Tekrar denemede ayni idempotencyKey kullanilir.
       const redemption = await api.redeemOffer(attempt.offer.id, {
         idempotencyKey: attempt.idempotencyKey,
+        ...(ref ? { subscriberRef: ref } : {}),
       });
       keysRef.current!.forget(attempt.offer.id);
       setCompleted(redemption);
       setAttempt(null);
+      setSubscriberRef('');
       refresh();
     } catch (err: unknown) {
       if (isDefinitiveRedeemFailure(err)) keysRef.current!.forget(attempt.offer.id);
@@ -213,7 +273,8 @@ export function StorePage() {
             Puanlarını Yerel Faydaya Dönüştür
           </h1>
           <p className="mt-2 text-sm text-ink/80">
-            Doğrulanmış organik atık teslimlerinden kazandığınız puanlarla tek kullanımlık indirim kodları alın.
+            Doğrulanmış organik atık teslimlerinden kazandığınız puanlarla indirim kodu, hediye çeki veya fatura
+            indirimi kuponu alın. Kuponu partner kendi sisteminde uygular; WASTE nakit ödemez.
           </p>
         </div>
 
@@ -266,6 +327,8 @@ export function StorePage() {
             </code>
             <CopyButton value={completed.code} label="Kodu Kopyala" />
           </div>
+
+          {completed.voucher ? <VoucherDetails voucher={completed.voucher} /> : null}
 
           <div className="flex flex-wrap gap-3 text-xs">
             <Link to="/cuzdan" className="font-semibold text-brand underline hover:text-deep">
@@ -328,6 +391,8 @@ export function StorePage() {
                 Puanlar nakde çevrilmez ve işlem sonrası iade edilmez.
               </p>
             </div>
+
+            {attempt.offer.type === 'UTILITY_BILL' ? <SubscriberField value={subscriberRef} error={subscriberError} onChange={setSubscriberRef} /> : null}
 
             {redeemError ? <ErrorAlert message={redeemError} /> : null}
 

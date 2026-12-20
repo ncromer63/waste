@@ -5,8 +5,21 @@ import { useResource } from '../../hooks/useResource.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
+import type { Deposit } from '../../services/types.ts';
 import { parseWeight } from '../../services/validation.ts';
 import { estimatePoints } from './estimate.ts';
+
+/** Sunucu capped isaretlediyse puan siniri bilgisi; hesap sunucudadir. */
+export function CappedNotice({ deposit }: { deposit: Deposit }) {
+  if (!deposit.capped) return null;
+  return (
+    <div role="note" className="mt-3 rounded-2xl border border-accent/40 bg-support p-3 text-xs text-deep">
+      <strong>Günlük/haftalık/aylık puan sınırına ulaştınız.</strong> Bu teslim kaydedildi ve iklim etkisine sayıldı
+      {deposit.pointedKg != null ? ` (puanlanan: ${formatKg(deposit.pointedKg)})` : ''}; sınırın üstündeki kısım puan
+      kazandırmaz.
+    </div>
+  );
+}
 
 async function loadDepositPage() {
   const [wasteTypes, points, deposits] = await Promise.all([
@@ -49,7 +62,8 @@ export function DepositPage() {
     void run(async () => {
       const created = await api.createDeposit(input);
       setSubmitSuccess(
-        `Teslim talebi oluşturuldu (${formatKg(created.declaredWeightKg)} · ${created.wasteType.name}). Görevli tartımı bekleniyor.`,
+        `Teslim talebi oluşturuldu (${formatKg(created.declaredWeightKg)} · ${created.wasteType.name}). Görevli tartımı bekleniyor.` +
+          (created.capped ? ' Puan sınırına ulaştınız; bu teslim puan kazandırmayabilir.' : ''),
       );
       setDeclaredWeight('');
       refresh();
@@ -240,6 +254,8 @@ export function DepositPage() {
                         {d.weightSource ? <WeightSourceBadge source={d.weightSource} /> : null}
                       </div>
                     ) : null}
+
+                    <CappedNotice deposit={d} />
 
                     {d.status === 'REJECTED' && d.rejectReason ? (
                       <div className="mt-3 rounded-2xl border border-danger/20 bg-danger/5 p-3 text-xs text-danger">

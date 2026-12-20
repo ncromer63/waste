@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ApiError, api, setApiMode } from './api.ts';
-import { DEMO_PASSWORD, resetMockStore } from './mockApi.ts';
+import { DEMO_PASSWORD, maskSubscriber, resetMockStore } from './mockApi.ts';
 
 describe('DEMO sozlesme akisi (mockApi)', () => {
   beforeEach(() => {
@@ -64,8 +64,18 @@ describe('DEMO sozlesme akisi (mockApi)', () => {
     const d2 = await api.createDeposit({ wasteTypeId: 'wt-veg', collectionPointId: 'cp-yemekhane', declaredWeightKg: 50 });
 
     await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
-    const v1 = await api.verifyDeposit(d1.id, { verifiedWeightKg: 50, quality: 'normal', weightSource: 'MANUAL' });
-    const v2 = await api.verifyDeposit(d2.id, { verifiedWeightKg: 50, quality: 'normal', weightSource: 'MANUAL' });
+    const v1 = await api.verifyDeposit(d1.id, {
+      verifiedWeightKg: 50,
+      quality: 'normal',
+      weightSource: 'MANUAL',
+      reviewNote: 'Buyuk hacimli toplu teslim, tartim dogrulandi.',
+    });
+    const v2 = await api.verifyDeposit(d2.id, {
+      verifiedWeightKg: 50,
+      quality: 'normal',
+      weightSource: 'MANUAL',
+      reviewNote: 'Buyuk hacimli toplu teslim, tartim dogrulandi.',
+    });
 
     const totalCo2e = (v1.co2eAvoidedKg ?? 0) + (v2.co2eAvoidedKg ?? 0);
     const totalKwh = (v1.energyKwh ?? 0) + (v2.energyKwh ?? 0);
@@ -153,8 +163,10 @@ describe('V5 0.2.0 DEMO akislari (mockApi)', () => {
     expect(repeat.id).toBe(first.id);
 
     await expect(api.redeemOffer('off-bakery', { idempotencyKey: key })).rejects.toMatchObject({ status: 409 });
+    // Hediye ceki artik etkin: kapali degil, bakiye yetersizse 409.
     await expect(api.redeemOffer('off-gift', { idempotencyKey: 'idem-test-key-0002' })).rejects.toMatchObject({
-      status: 422,
+      status: 409,
+      code: 'INSUFFICIENT_POINTS',
     });
   });
 
@@ -262,5 +274,109 @@ describe('gizlilik esigi ve isaretli puan (mockApi, sozlesme 0.2.0)', () => {
     const campus = await api.orgDashboard('org-kampus');
     expect(campus.memberCount).toBeGreaterThanOrEqual(5);
     expect(campus.leaderboard.length).toBeGreaterThan(0);
+  });
+});
+
+describe('V5 kotuye kullanim sinirlari ve partner kuponlari (mockApi)', () => {
+  const wasteTypeId = 'wt-veg';
+  const collectionPointId = 'cp-yemekhane';
+
+  beforeEach(() => {
+    setApiMode('demo');
+    resetMockStore('u-citizen');
+  });
+
+  async function depositAndVerify(
+    kg: number,
+    extra: { reviewNote?: string; type?: string; quality?: 'good' | 'normal' | 'low' } = {},
+  ) {
+    await api.login({ email: 'vatandas@demo.waste', password: DEMO_PASSWORD });
+    const dep = await api.createDeposit({
+      wasteTypeId: extra.type ?? wasteTypeId,
+      collectionPointId,
+      declaredWeightKg: kg,
+    });
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const verified = await api.verifyDeposit(dep.id, {
+      verifiedWeightKg: kg,
+      quality: extra.quality ?? 'normal',
+      weightSource: 'MANUAL',
+      ...(extra.reviewNote ? { reviewNote: extra.reviewNote } : {}),
+    });
+    await api.login({ email: 'vatandas@demo.waste', password: DEMO_PASSWORD });
+    return verified;
+  }
+
+  it('/me/limits gercekci kullanim ve sinirlari doner', async () => {
+    const limits = await api.myLimits();
+    expect(limits.day).toMatchObject({ maxKg: 10, maxDeposits: 3 });
+    expect(limits.week.maxKg).toBe(35);
+    expect(limits.month.maxKg).toBe(100);
+    expect(limits.month.usedKg).toBeLessThanOrEqual(limits.month.maxKg);
+  });
+
+  it('gunluk 3 teslimden sonra 4.su DAILY_DEPOSIT_LIMIT ile reddedilir', async () => {
+    for (let i = 0; i < 3; i++) {
+      await api.createDeposit({ wasteTypeId, collectionPointId, declaredWeightKg: 1 });
+    }
+    await expect(api.createDeposit({ wasteTypeId, collectionPointId, declaredWeightKg: 1 })).rejects.toMatchObject({
+      code: 'DAILY_DEPOSIT_LIMIT',
+    });
+    expect((await api.myLimits()).day.deposits).toBe(3);
+  });
+
+  it('8 kg ustu teslim notsuz 422 REVIEW_NOTE_REQUIRED, notlu dogrulanir', async () => {
+    const dep = await api.createDeposit({ wasteTypeId, collectionPointId, declaredWeightKg: 9 });
+    await api.login({ email: 'gorevli@demo.waste', password: DEMO_PASSWORD });
+    const input = { verifiedWeightKg: 9, quality: 'normal' as const, weightSource: 'MANUAL' as const };
+    await expect(api.verifyDeposit(dep.id, input)).rejects.toMatchObject({
+      status: 422,
+      code: 'REVIEW_NOTE_REQUIRED',
+    });
+    await expect(api.verifyDeposit(dep.id, { ...input, reviewNote: 'kisa' })).rejects.toMatchObject({
+      code: 'REVIEW_NOTE_REQUIRED',
+    });
+    await expect(
+      api.verifyDeposit(dep.id, { ...input, reviewNote: 'Tartim iki kez dogrulandi.' }),
+    ).resolves.toMatchObject({ status: 'VERIFIED' });
+  });
+
+  it('sinir dolunca teslim VERIFIED kalir, puan eksik verilir, CO2e gercek agirliktan', async () => {
+    const first = await depositAndVerify(9, { reviewNote: 'Tartim iki kez dogrulandi.' });
+    const before = await api.myLimits();
+    const room = before.day.maxKg - before.day.usedKg;
+    expect(first.capped).toBe(false);
+    const second = await depositAndVerify(9, { reviewNote: 'Tartim iki kez dogrulandi.' });
+    expect(second.status).toBe('VERIFIED');
+    expect(second.capped).toBe(true);
+    expect(second.pointedKg).toBeLessThan(9);
+    expect(second.pointedKg).toBeLessThanOrEqual(Math.max(0, room));
+    expect(second.co2eAvoidedKg).toBeCloseTo(9 * 0.5952479, 1);
+  });
+
+  it('GIFT_CARD ve UTILITY_BILL etkin; hediye ceki kuponu tutar ve son gecerlilik tasir', async () => {
+    const offers = await api.rewardOffers();
+    expect(offers.find((o) => o.id === 'off-gift')?.enabled).toBe(true);
+    expect(offers.find((o) => o.id === 'off-utility')?.enabled).toBe(true);
+    // Yuksek katsayili atik, iyi kalite: 3 teslim (12 kg, gunluk 10 kg'a takilir) bakiyeyi 250 WP ustune cikarir.
+    for (let i = 0; i < 3; i++) await depositAndVerify(4, { type: 'wt-food', quality: 'good' });
+
+    const gift = await api.redeemOffer('off-gift', { idempotencyKey: 'idem-gift-key-0001' });
+    expect(gift.voucher).toMatchObject({ faceValueTry: 50, code: gift.code });
+    expect(gift.voucher?.subscriberMask ?? null).toBeNull();
+    expect(Date.parse(gift.voucher!.expiresAt)).toBeGreaterThan(Date.now());
+  });
+
+  it('UTILITY_BILL subscriberRef olmadan veya gecersizse 422', async () => {
+    for (const subscriberRef of [undefined, '12345', '123456789012345678901', '12ab5678']) {
+      await expect(
+        api.redeemOffer('off-utility', { idempotencyKey: 'idem-util-key-0001', subscriberRef }),
+      ).rejects.toMatchObject({ status: 422 });
+    }
+  });
+
+  it('abone maskesi yalniz son 4 haneyi gosterir', () => {
+    expect(maskSubscriber('1234567890')).toBe('******7890');
+    expect(maskSubscriber('123456')).toBe('**3456');
   });
 });

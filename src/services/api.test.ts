@@ -100,6 +100,7 @@ describe('API istemcisi', () => {
     await endpoints.receiptById('EVENT_ID');
     await endpoints.eraseMe({ confirm: 'SIL' });
     await endpoints.myLoyalty();
+    await endpoints.myLimits();
     await endpoints.createOrg({ name: 'Test', type: 'KAMPUS' });
     await endpoints.myOrgs();
     await endpoints.createOrgInvite('ORG_ID');

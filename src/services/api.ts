@@ -14,6 +14,7 @@ import type {
   LoginIn,
   Loyalty,
   Membership,
+  MyLimits,
   OrgDashboard,
   OrgInvite,
   OrgJoinIn,
@@ -147,6 +148,7 @@ export const api = {
     request<Receipt>('GET', `/me/receipts/${encodeURIComponent(eventId)}`),
   eraseMe: (body: EraseIn) => request<void>('POST', '/me/erase', body),
   myLoyalty: () => request<Loyalty>('GET', '/me/loyalty'),
+  myLimits: () => request<MyLimits>('GET', '/me/limits'),
 
   createOrg: (body: OrganizationIn) => request<Organization>('POST', '/orgs', body),
   myOrgs: () => request<Membership[]>('GET', '/orgs/me'),

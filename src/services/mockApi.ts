@@ -22,6 +22,7 @@ import type {
   LoyaltyLevel,
   Membership,
   Methodology,
+  MyLimits,
   OrgDashboard,
   OrgInvite,
   OrgJoinIn,
@@ -60,6 +61,20 @@ const QUALITY_MULTIPLIER: Record<Quality, number> = {
   normal: 1.0,
   low: 0.5,
 };
+
+// DEMO sinirlari (sunucuda config/coefficients.json limits; burada yalniz taklit).
+const DEMO_LIMITS = {
+  maxDepositsPerDay: 3,
+  maxKgPerDay: 10,
+  maxKgPerWeek: 35,
+  maxKgPerMonth: 100,
+  singleDepositReviewKg: 8,
+  minReviewNoteLength: 10,
+} as const;
+
+const VOUCHER_VALID_DAYS = 90;
+const SUBSCRIBER_REF_PATTERN = /^\d{6,20}$/;
+const DEMO_FACE_VALUE_TRY: Record<string, number> = { 'off-gift': 50, 'off-utility': 25 };
 
 const VALID_ORG_TYPES: ReadonlySet<string> = new Set<OrganizationType>([
   'KAMPUS',
@@ -320,27 +335,27 @@ function createInitialOffers(): RewardOffer[] {
     },
     {
       id: 'off-gift',
-      partnerName: 'Anlaşmalı Market Ağı',
+      partnerName: 'Demo Market',
       title: '50 TL Hediye Çeki',
       description: 'Seçili gıda ve temizlik ürünlerinde geçerli hediye çeki.',
       type: 'GIFT_CARD',
       pointCost: 250,
       stock: 100,
       validUntil: '2027-12-31T23:59:59.000Z',
-      enabled: false,
-      disabledReason: 'Hediye çeki kategorisi Faz 1’de kapalıdır; hukuki onay sürecinin ardından açılacaktır.',
+      enabled: true,
+      disabledReason: null,
     },
     {
       id: 'off-utility',
-      partnerName: 'Belediye Su ve Enerji Desteği',
-      title: 'Fatura İndirim Desteği',
-      description: 'Su veya elektrik faturanıza yansıyan indirim desteği.',
+      partnerName: 'Demo Doğal Gaz Dağıtım',
+      title: '25 TL Doğal Gaz Fatura İndirimi',
+      description: 'Abone numaranıza tanımlanan kupon; dağıtım şirketi kuponu kendi sisteminde faturaya uygular.',
       type: 'UTILITY_BILL',
       pointCost: 500,
       stock: 50,
       validUntil: '2027-12-31T23:59:59.000Z',
-      enabled: false,
-      disabledReason: 'Fatura desteği EPDK ve belediye entegrasyonu tamamlandıktan sonra açılacaktır.',
+      enabled: true,
+      disabledReason: null,
     },
   ];
 }
@@ -674,6 +689,39 @@ function validateWeight(weightKg: number): void {
   }
 }
 
+const startOfUtcDay = (d: Date): number => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+
+function computeLimitsForUser(userId: string, now = new Date()): MyLimits {
+  const dayStart = startOfUtcDay(now);
+  const weekStart = dayStart - ((now.getUTCDay() + 6) % 7) * 86_400_000; // ISO haftasi: Pazartesi
+  const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+  const mine = deposits.filter((d) => d.ownerId === userId);
+  const usedSince = (from: number): number =>
+    toGrams(
+      mine
+        .filter((d) => d.status === 'VERIFIED' && d.verifiedAt && Date.parse(d.verifiedAt) >= from)
+        .reduce((acc, d) => acc + (d.pointedKg ?? d.verifiedWeightKg ?? 0), 0),
+    );
+  const depositsToday = mine.filter(
+    (d) => (d.status === 'PENDING' || d.status === 'VERIFIED') && Date.parse(d.createdAt) >= dayStart,
+  ).length;
+  return {
+    day: {
+      usedKg: usedSince(dayStart),
+      maxKg: DEMO_LIMITS.maxKgPerDay,
+      deposits: depositsToday,
+      maxDeposits: DEMO_LIMITS.maxDepositsPerDay,
+    },
+    week: { usedKg: usedSince(weekStart), maxKg: DEMO_LIMITS.maxKgPerWeek },
+    month: { usedKg: usedSince(monthStart), maxKg: DEMO_LIMITS.maxKgPerMonth },
+    coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+  };
+}
+
+export function maskSubscriber(ref: string): string {
+  return `${'*'.repeat(Math.max(0, ref.length - 4))}${ref.slice(-4)}`;
+}
+
 function computeLoyaltyForUser(userId: string): Loyalty {
   const mine = deposits.filter((d) => d.ownerId === userId && d.status === 'VERIFIED');
   const verifiedKg = toGrams(mine.reduce((acc, d) => acc + (d.verifiedWeightKg ?? 0), 0));
@@ -810,12 +858,26 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       co2eAvoidedKg: null,
       energyKwh: null,
       coefficientVersion: null,
+      pointedKg: null,
+      capped: false,
       isDemo: true,
       createdAt: new Date().toISOString(),
       verifiedAt: null,
     };
+    if (computeLimitsForUser(user.id).day.deposits >= DEMO_LIMITS.maxDepositsPerDay) {
+      throw new ApiError(
+        429,
+        'DAILY_DEPOSIT_LIMIT',
+        'Günlük teslim sınırına ulaştınız. Yarın yeni teslim oluşturabilirsiniz.',
+      );
+    }
     deposits = [created, ...deposits];
     return stripDeposit(created) as T;
+  }
+
+  if (method === 'GET' && pathname === '/me/limits') {
+    const user = requireAuth();
+    return computeLimitsForUser(user.id) as T;
   }
 
   if (method === 'GET' && pathname === '/deposits/me') {
@@ -880,7 +942,25 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     }
 
     const verifiedKg = toGrams(input.verifiedWeightKg);
-    const points = Math.floor(verifiedKg * target.wasteType.pointFactor * QUALITY_MULTIPLIER[input.quality] + 1e-9);
+    if (verifiedKg > DEMO_LIMITS.singleDepositReviewKg && (input.reviewNote?.trim().length ?? 0) < DEMO_LIMITS.minReviewNoteLength) {
+      throw new ApiError(
+        422,
+        'REVIEW_NOTE_REQUIRED',
+        '8 kg üstü teslim için inceleme notu zorunlu (en az 10 karakter).',
+      );
+    }
+    // Puan yalniz kalan haktan verilir; CO2e ve enerji gercek agirliktan hesaplanir.
+    const limits = computeLimitsForUser(target.ownerId);
+    const remainingKg = Math.max(
+      0,
+      Math.min(
+        limits.day.maxKg - limits.day.usedKg,
+        limits.week.maxKg - limits.week.usedKg,
+        limits.month.maxKg - limits.month.usedKg,
+      ),
+    );
+    const pointedKg = toGrams(Math.min(verifiedKg, remainingKg));
+    const points = Math.floor(pointedKg * target.wasteType.pointFactor * QUALITY_MULTIPLIER[input.quality] + 1e-9);
     const co2eAvoidedKg = round2(verifiedKg * CO2E_FACTOR_PER_KG);
     const energyKwh = round2(verifiedKg * ENERGY_KWH_PER_KG);
     const now = new Date().toISOString();
@@ -890,6 +970,8 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     target.quality = input.quality;
     target.weightSource = input.weightSource;
     target.points = points;
+    target.pointedKg = pointedKg;
+    target.capped = pointedKg < verifiedKg;
     target.co2eAvoidedKg = co2eAvoidedKg;
     target.energyKwh = energyKwh;
     target.coefficientVersion = DEMO_METHODOLOGY.coefficientVersion;
@@ -1283,6 +1365,16 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
         offer.disabledReason ?? 'Bu ödül kategorisi şu anda kullanıma kapalıdır.',
       );
     }
+    let subscriberMask: string | null = null;
+    if (offer.type === 'UTILITY_BILL') {
+      const ref = (input.subscriberRef ?? '').replace(/[\s-]/g, '');
+      if (!SUBSCRIBER_REF_PATTERN.test(ref)) {
+        throw new ApiError(422, 'VALIDATION_ERROR', 'Abone/tesisat numarası 6-20 rakamdan oluşmalıdır.');
+      }
+      // Duz numara saklanmaz; yalniz maske tutulur.
+      subscriberMask = maskSubscriber(ref);
+    }
+
     if (offer.stock <= 0) {
       throw new ApiError(409, 'OUT_OF_STOCK', 'Bu teklifin stoğu tükenmiştir.');
     }
@@ -1336,6 +1428,15 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
       offer: { ...offer },
       pointCost: offer.pointCost,
       code: `WASTE-${offer.id.slice(4, 8).toUpperCase()}-${String(seq).slice(-4)}`,
+      voucher:
+        offer.type === 'DISCOUNT_CODE'
+          ? null
+          : {
+              code: `WASTE-${offer.id.slice(4, 8).toUpperCase()}-${String(seq).slice(-4)}`,
+              faceValueTry: DEMO_FACE_VALUE_TRY[offer.id] ?? 0,
+              expiresAt: new Date(Date.parse(now) + VOUCHER_VALID_DAYS * 86_400_000).toISOString(),
+              subscriberMask,
+            },
       createdAt: now,
       eventId,
     };

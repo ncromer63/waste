@@ -6,7 +6,7 @@ import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatPoints } from '../../services/format.ts';
 import type { Deposit, DepositStatus, Quality, WeightSource } from '../../services/types.ts';
-import { parseWeight, validateReason } from '../../services/validation.ts';
+import { parseWeight, validateReason, validateReviewNote } from '../../services/validation.ts';
 
 const POLL_MS = 3000;
 
@@ -17,6 +17,7 @@ interface VerifyDraft {
   quality: Quality;
   weightSource: WeightSource;
   notes: string;
+  reviewNote: string;
   rejectReason: string;
 }
 
@@ -25,6 +26,7 @@ export function verifiedMessage(d: Deposit): string {
   const parts = [`Teslim doğrulandı: ${formatKg(d.verifiedWeightKg ?? d.declaredWeightKg)}`];
   if (d.points != null) parts.push(formatPoints(d.points));
   if (d.co2eAvoidedKg != null) parts.push(`önlenen emisyon tahmini ${formatCo2e(d.co2eAvoidedKg)}`);
+  if (d.capped) parts.push('puan sınırına ulaşıldı (kısmi veya 0 puan)');
   return parts.join(' · ');
 }
 
@@ -41,8 +43,10 @@ export function OperatorPage() {
     quality: 'good',
     weightSource: 'MANUAL',
     notes: '',
+    reviewNote: '',
     rejectReason: '',
   });
+  const [needsReviewNote, setNeedsReviewNote] = useState(false);
   const { pending: actionBusy, error: requestError, run, clearError } = useSubmit();
   const [formError, setFormError] = useState<string | null>(null);
   const [scaleNote, setScaleNote] = useState<string | null>(null);
@@ -53,6 +57,7 @@ export function OperatorPage() {
     setActiveId(null);
     setActiveAction(null);
     setScaleNote(null);
+    setNeedsReviewNote(false);
   }
 
   function openVerify(deposit: Deposit) {
@@ -62,11 +67,13 @@ export function OperatorPage() {
     clearError();
     setScaleNote(null);
     setActionSuccess(null);
+    setNeedsReviewNote(false);
     setDraft({
       weight: '',
       quality: 'good',
       weightSource: 'MANUAL',
       notes: '',
+      reviewNote: '',
       rejectReason: '',
     });
   }
@@ -83,6 +90,7 @@ export function OperatorPage() {
       quality: 'normal',
       weightSource: 'MANUAL',
       notes: '',
+      reviewNote: '',
       rejectReason: '',
     });
   }
@@ -103,6 +111,7 @@ export function OperatorPage() {
       try {
         setActionSuccess(await action());
       } catch (e: unknown) {
+        if (e instanceof ApiError && e.code === 'REVIEW_NOTE_REQUIRED') setNeedsReviewNote(true);
         if (e instanceof ApiError && e.status === 409) {
           closeForm();
           refresh();
@@ -117,13 +126,15 @@ export function OperatorPage() {
   function submitVerify(depositId: string) {
     const weight = parseWeight(draft.weight);
     setActionSuccess(null);
-    setFormError(weight.ok ? null : weight.error);
-    if (!weight.ok) return;
+    const noteError = needsReviewNote ? validateReviewNote(draft.reviewNote) : null;
+    setFormError(weight.ok ? noteError : weight.error);
+    if (!weight.ok || noteError) return;
     const input = {
       verifiedWeightKg: weight.value,
       quality: draft.quality,
       weightSource: draft.weightSource,
       notes: draft.notes.trim() || undefined,
+      ...(needsReviewNote ? { reviewNote: draft.reviewNote.trim() } : {}),
     };
     settle(async () => verifiedMessage(await api.verifyDeposit(depositId, input)));
   }
@@ -326,6 +337,23 @@ export function OperatorPage() {
                       />
                     </div>
 
+                    {needsReviewNote ? (
+                      <div>
+                        <label htmlFor={`review-${d.id}`} className="block text-xs font-semibold text-deep">
+                          İnceleme notu (8 kg üstü teslim için zorunlu, en az 10 karakter)
+                        </label>
+                        <textarea
+                          id={`review-${d.id}`}
+                          rows={2}
+                          maxLength={300}
+                          value={draft.reviewNote}
+                          onChange={(e) => setDraft((p) => ({ ...p, reviewNote: e.target.value }))}
+                          placeholder="Örn. Hane toplantısından kaynaklı, tartım iki kez doğrulandı."
+                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                        />
+                      </div>
+                    ) : null}
+
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -333,7 +361,7 @@ export function OperatorPage() {
                         onClick={() => submitVerify(d.id)}
                         className="rounded-full bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-60"
                       >
-                        {actionBusy ? 'Doğrulanıyor…' : 'Onayla ve Doğrula'}
+                        {actionBusy ? 'Doğrulanıyor…' : needsReviewNote ? 'Notla Tekrar Gönder' : 'Onayla ve Doğrula'}
                       </button>
                       <button
                         type="button"
@@ -395,6 +423,9 @@ export function OperatorPage() {
                       <span className="rounded-full bg-canvas px-2.5 py-1 font-semibold text-deep">
                         {formatPoints(d.points)}
                       </span>
+                    ) : null}
+                    {d.capped ? (
+                      <span className="rounded-full bg-support px-2.5 py-1 font-semibold text-deep">Puan sınırı</span>
                     ) : null}
                     {d.quality ? <span className="text-ink/75">{qualityLabel(d.quality)}</span> : null}
                     {d.weightSource ? <WeightSourceBadge source={d.weightSource} /> : null}

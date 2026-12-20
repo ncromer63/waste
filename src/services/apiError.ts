@@ -22,5 +22,12 @@ export function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, code, message);
 }
 
+/** Bilinen kotuye kullanim hatalari her zaman Turkce ve ayni metinle gosterilir. */
+const CODE_MESSAGES: Record<string, string> = {
+  DAILY_DEPOSIT_LIMIT: 'Günlük teslim sınırına ulaştınız. Yarın yeni teslim oluşturabilirsiniz.',
+  REVIEW_NOTE_REQUIRED: '8 kg üstü teslim için inceleme notu zorunlu (en az 10 karakter).',
+};
+
 /** Kullaniciya gosterilecek metin; teknik hata ayrintisi sizdirmaz. */
-export const errorMessage = (e: unknown): string => (e instanceof ApiError ? e.message : GENERIC_MESSAGE);
+export const errorMessage = (e: unknown): string =>
+  e instanceof ApiError ? (CODE_MESSAGES[e.code] ?? e.message) : GENERIC_MESSAGE;

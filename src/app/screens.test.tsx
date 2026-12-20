@@ -6,12 +6,20 @@ import { EraseAccountSection, finishAfterErase } from '../features/account/Accou
 import { AdminDashboardContent } from '../features/admin/AdminDashboardPage.tsx';
 import { ImpactSummary } from '../features/citizen/CitizenDashboardPage.tsx';
 import { HomeImpactSection } from '../features/home/HomePage.tsx';
+import { VoucherDetails } from '../components/ui/VoucherDetails.tsx';
+import { CappedNotice } from '../features/deposits/DepositPage.tsx';
 import { verifiedMessage } from '../features/operator/OperatorPage.tsx';
 import { OrgDashboardPanel, OrgInviteBanner } from '../features/orgs/OrgPage.tsx';
-import { StoreOfferCard, createIdempotencyKeys, isDefinitiveRedeemFailure } from '../features/store/StorePage.tsx';
+import {
+  StoreOfferCard,
+  SubscriberField,
+  createIdempotencyKeys,
+  isDefinitiveRedeemFailure,
+} from '../features/store/StorePage.tsx';
 import { TransparencyDaysList, TransparencySummaryStrip } from '../features/transparency/TransparencyPage.tsx';
-import { LoyaltyCard, ReceiptRow } from '../features/wallet/WalletPage.tsx';
-import { ApiError } from '../services/api.ts';
+import { LimitsCard, LoyaltyCard, ReceiptRow } from '../features/wallet/WalletPage.tsx';
+import { ApiError, errorMessage } from '../services/api.ts';
+import { parseSubscriberRef, validateReviewNote } from '../services/validation.ts';
 import type {
   AdminDashboard,
   CitizenSummary,
@@ -493,5 +501,71 @@ describe('V5 arayuz duzeltmeleri', () => {
       () => calls.push('home'),
     );
     expect(calls).toEqual(['refresh', 'home']);
+  });
+});
+
+describe('V5 sinirlar ve partner kuponlari', () => {
+  it('cuzdan bugun/hafta/ay ilerleme kartlarini ve aciklamayi gosterir', () => {
+    const html = renderToStaticMarkup(
+      <LimitsCard
+        limits={{
+          day: { usedKg: 4, maxKg: 10, deposits: 2, maxDeposits: 3 },
+          week: { usedKg: 35, maxKg: 35 },
+          month: { usedKg: 12.5, maxKg: 100 },
+          coefficientVersion: 'v',
+        }}
+      />,
+    );
+    expect(html).toContain('Bugün');
+    expect(html).toContain('Bu hafta');
+    expect(html).toContain('Bu ay');
+    expect(html).toContain('2 / 3 teslim');
+    expect(html).toContain('Kalan: 6 kg');
+    expect(html).toContain('Sınıra ulaşıldı');
+    expect(html).toContain('puan');
+    expect((html.match(/role="progressbar"/g) ?? []).length).toBe(3);
+  });
+
+  it('capped teslimde sinir bilgisi gosterilir, degilse bos', () => {
+    const capped = renderToStaticMarkup(<CappedNotice deposit={{ ...verified, capped: true, pointedKg: 1.5 }} />);
+    expect(capped).toContain('puan sınırına ulaştınız');
+    expect(capped).toContain('1,5 kg');
+    expect(renderToStaticMarkup(<CappedNotice deposit={{ ...verified, capped: false }} />)).toBe('');
+    expect(verifiedMessage({ ...verified, capped: true })).toContain('puan sınırına ulaşıldı');
+  });
+
+  it('DAILY_DEPOSIT_LIMIT ve REVIEW_NOTE_REQUIRED Turkce metne cevrilir', () => {
+    expect(errorMessage(new ApiError(429, 'DAILY_DEPOSIT_LIMIT', 'Daily limit reached'))).toContain('Günlük teslim sınırı');
+    expect(errorMessage(new ApiError(422, 'REVIEW_NOTE_REQUIRED', 'x'))).toContain('8 kg üstü');
+  });
+
+  it('inceleme notu en az 10 karakter ister', () => {
+    expect(validateReviewNote('kisa')).not.toBeNull();
+    expect(validateReviewNote('  yeterince uzun not  ')).toBeNull();
+  });
+
+  it('abone no 6-20 rakam; bosluk ve tire temizlenir', () => {
+    expect(parseSubscriberRef('12345').ok).toBe(false);
+    expect(parseSubscriberRef('abc12345').ok).toBe(false);
+    expect(parseSubscriberRef('1'.repeat(21)).ok).toBe(false);
+    expect(parseSubscriberRef('1234 5678-90')).toEqual({ ok: true, value: '1234567890' });
+  });
+
+  it('abone alani saklanmama notunu ve hatayi gosterir', () => {
+    const html = renderToStaticMarkup(<SubscriberField value="" error="Hatalı" onChange={() => {}} />);
+    expect(html).toContain('Numaranız saklanmaz, yalnız son 4 hane gösterilir.');
+    expect(html).toContain('Hatalı');
+    expect(html).toContain('aria-invalid');
+  });
+
+  it('kupon tutar, son gecerlilik, maske ve partner notunu gosterir', () => {
+    const html = renderToStaticMarkup(
+      <VoucherDetails
+        voucher={{ code: 'C', faceValueTry: 25, expiresAt: '2027-03-01T00:00:00.000Z', subscriberMask: '******7890' }}
+      />,
+    );
+    expect(html).toContain('25');
+    expect(html).toContain('******7890');
+    expect(html).toContain('Kuponu partner kendi sisteminde uygular; WASTE nakit ödemez.');
   });
 });

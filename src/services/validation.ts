@@ -17,9 +17,27 @@ export function parseWeight(input: string): WeightResult {
   return { ok: true, value };
 }
 
+export const MIN_REVIEW_NOTE = 10;
+
+export function validateReviewNote(input: string): string | null {
+  return input.trim().length < MIN_REVIEW_NOTE
+    ? `İnceleme notu en az ${MIN_REVIEW_NOTE} karakter olmalı.`
+    : null;
+}
+
 export function validateReason(input: string): string | null {
   const length = input.trim().length;
   if (length < 3) return 'Ret gerekçesi en az 3 karakter olmalı.';
   if (length > 300) return 'Ret gerekçesi en fazla 300 karakter olabilir.';
   return null;
+}
+
+export type SubscriberResult = { ok: true; value: string } | { ok: false; error: string };
+
+/** Abone/tesisat no: 6-20 rakam (bosluk ve tire temizlenir). Asil dogrulama sunucudadir. */
+export function parseSubscriberRef(input: string): SubscriberResult {
+  const text = input.replace(/[\s-]/g, '');
+  if (text === '') return { ok: false, error: 'Abone/tesisat numarasını girin.' };
+  if (!/^\d{6,20}$/.test(text)) return { ok: false, error: 'Abone/tesisat numarası 6-20 rakamdan oluşmalı.' };
+  return { ok: true, value: text };
 }
