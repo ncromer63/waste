@@ -75,3 +75,5 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 3. Kampanya mevzuatı, KDV, gelir vergisi / stopaj.
 4. Hediye çeki ve doğal gaz faturası mahsubu (EPDK, dağıtım şirketi).
 5. Kurumlarla ortak veri sorumluluğu sözleşmesi, aydınlatma metni, VERBİS, DPIA.
+
+- V5 guvenlik duzeltmesi: olay gunu/zamani yazim saatinden alinir (seed dahil); muhurlenmis gune ekleme 409 ile reddedilir, muhurleme UTC gun bitiminden en az 5 dakika sonra yapilir ve makbuz kaniti muhurlu lastSeq ile sinirlanir.

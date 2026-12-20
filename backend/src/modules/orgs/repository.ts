@@ -38,8 +38,20 @@ export async function createOrganizationWithAdmin(input: {
   type: string;
   alias: string;
   now: Date;
+  maxAdminOrgs: number;
 }): Promise<OrganizationRow> {
   return prisma.$transaction(async (tx) => {
+    // Kurumda olusturan alani yok; olusturan her zaman ORG_ADMIN oldugundan kota ORG_ADMIN uyelik sayisidir.
+    const adminOrgCount = await tx.membership.count({
+      where: { userId: input.userId, role: 'ORG_ADMIN' },
+    });
+    if (adminOrgCount >= input.maxAdminOrgs) {
+      throw new AppError(
+        409,
+        'ORG_LIMIT_REACHED',
+        `En fazla ${input.maxAdminOrgs} kurum olusturabilirsiniz.`,
+      );
+    }
     const org = await tx.organization.create({
       data: { name: input.name, type: input.type, createdAt: input.now },
     });
@@ -80,10 +92,28 @@ export function insertOrgInvite(data: {
   expiresAt: Date;
   maxUses: number;
   createdAt: Date;
+  maxActiveInvites: number;
 }): Promise<{ id: string; expiresAt: Date }> {
-  return prisma.orgInvite.create({
-    data,
-    select: { id: true, expiresAt: true },
+  const { maxActiveInvites, ...inviteData } = data;
+  return prisma.$transaction(async (tx) => {
+    const activeCount = await tx.orgInvite.count({
+      where: {
+        orgId: inviteData.orgId,
+        expiresAt: { gt: inviteData.createdAt },
+        uses: { lt: prisma.orgInvite.fields.maxUses },
+      },
+    });
+    if (activeCount >= maxActiveInvites) {
+      throw new AppError(
+        409,
+        'INVITE_LIMIT_REACHED',
+        `Bir kurumda en fazla ${maxActiveInvites} aktif davet kodu olabilir.`,
+      );
+    }
+    return tx.orgInvite.create({
+      data: inviteData,
+      select: { id: true, expiresAt: true },
+    });
   });
 }
 

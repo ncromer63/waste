@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const tmpDir = mkdtempSync(join(tmpdir(), 'waste-transparency-'));
 const dbUrl = `file:${join(tmpDir, 'test.db').replace(/\\/g, '/')}`;
@@ -66,6 +66,9 @@ async function seedUserEventOnDay(email: string, day: string, weightG: number, p
     },
   });
   const occurredAt = new Date(`${day}T10:00:00.000Z`);
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(occurredAt);
+  try {
   await prismaClient.$transaction(async (tx) => {
     const dep = await tx.deposit.create({
       data: {
@@ -89,6 +92,8 @@ async function seedUserEventOnDay(email: string, day: string, weightG: number, p
       type: 'EARN',
       points,
       grams: weightG,
+      co2eAvoidedG: Math.round(weightG * 0.6),
+      energyWh: Math.round(weightG * 0.85),
       coefficientVersion: '2026-12-19.2',
       occurredAt,
     });
@@ -104,6 +109,7 @@ async function seedUserEventOnDay(email: string, day: string, weightG: number, p
       },
     });
   });
+  } finally { vi.useRealTimers(); }
 }
 
 describe('T-111 & T-01: Girissiz seffaflik uclari ve gizlilik esigi', () => {
@@ -124,10 +130,10 @@ describe('T-111 & T-01: Girissiz seffaflik uclari ve gizlilik esigi', () => {
     expect(lowDay.energyKwh).toBeNull();
     expect(lowDay.pointsEarned).toBeNull();
     expect(lowDay.pointsRedeemed).toBeNull();
-    // Kok ve zincir ucu yine yayimlanir
+    // Kok yayimlanir, zincir ucu gizlenir
     expect(lowDay.merkleRoot).toMatch(/^[0-9a-f]{64}$/);
-    expect(typeof lowDay.lastSeq).toBe('number');
-    expect(lowDay.lastHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(lowDay.lastSeq).toBeNull();
+    expect(lowDay.lastHash).toBeNull();
     expect(typeof lowDay.publishedAt).toBe('string');
 
     // Summary: toplamda 3 farkli kullanici (<5) -> suppressed
@@ -167,7 +173,9 @@ describe('T-111 & T-01: Girissiz seffaflik uclari ve gizlilik esigi', () => {
     const summaryRes = await request(app).get(`${API}/transparency/summary`);
     expect(summaryRes.status).toBe(200);
     expect(summaryRes.body.suppressed).toBe(false);
-    expect(summaryRes.body.eventCount).toBeGreaterThanOrEqual(5);
-    expect(summaryRes.body.verifiedKg).toBeGreaterThanOrEqual(10);
+    expect(summaryRes.body.eventCount).toBe(5);
+    expect(summaryRes.body.verifiedKg).toBe(10);
+    expect(summaryRes.body.co2eAvoidedKg).toBe(6);
+    expect(summaryRes.body.energyKwh).toBe(8.5);
   });
 });

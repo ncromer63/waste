@@ -237,10 +237,12 @@ async function seedVerifiedDeposits(
         const event = await appendEvent(tx, {
           userId: citizenId,
           type: 'EARN',
+          co2eAvoidedG: depositData.co2eAvoidedG,
+          energyWh: depositData.energyWh,
+          isDemo: true,
           points: estimate.points,
           grams: weightG,
           coefficientVersion: estimate.coefficientVersion,
-          occurredAt: verifiedAt,
         });
         ledgerSeq = event.seq;
       }

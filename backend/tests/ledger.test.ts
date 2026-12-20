@@ -201,7 +201,7 @@ describe('V5 Defter, makbuz ve Merkle kaniti (L-01..L-05)', () => {
       orderBy: { seq: 'asc' },
     });
 
-    const sealed = await sealDayFn(pastEvent.day);
+    const sealed = await sealDayFn(pastEvent.day, new Date(Date.parse(`${pastEvent.day}T00:05:00Z`) + 86_400_000));
     expect(sealed).not.toBeNull();
 
     const res = await request(app)

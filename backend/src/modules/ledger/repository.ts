@@ -1,5 +1,7 @@
-import type { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/db.ts';
+import { AppError } from '../../shared/errors.ts';
 import { generateUserKey } from './crypto.ts';
 
 export interface LedgerEventRow {
@@ -11,6 +13,9 @@ export interface LedgerEventRow {
   hash: string;
   day: string;
   canonical: string;
+  co2eAvoidedG: number;
+  energyWh: number;
+  isDemo: boolean;
   createdAt: Date;
 }
 
@@ -35,6 +40,10 @@ export async function findOrCreateUserKey(
   tx: Prisma.TransactionClient,
   userId: string,
 ): Promise<Uint8Array> {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { email: true } });
+  if (!user || /^erased-.+@invalid$/.test(user.email)) {
+    throw new AppError(409, 'ACCOUNT_ERASED', 'Silinmis hesap icin islem yapilamaz.');
+  }
   const existing = await tx.userKey.findUnique({
     where: { userId },
     select: { key: true },
@@ -58,26 +67,23 @@ export function findLastLedgerEvent(
   });
 }
 
-export function insertLedgerEvent(
+export async function insertLedgerEvent(
   tx: Prisma.TransactionClient,
-  data: {
-    seq: number;
-    eventId: string;
-    type: string;
-    commitment: string;
-    prevHash: string;
-    hash: string;
-    day: string;
-    canonical: string;
-    createdAt: Date;
-  },
+  data: LedgerEventRow,
 ): Promise<LedgerEventRow> {
-  return tx.ledgerEvent.create({ data });
+  try {
+    return await tx.ledgerEvent.create({ data });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('LEDGER_DAY_SEALED')) {
+      throw new AppError(409, 'LEDGER_DAY_SEALED', 'Muhurlenmis gune olay eklenemez.');
+    }
+    throw error;
+  }
 }
 
-export function findLedgerEventsByDay(day: string): Promise<LedgerEventRow[]> {
-  return prisma.ledgerEvent.findMany({
-    where: { day },
+export function findLedgerEventsByDay(day: string, lastSeq?: number, client: Prisma.TransactionClient = prisma): Promise<LedgerEventRow[]> {
+  return client.ledgerEvent.findMany({
+    where: { day, ...(lastSeq === undefined ? {} : { seq: { lte: lastSeq } }) },
     orderBy: { seq: 'asc' },
   });
 }
@@ -102,16 +108,16 @@ export function findLedgerSeqsByDays(days: readonly string[]): Promise<Array<{ s
 }
 
 export function findDistinctPastLedgerDays(beforeDay: string): Promise<Array<{ day: string }>> {
-  return prisma.ledgerEvent.findMany({
-    where: { day: { lt: beforeDay } },
-    distinct: ['day'],
-    select: { day: true },
-    orderBy: { day: 'asc' },
-  });
+  return prisma.$queryRaw<Array<{ day: string }>>`
+    SELECT DISTINCT e.day FROM LedgerEvent e
+    WHERE e.day < ${beforeDay}
+      AND NOT EXISTS (SELECT 1 FROM DailyRoot r WHERE r.day = e.day)
+    ORDER BY e.day ASC
+  `;
 }
 
-export function findDailyRootByDay(day: string): Promise<DailyRootRow | null> {
-  return prisma.dailyRoot.findUnique({ where: { day } });
+export function findDailyRootByDay(day: string, client: Prisma.TransactionClient = prisma): Promise<DailyRootRow | null> {
+  return client.dailyRoot.findUnique({ where: { day } });
 }
 
 export function findAllDailyRootDays(): Promise<Array<{ day: string }>> {
@@ -139,13 +145,14 @@ export function findDailyRootsByDays(days: readonly string[]): Promise<Array<{ d
   });
 }
 
-export function insertDailyRoot(data: Omit<DailyRootRow, 'publishedAt'> & { publishedAt: Date }): Promise<DailyRootRow> {
-  return prisma.dailyRoot.create({ data });
+export function insertDailyRoot(data: Omit<DailyRootRow, 'publishedAt'> & { publishedAt: Date }, client: Prisma.TransactionClient = prisma): Promise<DailyRootRow> {
+  return client.dailyRoot.create({ data });
 }
 
 export function findVerifiedDepositsInRange(
   startUtc: Date,
   endUtc: Date,
+  client: Prisma.TransactionClient = prisma,
 ): Promise<
   Array<{
     verifiedWeightG: number | null;
@@ -154,7 +161,7 @@ export function findVerifiedDepositsInRange(
     isDemo: boolean;
   }>
 > {
-  return prisma.deposit.findMany({
+  return client.deposit.findMany({
     where: {
       status: 'VERIFIED',
       verifiedAt: { gte: startUtc, lt: endUtc },
@@ -170,9 +177,10 @@ export function findVerifiedDepositsInRange(
 
 export function findPointTransactionsByLedgerSeqs(
   seqs: readonly number[],
+  client: Prisma.TransactionClient = prisma,
 ): Promise<Array<{ userId: string; user: { isDemo: boolean } }>> {
   if (seqs.length === 0) return Promise.resolve([]);
-  return prisma.pointTransaction.findMany({
+  return client.pointTransaction.findMany({
     where: { ledgerSeq: { in: [...seqs] } },
     select: { userId: true, user: { select: { isDemo: true } } },
   });
@@ -207,23 +215,44 @@ export function findOwnedTransactionByLedgerSeq(
 export async function eraseUserAccount(input: {
   userId: string;
   anonymizedEmail: string;
-  randomPasswordHash: string;
   anonRef: string;
   now: Date;
 }): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    await tx.userKey.deleteMany({ where: { userId: input.userId } });
-    await tx.pointTransaction.updateMany({
-      where: { userId: input.userId, ledgerSeq: { not: null } },
-      data: { ledgerSeq: null },
+    const source = await tx.user.findUniqueOrThrow({ where: { id: input.userId } });
+    const tombstone = await tx.user.create({
+      data: {
+        id: randomUUID(), name: 'Silinmis kullanici', email: `erased-${randomUUID()}@invalid`,
+        passwordHash: '!', role: 'CITIZEN', isDemo: source.isDemo,
+      },
     });
+    await tx.deposit.updateMany({
+      where: { userId: input.userId, status: 'PENDING' },
+      data: { status: 'REJECTED', rejectReason: 'Hesap silindi.' },
+    });
+    await tx.deposit.updateMany({ where: { userId: input.userId }, data: { userId: tombstone.id } });
+    await tx.redemption.updateMany({
+      where: { userId: input.userId }, data: { userId: tombstone.id, ledgerSeq: null },
+    });
+    // SPEND anahtari eski userId'yi icerir; dolayli bagi da kaldir.
+    const transactions = await tx.pointTransaction.findMany({
+      where: { userId: input.userId }, select: { id: true },
+    });
+    for (const row of transactions) {
+      await tx.pointTransaction.update({
+        where: { id: row.id },
+        data: { userId: tombstone.id, ledgerSeq: null, idempotencyKey: `erased:${randomUUID()}` },
+      });
+    }
+    await tx.userKey.deleteMany({ where: { userId: input.userId } });
     await tx.membership.deleteMany({ where: { userId: input.userId } });
     await tx.user.update({
       where: { id: input.userId },
       data: {
         name: 'Silinmis kullanici',
         email: input.anonymizedEmail,
-        passwordHash: input.randomPasswordHash,
+        passwordHash: '!',
+        role: 'CITIZEN',
       },
     });
     await tx.session.updateMany({
@@ -239,4 +268,24 @@ export async function eraseUserAccount(input: {
       },
     });
   });
+}
+
+/** Tum transaction yeniden baslar; basarisiz denemenin yazilari geri alinir. */
+export async function runLedgerTransaction<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  const MAX_RETRIES = 3;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await prisma.$transaction(work, { isolationLevel: 'Serializable' });
+    } catch (error) {
+      const retryable = error instanceof Prisma.PrismaClientKnownRequestError &&
+        (['P2002', 'P2034', 'P1008'].includes(error.code) ||
+          (['P2010', 'P2028'].includes(error.code) && /SQLITE_BUSY|database is locked|write conflict/i.test(error.message))) ||
+        error instanceof Prisma.PrismaClientUnknownRequestError && /SQLITE_BUSY|database is locked/i.test(error.message);
+      if (!retryable) throw error;
+      if (attempt === MAX_RETRIES) {
+        throw new AppError(409, 'RETRY', 'Eszamanli islem cakismasi; lutfen yeniden deneyin.');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+    }
+  }
 }

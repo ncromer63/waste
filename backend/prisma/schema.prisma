@@ -153,6 +153,9 @@ model LedgerEvent {
   hash       String   @unique
   day        String // YYYY-MM-DD UTC
   canonical  String
+  co2eAvoidedG Int @default(0)
+  energyWh     Int @default(0)
+  isDemo       Boolean @default(false)
   createdAt  DateTime @default(now())
 
   @@index([day])
@@ -232,7 +235,7 @@ model Redemption {
   pointCost      Int
   code           String      @unique
   idempotencyKey String
-  ledgerSeq      Int
+  ledgerSeq      Int?
   createdAt      DateTime    @default(now())
   user           User        @relation(fields: [userId], references: [id])
   offer          RewardOffer @relation(fields: [offerId], references: [id])

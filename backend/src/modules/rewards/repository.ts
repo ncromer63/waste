@@ -42,7 +42,7 @@ export interface RedemptionWithOfferRow {
   pointCost: number;
   code: string;
   idempotencyKey: string;
-  ledgerSeq: number;
+  ledgerSeq: number | null;
   createdAt: Date;
   offer: RewardOfferRow;
 }

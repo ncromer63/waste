@@ -1,10 +1,10 @@
-import { Prisma } from '@prisma/client';
 import { AppError, Errors } from '../../shared/errors.ts';
 import { prisma } from '../../shared/db.ts';
 import { gToKg, kgToG, kwhToWh, m3ToL, whToKwh } from '../../shared/units.ts';
 import { loadCoefficients } from '../../config/coefficients.ts';
 import { EngineError, estimateDeposit } from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
+import { runLedgerTransaction } from '../ledger/repository.ts';
 import { appendEvent } from '../ledger/service.ts';
 import {
   findActiveCollectionPointById,
@@ -146,58 +146,47 @@ function throwIfAlreadyDecided(status: string): void {
 
 async function decideDeposit(user: AuthUser, id: string, decision: DepositDecision): Promise<DepositOut> {
   const operatorId = operatorIdFor(user);
-  try {
-    return await prisma.$transaction(async (tx) => {
-      // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
-      const { count } = await updatePendingDeposit(tx, id, operatorId, user.id, decision);
-      let row = await findOperatorDepositById(tx, id, operatorId);
-      if (!row) throw Errors.notFound('Teslim');
-      if (count === 0) {
-        throwIfAlreadyDecided(row.status);
-        throw Errors.notFound('Teslim');
-      }
-      if (decision.status === 'VERIFIED') {
-        // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
-        const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
-        let estimate;
-        try {
-          estimate = estimateDeposit(coefficients, row.wasteType.code, savedWeightKg, decision.quality);
-        } catch (error) {
-          if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
-          throw error;
-        }
-        row = await updateDepositEstimate(tx, id, {
-          points: estimate.points,
-          co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
-          methaneL: m3ToL(estimate.methaneM3),
-          energyWh: kwhToWh(estimate.energyKwh),
-          coefficientVersion: estimate.coefficientVersion,
-        });
-        const verifiedAt = row.verifiedAt ?? new Date();
-        const ledgerEvent = await appendEvent(tx, {
-          userId: row.userId,
-          type: 'EARN',
-          points: estimate.points,
-          grams: kgToG(decision.verifiedWeightKg),
-          coefficientVersion: estimate.coefficientVersion,
-          occurredAt: verifiedAt,
-        });
-        await insertDepositEarn(tx, id, row.userId, estimate.points, ledgerEvent.seq);
-      }
-      await insertDepositDecisionAudit(tx, user.id, id, decision.status);
-      return toDepositOut(row);
-    });
-  } catch (error) {
-    // Eszamanli cakismada (unique veya yazma kilidi) kaydin son durumuna gore 409 don.
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      (error.code === 'P2002' || error.code === 'P2034')
-    ) {
-      const current = await findOperatorDepositById(prisma, id, operatorId);
-      if (current) throwIfAlreadyDecided(current.status);
+  return runLedgerTransaction(async (tx) => {
+    // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
+    const { count } = await updatePendingDeposit(tx, id, operatorId, user.id, decision);
+    let row = await findOperatorDepositById(tx, id, operatorId);
+    if (!row) throw Errors.notFound('Teslim');
+    if (count === 0) {
+      throwIfAlreadyDecided(row.status);
+      throw Errors.notFound('Teslim');
     }
-    throw error;
-  }
+    if (decision.status === 'VERIFIED') {
+      // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
+      const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
+      let estimate;
+      try {
+        estimate = estimateDeposit(coefficients, row.wasteType.code, savedWeightKg, decision.quality);
+      } catch (error) {
+        if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
+        throw error;
+      }
+      row = await updateDepositEstimate(tx, id, {
+        points: estimate.points,
+        co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
+        methaneL: m3ToL(estimate.methaneM3),
+        energyWh: kwhToWh(estimate.energyKwh),
+        coefficientVersion: estimate.coefficientVersion,
+      });
+      const ledgerEvent = await appendEvent(tx, {
+        userId: row.userId,
+        type: 'EARN',
+        co2eAvoidedG: row.co2eAvoidedG ?? 0,
+        energyWh: row.energyWh ?? 0,
+        isDemo: row.isDemo,
+        points: estimate.points,
+        grams: kgToG(decision.verifiedWeightKg),
+        coefficientVersion: estimate.coefficientVersion,
+      });
+      await insertDepositEarn(tx, id, row.userId, estimate.points, ledgerEvent.seq);
+    }
+    await insertDepositDecisionAudit(tx, user.id, id, decision.status);
+    return toDepositOut(row);
+  });
 }
 
 export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Promise<DepositOut> {

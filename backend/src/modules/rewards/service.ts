@@ -8,6 +8,7 @@ import { AppError, Errors } from '../../shared/errors.ts';
 import { getMethodology } from '../../shared/methodology.ts';
 import { parseOutput } from '../../shared/output.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
+import { runLedgerTransaction } from '../ledger/repository.ts';
 import { appendEvent } from '../ledger/service.ts';
 import {
   findAllRewardOffers,
@@ -163,7 +164,9 @@ export async function listRewardOffers(): Promise<RewardOfferOut[]> {
 }
 
 export async function listMyRedemptions(user: AuthUser): Promise<RedemptionOut[]> {
-  const rows = await findRedemptionsByUser(user.id);
+  const rows = (await findRedemptionsByUser(user.id)).filter(
+    (row): row is RedemptionWithOfferRow & { ledgerSeq: number } => row.ledgerSeq !== null,
+  );
   const seqs = rows.map((r) => r.ledgerSeq);
   const eventRows = await findLedgerEventIdsBySeqs(seqs);
   const eventIdBySeq = new Map(eventRows.map((e) => [e.seq, e.eventId]));
@@ -189,6 +192,7 @@ async function resolveExistingRedemption(
       'Bu islem anahtari daha once farkli bir odul teklifi icin kullanilmistir.',
     );
   }
+  if (existing.ledgerSeq === null) throw Errors.notFound('Harcama');
   const eventRow = await findLedgerEventIdBySeq(client, existing.ledgerSeq);
   if (!eventRow) {
     throw new AppError(500, 'INTERNAL_ERROR', 'Harcama defter olayi bulunamadi.');
@@ -215,7 +219,7 @@ export async function redeemRewardOffer(
   assertOfferRedeemable(preOffer, now);
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await runLedgerTransaction(async (tx) => {
       const existing = await findRedemptionByIdempotencyKey(tx, user.id, input.idempotencyKey);
       if (existing) {
         return resolveExistingRedemption(existing, offerId, tx);
@@ -257,7 +261,6 @@ export async function redeemRewardOffer(
         points: -offer.pointCost,
         grams: 0,
         coefficientVersion: coefficients.version,
-        occurredAt: now,
       });
 
       await tx.pointTransaction.create({

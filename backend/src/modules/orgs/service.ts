@@ -32,6 +32,18 @@ const INVITE_CODE_LENGTH = 10;
 const INVITE_TTL_MS = 7 * 86_400_000;
 const INVITE_MAX_USES = 50;
 
+/** Bir kullanicinin olusturabilecegi (ORG_ADMIN oldugu) en fazla kurum sayisi. */
+export const MAX_ORGS_PER_USER = 5;
+/** Bir kurumda ayni anda aktif (suresi dolmamis, kullanim hakki bitmemis) en fazla davet sayisi. */
+export const MAX_ACTIVE_INVITES_PER_ORG = 50;
+
+/**
+ * Kurum paneli gizlilik esigi: farkli dogrulanmis katkici sayisi bunun altindaysa siralama,
+ * uye bazli kg ve kurum toplamlari gizlenir (kisi cikarimini engeller). Seffaflik defterindeki
+ * esikle ayni degerdir (ledger/service.ts PRIVACY_PARTICIPANT_THRESHOLD, disa aktarilmiyor).
+ */
+export const ORG_PRIVACY_MIN_CONTRIBUTORS = 5;
+
 const ALIAS_PREFIXES = [
   'Fidan',
   'Filiz',
@@ -93,6 +105,7 @@ export async function createOrganization(
     type: input.type,
     alias: generateAlias(),
     now,
+    maxAdminOrgs: MAX_ORGS_PER_USER,
   });
   return toOrganizationOut(org);
 }
@@ -122,6 +135,7 @@ export async function createOrgInvite(
     expiresAt,
     maxUses: INVITE_MAX_USES,
     createdAt: now,
+    maxActiveInvites: MAX_ACTIVE_INVITES_PER_ORG,
   });
 
   // Duz metin kod yalniz bu yanitta donulur; veritabaninda yalniz SHA-256 ozeti tutulur.
@@ -148,6 +162,10 @@ export async function joinOrganization(
 /**
  * Kurum paneli (Faz 1): guncel uyelerin joinedAt'ten sonra dogrulanan teslimleri.
  * Ad/e-posta ASLA dondurulmez; siralama yalniz takma ad (alias) iledir.
+ *
+ * Gizlilik esigi: farkli dogrulanmis katkici sayisi ORG_PRIVACY_MIN_CONTRIBUTORS'tan azsa
+ * siralama yalniz cagiranin kendi satirini icerir ve kurum toplamlari 0 doner. Sozlesmede
+ * (OrgDashboard 0.2.0) toplam alanlari nullable olmadigi icin null yerine 0 kullanilir.
  */
 export async function getOrgDashboard(user: AuthUser, orgId: string): Promise<OrgDashboardOut> {
   const membership = await findMembership(user.id, orgId);
@@ -163,7 +181,13 @@ export async function getOrgDashboard(user: AuthUser, orgId: string): Promise<Or
   const memberByUserId = new Map(
     data.memberships.map((m) => [
       m.userId,
-      { alias: m.alias, joinedAtMs: m.joinedAt.getTime(), verifiedWeightG: 0 },
+      {
+        alias: m.alias,
+        joinedAtMs: m.joinedAt.getTime(),
+        verifiedWeightG: 0,
+        hasVerified: false,
+        hasDemo: false,
+      },
     ]),
   );
 
@@ -180,6 +204,8 @@ export async function getOrgDashboard(user: AuthUser, orgId: string): Promise<Or
 
     const weightG = dep.verifiedWeightG ?? 0;
     member.verifiedWeightG += weightG;
+    member.hasVerified = true;
+    if (dep.isDemo) member.hasDemo = true;
     totalWeightG += weightG;
     totalCo2eG += dep.co2eAvoidedG ?? 0;
     totalEnergyWh += dep.energyWh ?? 0;
@@ -187,7 +213,25 @@ export async function getOrgDashboard(user: AuthUser, orgId: string): Promise<Or
     if (dep.isDemo) includesDemoData = true;
   }
 
-  const leaderboard = [...memberByUserId.values()]
+  const members = [...memberByUserId.values()];
+  const contributorCount = members.filter((m) => m.hasVerified).length;
+
+  if (contributorCount < ORG_PRIVACY_MIN_CONTRIBUTORS) {
+    const self = memberByUserId.get(user.id);
+    return parseOutput(orgDashboardOutSchema, {
+      organization: toOrganizationOut(data.organization),
+      memberCount: data.memberships.length,
+      verifiedKg: 0,
+      co2eAvoidedKg: 0,
+      energyKwh: 0,
+      points: 0,
+      leaderboard: self ? [{ alias: self.alias, verifiedKg: gToKg(self.verifiedWeightG) }] : [],
+      includesDemoData: self?.hasDemo ?? false,
+      coefficientVersion: coefficients.version,
+    });
+  }
+
+  const leaderboard = members
     .map((m) => ({ alias: m.alias, verifiedKg: gToKg(m.verifiedWeightG) }))
     .sort((a, b) => {
       if (b.verifiedKg !== a.verifiedKg) return b.verifiedKg - a.verifiedKg;

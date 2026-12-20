@@ -190,11 +190,11 @@ describe('T-114: Kurum hesaplari, davet ve panel (O-01, O-02)', () => {
       .set('Cookie', memberUser.cookie);
     expect(dash.status).toBe(200);
     expect(dash.body.memberCount).toBe(2);
-    expect(dash.body.verifiedKg).toBe(4);
-    expect(dash.body.points).toBe(40);
-    expect(dash.body.leaderboard).toHaveLength(2);
-    expect(dash.body.leaderboard[0].verifiedKg).toBe(4);
-    expect(dash.body.leaderboard[1].verifiedKg).toBe(0);
+    // Gizlilik esigi: 5'ten az dogrulanmis katkici -> toplamlar 0, siralama yalniz cagiranin satiri
+    // (tam esik davranisi tests/orgs-privacy.test.ts icinde).
+    expect(dash.body.verifiedKg).toBe(0);
+    expect(dash.body.points).toBe(0);
+    expect(dash.body.leaderboard.length).toBeLessThanOrEqual(1);
 
     // Kisisel veri (ad/e-posta) panel yanitinda ASLA yer almaz
     const serialized = JSON.stringify(dash.body);

@@ -1,12 +1,11 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import bcrypt from 'bcryptjs';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { loadCoefficients } from '../../config/coefficients.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
-import { Errors } from '../../shared/errors.ts';
+import { AppError, Errors } from '../../shared/errors.ts';
 import { parseOutput } from '../../shared/output.ts';
 import { gToKg, whToKwh } from '../../shared/units.ts';
 import {
@@ -34,14 +33,13 @@ import {
   findLedgerEventByEventId,
   findLedgerEventsByDay,
   findLedgerEventsBySeqs,
-  findLedgerSeqsByDays,
   findOrCreateUserKey,
   findOwnedTransactionByLedgerSeq,
   findPointTransactionsByLedgerSeqs,
   findUserReceiptTransactions,
-  findVerifiedDepositsInRange,
   insertDailyRoot,
   insertLedgerEvent,
+  runLedgerTransaction,
   type DailyRootRow,
 } from './repository.ts';
 import {
@@ -59,6 +57,7 @@ import {
 } from './schemas.ts';
 
 const PRIVACY_PARTICIPANT_THRESHOLD = 5;
+export const SEAL_GRACE_MS = 5 * 60 * 1000;
 const MS_PER_DAY = 86_400_000;
 const DEFAULT_PUBLIC_STATS_PATH = fileURLToPath(
   new URL('../../../../config/public-stats.json', import.meta.url),
@@ -74,7 +73,11 @@ export interface AppendLedgerEventInput {
   points: number;
   grams: number;
   coefficientVersion: string;
+  /** Is kurali zamani; defterin gununu ve yazim zamanini belirlemez. */
   occurredAt?: Date;
+  co2eAvoidedG?: number;
+  energyWh?: number;
+  isDemo?: boolean;
 }
 
 export interface AppendLedgerEventResult {
@@ -93,12 +96,16 @@ export async function appendEvent(
   input: AppendLedgerEventInput,
 ): Promise<AppendLedgerEventResult> {
   const userKey = await findOrCreateUserKey(tx, input.userId);
+  const owner = await tx.user.findUniqueOrThrow({ where: { id: input.userId }, select: { isDemo: true } });
   const last = await findLastLedgerEvent(tx);
   const prevHash = last ? last.hash : ZERO_HASH;
   const nextSeq = last ? last.seq + 1 : 1;
 
-  const occurredAt = input.occurredAt ?? new Date();
-  const day = utcDayString(occurredAt);
+  const writtenAt = new Date();
+  const day = utcDayString(writtenAt);
+  if (await tx.dailyRoot.findUnique({ where: { day }, select: { day: true } })) {
+    throw new AppError(409, 'LEDGER_DAY_SEALED', 'Muhurlenmis gune olay eklenemez.');
+  }
   const eventId = generateEventId();
   const nonce = generateNonce();
   const canonicalJson = canonical({
@@ -124,7 +131,10 @@ export async function appendEvent(
     hash,
     day,
     canonical: canonicalJson,
-    createdAt: occurredAt,
+    co2eAvoidedG: input.type === 'EARN' ? input.co2eAvoidedG ?? 0 : 0,
+    energyWh: input.type === 'EARN' ? input.energyWh ?? 0 : 0,
+    isDemo: owner.isDemo || (input.isDemo ?? false),
+    createdAt: writtenAt,
   });
 
   return {
@@ -141,53 +151,45 @@ export async function appendEvent(
  */
 export async function sealDay(day: string, now: Date = new Date()): Promise<DailyRootRow | null> {
   if (!isValidIsoDay(day)) return null;
-  if (day >= utcDayString(now)) return null;
+  if (now.getTime() < Date.parse(`${day}T00:00:00.000Z`) + MS_PER_DAY + SEAL_GRACE_MS) return null;
 
-  const existing = await findDailyRootByDay(day);
-  if (existing) return existing;
+  return runLedgerTransaction(async (tx) => {
+    const existing = await findDailyRootByDay(day, tx);
+    if (existing) return existing;
 
-  const events = await findLedgerEventsByDay(day);
-  if (events.length === 0) return null;
+    const events = await findLedgerEventsByDay(day, undefined, tx);
+    if (events.length === 0) return null;
 
-  const root = merkleRoot(events.map((e) => e.hash));
-  const lastEvent = events[events.length - 1];
-  if (!lastEvent) return null;
+    const root = merkleRoot(events.map((e) => e.hash));
+    const lastEvent = events[events.length - 1];
+    if (!lastEvent) return null;
 
-  const seqs = events.map((e) => e.seq);
-  const linkedTransactions = await findPointTransactionsByLedgerSeqs(seqs);
-  const participantCount = new Set(linkedTransactions.map((t) => t.userId)).size;
+    const seqs = events.map((e) => e.seq);
+    const linkedTransactions = await findPointTransactionsByLedgerSeqs(seqs, tx);
+    const participantCount = new Set(linkedTransactions.map((t) => t.userId)).size;
 
-  let pointsEarned = 0;
-  let pointsRedeemed = 0;
-  let lastCoefficientVersion = coefficients.version;
-  for (const ev of events) {
-    const payload = parseCanonical(ev.canonical);
-    lastCoefficientVersion = payload.coefficientVersion;
-    if (ev.type === 'EARN') {
-      pointsEarned += Math.max(0, payload.points);
-    } else if (ev.type === 'REDEEM') {
-      pointsRedeemed += Math.abs(payload.points);
+    let verifiedWeightG = 0;
+    let co2eAvoidedG = 0;
+    let energyWh = 0;
+    let pointsEarned = 0;
+    let pointsRedeemed = 0;
+    let lastCoefficientVersion = coefficients.version;
+    for (const ev of events) {
+      const payload = parseCanonical(ev.canonical);
+      lastCoefficientVersion = payload.coefficientVersion;
+      if (ev.type === 'EARN') {
+        verifiedWeightG += payload.grams;
+        co2eAvoidedG += ev.co2eAvoidedG;
+        energyWh += ev.energyWh;
+        pointsEarned += Math.max(0, payload.points);
+      } else if (ev.type === 'REDEEM') {
+        pointsRedeemed += Math.abs(payload.points);
+      }
     }
-  }
 
-  const dayStartUtc = new Date(`${day}T00:00:00.000Z`);
-  const dayEndUtc = new Date(dayStartUtc.getTime() + MS_PER_DAY);
-  const verifiedDeposits = await findVerifiedDepositsInRange(dayStartUtc, dayEndUtc);
+    const includesDemoData = events.some((e) => e.isDemo) || linkedTransactions.some((t) => t.user.isDemo);
 
-  let verifiedWeightG = 0;
-  let co2eAvoidedG = 0;
-  let energyWh = 0;
-  let includesDemoData = linkedTransactions.some((t) => t.user.isDemo);
-
-  for (const dep of verifiedDeposits) {
-    verifiedWeightG += dep.verifiedWeightG ?? 0;
-    co2eAvoidedG += dep.co2eAvoidedG ?? 0;
-    energyWh += dep.energyWh ?? 0;
-    if (dep.isDemo) includesDemoData = true;
-  }
-
-  try {
-    return await insertDailyRoot({
+    return insertDailyRoot({
       day,
       root,
       eventCount: events.length,
@@ -202,14 +204,8 @@ export async function sealDay(day: string, now: Date = new Date()): Promise<Dail
       includesDemoData,
       coefficientVersion: lastCoefficientVersion,
       publishedAt: now,
-    });
-  } catch (error) {
-    // Eszamanli iki istek ayni gunu muhurlerse mevcut kaydi dondur.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return findDailyRootByDay(day);
-    }
-    throw error;
-  }
+    }, tx);
+  });
 }
 
 export async function sealUnsealedPastDays(now: Date = new Date()): Promise<void> {
@@ -238,8 +234,8 @@ function toTransparencyDayOut(row: DailyRootRow): TransparencyDayOut {
     pointsEarned: suppressed ? null : row.pointsEarned,
     pointsRedeemed: suppressed ? null : row.pointsRedeemed,
     merkleRoot: row.root,
-    lastSeq: row.lastSeq,
-    lastHash: row.lastHash,
+    lastSeq: suppressed ? null : row.lastSeq,
+    lastHash: suppressed ? null : row.lastHash,
     publishedAt: row.publishedAt.toISOString(),
     includesDemoData: row.includesDemoData,
     coefficientVersion: row.coefficientVersion,
@@ -290,28 +286,24 @@ export async function getTransparencySummary(
     });
   }
 
-  const seqRows = await findLedgerSeqsByDays(roots.map((r) => r.day));
-  const linkedTransactions = await findPointTransactionsByLedgerSeqs(seqRows.map((s) => s.seq));
-  const distinctLinkedUsers = new Set(linkedTransactions.map((t) => t.userId)).size;
-  const maxDayParticipants = roots.reduce((max, r) => Math.max(max, r.participantCount), 0);
-  // Silme sonrasinda muhurlu toplamlarin korunmasi icin en yuksek gunluk katilimci taban alinir.
-  const effectiveParticipants = Math.max(distinctLinkedUsers, maxDayParticipants);
-  const suppressed = effectiveParticipants < PRIVACY_PARTICIPANT_THRESHOLD;
+  const visibleRoots = roots.filter((r) => r.participantCount >= PRIVACY_PARTICIPANT_THRESHOLD);
+  // Her acik gun zaten >=5 farkli katilimci icerir; tekrar kisi/olay sorgusu gerekmez.
+  const suppressed = visibleRoots.length === 0;
 
   let eventCount = 0;
   let verifiedKg = 0;
   let co2eAvoidedKg = 0;
   let energyKwh = 0;
   let includesDemoData = false;
-  let tipRoot = roots[0]!;
+  let tipRoot: DailyRootRow | undefined;
 
-  for (const r of roots) {
+  for (const r of visibleRoots) {
     eventCount += r.eventCount;
     verifiedKg += r.verifiedKg;
     co2eAvoidedKg += r.co2eAvoidedKg;
     energyKwh += r.energyKwh;
     if (r.includesDemoData) includesDemoData = true;
-    if (r.lastSeq >= tipRoot.lastSeq) tipRoot = r;
+    if (!tipRoot || r.lastSeq >= tipRoot.lastSeq) tipRoot = r;
   }
 
   return parseOutput(transparencySummaryOutSchema, {
@@ -321,10 +313,10 @@ export async function getTransparencySummary(
     verifiedKg: suppressed ? null : round3(verifiedKg),
     co2eAvoidedKg: suppressed ? null : round3(co2eAvoidedKg),
     energyKwh: suppressed ? null : round3(energyKwh),
-    lastSeq: tipRoot.lastSeq,
-    lastHash: tipRoot.lastHash,
+    lastSeq: tipRoot?.lastSeq ?? null,
+    lastHash: tipRoot?.lastHash ?? null,
     includesDemoData,
-    coefficientVersion: tipRoot.coefficientVersion,
+    coefficientVersion: tipRoot?.coefficientVersion ?? coefficients.version,
   });
 }
 
@@ -404,7 +396,7 @@ export async function getMyReceipt(user: AuthUser, eventId: string): Promise<Rec
   let proof: Array<{ position: 'L' | 'R'; hash: string }> | null = null;
 
   if (dailyRoot) {
-    const dayEvents = await findLedgerEventsByDay(event.day);
+    const dayEvents = await findLedgerEventsByDay(event.day, dailyRoot.lastSeq);
     const index = dayEvents.findIndex((e) => e.seq === event.seq);
     if (index >= 0) {
       rootHex = dailyRoot.root;
@@ -431,11 +423,9 @@ export async function getMyReceipt(user: AuthUser, eventId: string): Promise<Rec
 
 export async function eraseMyAccount(user: AuthUser, now: Date = new Date()): Promise<void> {
   const eraseUuid = randomUUID();
-  const randomPasswordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10);
   await eraseUserAccount({
     userId: user.id,
     anonymizedEmail: `erased-${eraseUuid}@invalid`,
-    randomPasswordHash,
     anonRef: `erase-${eraseUuid}`,
     now,
   });
