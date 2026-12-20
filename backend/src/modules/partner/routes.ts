@@ -21,7 +21,7 @@ function requirePartnerKey(demoKey: () => string | undefined): RequestHandler {
       if (!demoKey()?.trim()) {
         throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Partner ucu bu ortamda yapilandirilmamistir.');
       }
-      res.locals.partnerIds = await authenticatePartnerKey(req.get('X-Partner-Key'));
+      res.locals.partnerId = await authenticatePartnerKey(req.get('X-Partner-Key'));
       next();
     } catch (error) {
       next(error);

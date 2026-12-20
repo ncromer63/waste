@@ -8,6 +8,7 @@ import { estimateDeposit } from '../src/engine/index.ts';
 import type { Coefficients, Quality } from '../src/engine/index.ts';
 import { appendEvent } from '../src/modules/ledger/service.ts';
 import { gToKg, kgToG, kwhToWh, m3ToL } from '../src/shared/units.ts';
+import { derivePartnerKey } from '../src/modules/partner/key.ts';
 
 const prisma = new PrismaClient();
 const DEMO_PASSWORD = 'Demo1234!';
@@ -319,7 +320,10 @@ const DEMO_PARTNERS = [
   { id: 'partner-demo-dogalgaz', name: 'Demo Doğal Gaz Dağıtım', type: 'UTILITY_BILL' },
 ] as const;
 
-/** Partner anahtari yalniz PARTNER_DEMO_KEY ortam degiskeninden okunur; DB'ye yalniz SHA-256 ozeti yazilir. */
+/**
+ * Partner anahtari PARTNER_DEMO_KEY'den HKDF(demoKey, partnerId) ile partner basina ayri turetilir;
+ * DB'ye yalniz SHA-256 ozeti yazilir, anahtar loga yazilmaz (hesaplamak icin: scripts/partner-key.mjs).
+ */
 async function seedPartners(): Promise<void> {
   const demoKey = process.env.PARTNER_DEMO_KEY?.trim();
   for (const partner of DEMO_PARTNERS) {
@@ -329,7 +333,7 @@ async function seedPartners(): Promise<void> {
       create: partner,
     });
     if (!demoKey) continue;
-    const keyHash = createHash('sha256').update(demoKey, 'utf8').digest('hex');
+    const keyHash = createHash('sha256').update(derivePartnerKey(demoKey, partner.id), 'utf8').digest('hex');
     await prisma.partnerKey.upsert({
       where: { partnerId_keyHash: { partnerId: partner.id, keyHash } },
       update: { revokedAt: null },

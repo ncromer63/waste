@@ -112,10 +112,12 @@ export async function createDeposit(
   input: DepositIn,
   maxPendingDeposits = MAX_PENDING_DEPOSITS,
   maxDepositsPerDay?: number,
+  now: Date = new Date(),
 ): Promise<DepositOut> {
   await assertActiveRefs(input);
-  const row = await prisma.$transaction(async (tx) => {
-    await assertDailyDepositRoom(tx, user.id, maxDepositsPerDay);
+  // Gunluk sayim + ekleme Serializable: eszamanli istekler gunluk siniri asamaz.
+  const row = await runLedgerTransaction(async (tx) => {
+    await assertDailyDepositRoom(tx, user.id, maxDepositsPerDay, now);
     if ((await countPendingDeposits(tx, user.id)) >= maxPendingDeposits) {
       throw new AppError(429, 'RATE_LIMITED', 'Cok fazla bekleyen teslim. Gorevli onayini bekleyin.');
     }
@@ -185,20 +187,32 @@ function estimateWithLimits(
 }
 
 /** Anomali kayitlari: engelleme yok, yalniz AuditLog (kisisel veri yok). */
-async function recordVerifyAudits(tx: Tx, actorId: string, row: DepositRow, hasReviewNote: boolean): Promise<void> {
+async function recordVerifyAudits(
+  tx: Tx,
+  actorId: string,
+  row: DepositRow,
+  hasReviewNote: boolean,
+  now: Date,
+): Promise<void> {
   if (hasReviewNote) {
     await insertAuditEntry(tx, { actorId, action: 'DEPOSIT_REVIEW_NOTE', entityType: 'Deposit', entityId: row.id });
   }
-  const sameDay = await countVerifiedByOperatorSince(tx, row.userId, actorId, currentPeriods().day);
+  const sameDay = await countVerifiedByOperatorSince(tx, row.userId, actorId, currentPeriods(now).day);
   if (isRepeatVerifyAnomaly(sameDay, coefficients.limits)) {
     await insertAuditEntry(tx, { actorId, action: 'ANOMALY', entityType: 'User', entityId: row.userId });
   }
 }
 
-async function applyVerification(tx: Tx, actor: AuthUser, row: DepositRow, decision: VerifiedDecision): Promise<DepositRow> {
+async function applyVerification(
+  tx: Tx,
+  actor: AuthUser,
+  row: DepositRow,
+  decision: VerifiedDecision,
+  now: Date,
+): Promise<DepositRow> {
   // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
   const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
-  const used = await readUsedKg(tx, row.userId, currentPeriods());
+  const used = await readUsedKg(tx, row.userId, currentPeriods(now));
   const { pointedKg } = allocatePointedKg(savedWeightKg, used, coefficients.limits.perUser);
   const estimate = estimateWithLimits(row.wasteType.code, savedWeightKg, decision, pointedKg);
   const updated = await updateDepositEstimate(tx, row.id, {
@@ -220,7 +234,7 @@ async function applyVerification(tx: Tx, actor: AuthUser, row: DepositRow, decis
     coefficientVersion: estimate.coefficientVersion,
   });
   await insertDepositEarn(tx, row.id, updated.userId, estimate.points, ledgerEvent.seq);
-  await recordVerifyAudits(tx, actor.id, updated, decision.reviewNote !== undefined);
+  await recordVerifyAudits(tx, actor.id, updated, decision.reviewNote !== undefined, now);
   return updated;
 }
 
@@ -234,7 +248,12 @@ function assertReviewNote(decision: VerifiedDecision): void {
   }
 }
 
-async function decideDeposit(user: AuthUser, id: string, decision: DepositDecision): Promise<DepositOut> {
+async function decideDeposit(
+  user: AuthUser,
+  id: string,
+  decision: DepositDecision,
+  now: Date,
+): Promise<DepositOut> {
   const operatorId = operatorIdFor(user);
   return runLedgerTransaction(async (tx) => {
     // Ilk sorgu kosullu yazmadir: iki istek ayni PENDING kaydi degistiremez.
@@ -248,23 +267,23 @@ async function decideDeposit(user: AuthUser, id: string, decision: DepositDecisi
     if (decision.status === 'VERIFIED') {
       // 409/404 once; not eksikligi transaction'i geri alir (teslim PENDING kalir).
       assertReviewNote(decision);
-      row = await applyVerification(tx, user, row, decision);
+      row = await applyVerification(tx, user, row, decision, now);
     }
     await insertDepositDecisionAudit(tx, user.id, id, decision.status);
     return toDepositOut(row);
   });
 }
 
-export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Promise<DepositOut> {
+export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn, now: Date = new Date()): Promise<DepositOut> {
   return decideDeposit(user, id, {
     status: 'VERIFIED',
     verifiedWeightKg: input.verifiedWeightKg,
     quality: input.quality,
     weightSource: input.weightSource,
     ...(input.reviewNote ? { reviewNote: input.reviewNote } : {}),
-  });
+  }, now);
 }
 
-export function rejectDeposit(user: AuthUser, id: string, input: RejectIn): Promise<DepositOut> {
-  return decideDeposit(user, id, { status: 'REJECTED', rejectReason: input.reason });
+export function rejectDeposit(user: AuthUser, id: string, input: RejectIn, now: Date = new Date()): Promise<DepositOut> {
+  return decideDeposit(user, id, { status: 'REJECTED', rejectReason: input.reason }, now);
 }

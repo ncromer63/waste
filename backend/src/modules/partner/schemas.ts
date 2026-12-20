@@ -7,6 +7,12 @@ export const redeemVoucherInSchema = z.object({
     .min(1, 'Kupon kodu bos olamaz.')
     .max(32, 'Kupon kodu en fazla 32 karakter olmalidir.')
     .transform((v) => v.toUpperCase()),
+  // Yalniz UTILITY_BILL kuponlarinda zorunlu (serviste denetlenir); duz metin saklanmaz.
+  subscriberRef: z
+    .string()
+    .trim()
+    .regex(/^\d{6,20}$/, 'Abone numarasi 6-20 haneli rakam olmalidir.')
+    .optional(),
 });
 export type RedeemVoucherIn = z.infer<typeof redeemVoucherInSchema>;
 

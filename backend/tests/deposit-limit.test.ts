@@ -132,6 +132,26 @@ describe('Teslim sinirlari', () => {
     expect(await prismaClient.deposit.count({ where: { userId: citizenId, status: 'PENDING' } })).toBe(5);
   });
 
+  it('eszamanli istekler gunluk teslim sinirini asmaz', async () => {
+    app = createApp({ maxPendingDeposits: 50, maxDepositsPerDay: 3 });
+    const results = await Promise.all(Array.from({ length: 8 }, () => post(citizenCookie, body())));
+    const statuses = results.map((res) => res.status);
+    expect(statuses.filter((st) => st === 201)).toHaveLength(3);
+    expect(statuses.filter((st) => st === 429)).toHaveLength(5);
+    expect(await prismaClient.deposit.count({ where: { userId: citizenId } })).toBe(3);
+  });
+
+  it('gunluk sinir enjekte edilen saate gore hesaplanir (clock)', async () => {
+    app = createApp({ maxDepositsPerDay: 1 });
+    expect((await post(citizenCookie, body())).status).toBe(201);
+    expect((await post(citizenCookie, body())).status).toBe(429);
+    // Iki gun sonrasinda bugunku teslim yeni gunun sayacina girmez.
+    app = createApp({ maxDepositsPerDay: 1, clock: () => new Date(Date.now() + 2 * 86_400_000) });
+    expect((await post(citizenCookie, body())).status).toBe(201);
+    const limits = await request(app).get(`${API}/me/limits`).set('Cookie', citizenCookie);
+    expect(limits.body.day.deposits).toBe(0);
+  });
+
   it('gecersiz istekler sayilir, yetkisiz istekler role gore reddedilir', async () => {
     app = createApp({ depositLimit: 1 });
     expect((await post(undefined, body())).status).toBe(401);

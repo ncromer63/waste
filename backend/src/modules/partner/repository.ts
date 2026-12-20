@@ -7,16 +7,18 @@ export interface VoucherRow {
   faceValueTry: number | null;
   expiresAt: Date | null;
   usedAt: Date | null;
+  subscriberHash: string | null;
   subscriberMask: string | null;
   offer: { type: string };
 }
 
-/** Iptal edilmemis anahtarlarin ozetine gore partner kimliklerini dondurur. */
-export async function findPartnerKeysByHash(keyHash: string): Promise<Array<{ partnerId: string; keyHash: string }>> {
-  return prisma.partnerKey.findMany({
-    where: { keyHash, revokedAt: null },
-    select: { partnerId: true, keyHash: true },
+/** keyHash global tekildir: bir anahtar tek partnere aittir. Iptal edilmisse null. */
+export async function findPartnerKeyByHash(keyHash: string): Promise<{ partnerId: string } | null> {
+  const row = await prisma.partnerKey.findUnique({
+    where: { keyHash },
+    select: { partnerId: true, revokedAt: true },
   });
+  return row && row.revokedAt === null ? { partnerId: row.partnerId } : null;
 }
 
 export function findVoucherByCode(code: string): Promise<VoucherRow | null> {
@@ -29,25 +31,31 @@ export function findVoucherByCode(code: string): Promise<VoucherRow | null> {
       faceValueTry: true,
       expiresAt: true,
       usedAt: true,
+      subscriberHash: true,
       subscriberMask: true,
       offer: { select: { type: true } },
     },
   });
 }
 
-/** Tek kullanimlik: kosullu updateMany; etkilenen satir 1 ise kupon bu istekte kullanilmistir. */
+/**
+ * Tek kullanimlik: kosullu updateMany; etkilenen satir 1 ise kupon bu istekte kullanilmistir.
+ * subscriberHash verilirse (UTILITY_BILL) ayni atomik kosula girer.
+ */
 export async function markVoucherUsed(
   code: string,
-  partnerIds: readonly string[],
+  partnerId: string,
   now: Date,
+  subscriberHash?: string,
 ): Promise<boolean> {
   const result = await prisma.redemption.updateMany({
     where: {
       code,
-      partnerId: { in: [...partnerIds] },
+      partnerId,
       faceValueTry: { not: null },
       usedAt: null,
       expiresAt: { gt: now },
+      ...(subscriberHash ? { subscriberHash } : {}),
     },
     data: { usedAt: now },
   });

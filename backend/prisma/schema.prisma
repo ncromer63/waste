@@ -233,13 +233,12 @@ model Partner {
 model PartnerKey {
   id        String    @id @default(cuid())
   partnerId String
-  keyHash   String
+  keyHash   String    @unique
   createdAt DateTime  @default(now())
   revokedAt DateTime?
   partner   Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
 
   @@unique([partnerId, keyHash])
-  @@index([keyHash])
 }
 
 model RewardOffer {

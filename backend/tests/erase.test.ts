@@ -121,4 +121,37 @@ describe('T-113 & L-04: POST /me/erase kripto-parcalama', () => {
     expect(summaryAfter.status).toBe(200);
     expect(summaryAfter.body).toEqual(summaryBefore.body);
   });
+
+  it('silinen kullanicinin teslimlerinde reviewNote null; ANOMALY audit kaydi gercek userId tutmaz', async () => {
+    const { hashToken, newToken, SESSION_COOKIE } = await import('../src/middleware/auth.ts');
+    const user = await prismaClient.user.create({
+      data: { name: 'Silinecek', email: 'erase-note@test.waste', passwordHash: 'x-not-a-real-hash', role: 'CITIZEN' },
+    });
+    await prismaClient.userKey.create({ data: { userId: user.id, key: Buffer.alloc(32, 1) } });
+    const wasteType = await prismaClient.wasteType.findFirstOrThrow({ where: { active: true } });
+    const point = await prismaClient.collectionPoint.findFirstOrThrow({ where: { active: true } });
+    const deposit = await prismaClient.deposit.create({
+      data: {
+        userId: user.id, wasteTypeId: wasteType.id, pointId: point.id, declaredWeightG: 9_000,
+        status: 'REJECTED', reviewNote: 'Ayse Yilmaz 05550000000 getirdi',
+      },
+    });
+    await prismaClient.auditLog.create({
+      data: { actorId: 'op-1', action: 'ANOMALY', entityType: 'User', entityId: user.id },
+    });
+    const token = newToken();
+    await prismaClient.session.create({
+      data: { tokenHash: hashToken(token), userId: user.id, expiresAt: new Date(Date.now() + 3_600_000) },
+    });
+
+    const res = await request(app).post(`${API}/me/erase`).set('Cookie', `${SESSION_COOKIE}=${token}`).send({ confirm: 'SIL' });
+    expect(res.status).toBe(204);
+
+    const after = await prismaClient.deposit.findUniqueOrThrow({ where: { id: deposit.id } });
+    expect(after.reviewNote).toBeNull();
+    expect(after.userId).not.toBe(user.id);
+    expect(await prismaClient.auditLog.count({ where: { entityId: user.id } })).toBe(0);
+    const moved = await prismaClient.auditLog.findFirstOrThrow({ where: { action: 'ANOMALY', actorId: 'op-1' } });
+    expect(moved.entityId).toBe(after.userId);
+  });
 });

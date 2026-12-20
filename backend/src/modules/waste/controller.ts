@@ -19,10 +19,14 @@ export const getCollectionPoints: RequestHandler = async (_req, res) => {
   res.json(await listCollectionPoints());
 };
 
-export function createPostDeposit(maxPendingDeposits: number, maxDepositsPerDay?: number): RequestHandler {
+export function createPostDeposit(
+  maxPendingDeposits: number,
+  maxDepositsPerDay: number | undefined,
+  now: () => Date,
+): RequestHandler {
   return async (req, res) => {
     const input = depositInSchema.parse(req.body);
-    res.status(201).json(await createDeposit(req.user!, input, maxPendingDeposits, maxDepositsPerDay));
+    res.status(201).json(await createDeposit(req.user!, input, maxPendingDeposits, maxDepositsPerDay, now()));
   };
 }
 
@@ -44,16 +48,22 @@ export const getOperatorDeposits: RequestHandler = async (req, res) => {
   res.json(page.items);
 };
 
-export const postVerifyDeposit: RequestHandler = async (req, res) => {
-  const input = verifyInSchema.parse(req.body, operatorValidationOptions);
-  res.json(await verifyDeposit(req.user!, String(req.params.id), input));
-};
+export function createPostVerifyDeposit(now: () => Date): RequestHandler {
+  return async (req, res) => {
+    const input = verifyInSchema.parse(req.body, operatorValidationOptions);
+    res.json(await verifyDeposit(req.user!, String(req.params.id), input, now()));
+  };
+}
 
-export const postRejectDeposit: RequestHandler = async (req, res) => {
-  const input = rejectInSchema.parse(req.body, operatorValidationOptions);
-  res.json(await rejectDeposit(req.user!, String(req.params.id), input));
-};
+export function createPostRejectDeposit(now: () => Date): RequestHandler {
+  return async (req, res) => {
+    const input = rejectInSchema.parse(req.body, operatorValidationOptions);
+    res.json(await rejectDeposit(req.user!, String(req.params.id), input, now()));
+  };
+}
 
-export const getMeLimits: RequestHandler = async (req, res) => {
-  res.json(await getMyLimits(req.user!));
-};
+export function createGetMeLimits(now: () => Date): RequestHandler {
+  return async (req, res) => {
+    res.json(await getMyLimits(req.user!, now()));
+  };
+}

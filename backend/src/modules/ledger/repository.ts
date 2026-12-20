@@ -230,7 +230,12 @@ export async function eraseUserAccount(input: {
       where: { userId: input.userId, status: 'PENDING' },
       data: { status: 'REJECTED', rejectReason: 'Hesap silindi.' },
     });
-    await tx.deposit.updateMany({ where: { userId: input.userId }, data: { userId: tombstone.id } });
+    // reviewNote serbest metindir; kisisel veri icerebilecegi icin silmede temizlenir.
+    await tx.deposit.updateMany({ where: { userId: input.userId }, data: { userId: tombstone.id, reviewNote: null } });
+    // ANOMALY kaydi entityId olarak gercek userId tutar; tombstone kimligine tasinir.
+    await tx.auditLog.updateMany({
+      where: { action: 'ANOMALY', entityType: 'User', entityId: input.userId }, data: { entityId: tombstone.id },
+    });
     await tx.redemption.updateMany({
       where: { userId: input.userId }, data: { userId: tombstone.id, ledgerSeq: null, subscriberHash: null, subscriberMask: null },
     });

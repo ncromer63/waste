@@ -14,6 +14,11 @@ const EnvSchema = z.object({
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
     z.string().min(32, 'SCALE_DEVICE_KEY en az 32 karakter olmali').optional(),
   ),
+  // Bos birakilirsa partner ucu kapali kalir (503); doluysa en az 32 karakter.
+  PARTNER_DEMO_KEY: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+    z.string().min(32, 'PARTNER_DEMO_KEY en az 32 karakter olmali').optional(),
+  ),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

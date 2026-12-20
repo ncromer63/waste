@@ -283,11 +283,11 @@ paths:
     post:
       summary: "V5 - Partner kuponu dogrula ve kullanilmis isaretle (tek kullanimlik). Kimlik X-Partner-Key; PARTNER_DEMO_KEY tanimli degilse 503."
       security: [ { partnerKey: [] } ]
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 32 } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, maxLength: 32 }, subscriberRef: { type: string, pattern: "^[0-9]{6,20}$", description: "UTILITY_BILL kuponlarinda zorunlu; sunucu HMAC ozetini saklananla karsilastirir, uyusmazsa 404. GIFT_CARD icin gerekmez." } } } } } }
       responses:
         "200": { description: Kupon kullanildi, content: { application/json: { schema: { $ref: "#/components/schemas/PartnerVoucher" } } } }
         "401": { $ref: "#/components/responses/Error" }
-        "404": { description: "Bilinmeyen kod veya baska partnerin kuponu", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: "Bilinmeyen kod, baska partnerin kuponu veya UTILITY_BILL icin eksik/uyusmayan subscriberRef", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "409": { description: VOUCHER_USED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "410": { description: VOUCHER_EXPIRED, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "422": { $ref: "#/components/responses/Error" }
@@ -365,7 +365,7 @@ components:
         quality: { $ref: "#/components/schemas/Quality" }
         weightSource: { $ref: "#/components/schemas/WeightSource" }
         notes: { type: string, maxLength: 300 }
-        reviewNote: { type: string, maxLength: 300, description: "verifiedWeightKg 8 kg ustundeyse zorunlu, en az 10 karakter (config limits)" }
+        reviewNote: { type: string, maxLength: 300, description: "verifiedWeightKg 8 kg ustundeyse zorunlu, en az 10 karakter (config limits). Kisisel veri yazmayin; hesap silinirken temizlenir." }
     Deposit:
       type: object
       required: [id, wasteType, collectionPoint, declaredWeightKg, capped, status, isDemo, createdAt]

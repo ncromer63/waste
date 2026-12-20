@@ -92,3 +92,7 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 5. Kurumlarla ortak veri sorumluluğu sözleşmesi, aydınlatma metni, VERBİS, DPIA.
 
 - V5 guvenlik duzeltmesi: olay gunu/zamani yazim saatinden alinir (seed dahil); muhurlenmis gune ekleme 409 ile reddedilir, muhurleme UTC gun bitiminden en az 5 dakika sonra yapilir ve makbuz kaniti muhurlu lastSeq ile sinirlanir.
+
+### Ek (guvenlik incelemesi 2): partner anahtari ve UTILITY_BILL
+- `PartnerKey.keyHash` global tekildir; her partner `HKDF-SHA256(PARTNER_DEMO_KEY, info=partnerId)` ile ayri anahtar alir (seed). Yerel demo icin anahtari hesaplamak: `PARTNER_DEMO_KEY=... node backend/scripts/partner-key.mjs <partnerId>` (stdout; loga yazilmaz, uretimde kullanilmaz). `PARTNER_DEMO_KEY` varsa en az 32 karakter.
+- UTILITY_BILL kuponu abone numarasina baglidir: partner istegi `subscriberRef` icerir, sunucu HMAC ozetini saklananla karsilastirir (kosul atomik `updateMany` icinde); eksik/uyusmazsa genel 404.

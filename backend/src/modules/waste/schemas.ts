@@ -56,6 +56,7 @@ export const verifyInSchema = z.object({
   // Sozlesmede var; mevcut Deposit semasinda saklanacak notes alani yok.
   notes: z.string().max(300).optional(),
   // Esigin ustundeki teslimlerde zorunlu (uzunluk esigi config/coefficients.json limits).
+  // Kisisel veri (ad, telefon, abone no vb.) yazilmaz; hesap silinirken temizlenir.
   reviewNote: z.string().trim().max(300).optional(),
 });
 export type VerifyIn = z.infer<typeof verifyInSchema>;
