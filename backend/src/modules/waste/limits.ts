@@ -31,8 +31,9 @@ export async function assertDailyDepositRoom(
   tx: Prisma.TransactionClient,
   userId: string,
   maxPerDay: number = limits.perUser.maxDepositsPerDay,
+  now: Date = new Date(),
 ): Promise<void> {
-  if ((await countDepositsSince(tx, userId, currentPeriods().day)) >= maxPerDay) {
+  if ((await countDepositsSince(tx, userId, currentPeriods(now).day)) >= maxPerDay) {
     throw new AppError(
       429,
       'DAILY_DEPOSIT_LIMIT',
@@ -41,8 +42,8 @@ export async function assertDailyDepositRoom(
   }
 }
 
-export async function getMyLimits(user: AuthUser): Promise<LimitsOut> {
-  const starts = currentPeriods();
+export async function getMyLimits(user: AuthUser, now: Date = new Date()): Promise<LimitsOut> {
+  const starts = currentPeriods(now);
   const [used, deposits] = await prisma.$transaction(async (tx) => [
     await readUsedKg(tx, user.id, starts),
     await countDepositsSince(tx, user.id, starts.day),

@@ -61,7 +61,7 @@ beforeAll(async () => {
   pointId = (await prisma.collectionPoint.findFirstOrThrow({ where: { active: true } })).id;
   giftOfferId = (await prisma.rewardOffer.findFirstOrThrow({ where: { type: 'GIFT_CARD' } })).id;
   billOfferId = (await prisma.rewardOffer.findFirstOrThrow({ where: { type: 'UTILITY_BILL' } })).id;
-  // Test anahtarlari: yalniz ozet yazilir (seed testte PARTNER_DEMO_KEY gormedigi icin anahtar uretmez).
+  // Seed partner basina turetilmis anahtar yazar; ayrica sabit test anahtarlarinin yalniz ozeti eklenir.
   for (const [partnerId, key] of [['partner-demo-market', marketKey], ['partner-demo-dogalgaz', gasKey]] as const) {
     const keyHash = sha256(key);
     await prisma.partnerKey.upsert({
@@ -103,10 +103,10 @@ async function redeem(cookie: string, offerId: string, body: Record<string, unkn
     .send({ idempotencyKey: `pv-key-${seq}-${randomBytes(4).toString('hex')}`, ...body });
 }
 
-const partnerRedeem = (key: string | undefined, code: unknown) => {
+const partnerRedeem = (key: string | undefined, code: unknown, subscriberRef?: unknown) => {
   const req = request(app).post(`${API}/partner/vouchers/redeem`);
   if (key) req.set('X-Partner-Key', key);
-  return req.send({ code });
+  return req.send({ code, ...(subscriberRef === undefined ? {} : { subscriberRef }) });
 };
 
 describe('V5: GIFT_CARD harcama', () => {
@@ -221,7 +221,7 @@ describe('V5: partner dogrulama ucu', () => {
     expect((await partnerRedeem(marketKey, giftCode)).status).toBe(409);
 
     const billCode = await newVoucher(billOfferId, { subscriberRef: SUBSCRIBER_REF });
-    const bill = await partnerRedeem(gasKey, billCode);
+    const bill = await partnerRedeem(gasKey, billCode, SUBSCRIBER_REF);
     expect(bill.status).toBe(200);
     expect(bill.body.subscriberMask).toBe('****1098');
     expect(JSON.stringify(bill.body)).not.toContain(SUBSCRIBER_REF);
@@ -235,6 +235,71 @@ describe('V5: partner dogrulama ucu', () => {
     const row = await prismaClient.redemption.findUniqueOrThrow({ where: { code: giftCode } });
     expect(row.usedAt).toBeNull();
     expect((await partnerRedeem(marketKey, giftCode)).status).toBe(200);
+  });
+
+  it('UTILITY_BILL: subscriberRef eksik veya yanlis ise genel 404 ve kupon tuketilmez; dogruysa 200', async () => {
+    const code = await newVoucher(billOfferId, { subscriberRef: SUBSCRIBER_REF });
+    const missing = await partnerRedeem(gasKey, code);
+    const wrong = await partnerRedeem(gasKey, code, '111111111111');
+    expect(missing.status).toBe(404);
+    expect(wrong.status).toBe(404);
+    expect(wrong.body).toEqual(missing.body);
+    expect((await partnerRedeem(gasKey, code, 'abc')).status).toBe(422);
+    const row = await prismaClient.redemption.findUniqueOrThrow({ where: { code } });
+    expect(row.usedAt).toBeNull();
+    expect((await partnerRedeem(gasKey, code, SUBSCRIBER_REF)).status).toBe(200);
+    expect((await partnerRedeem(gasKey, code, SUBSCRIBER_REF)).status).toBe(409);
+  });
+
+  it('UTILITY_BILL: yanlis refle sureli/kullanilmis kupon durumu sizdirilmaz (404)', async () => {
+    const code = await newVoucher(billOfferId, { subscriberRef: SUBSCRIBER_REF });
+    await prismaClient.redemption.update({ where: { code }, data: { expiresAt: new Date(Date.now() - 1_000) } });
+    expect((await partnerRedeem(gasKey, code, '111111111111')).status).toBe(404);
+    expect((await partnerRedeem(gasKey, code, SUBSCRIBER_REF)).status).toBe(410);
+  });
+
+  it('GIFT_CARD icin subscriberRef gerekmez; verilse de yok sayilir', async () => {
+    const code = await newVoucher(giftOfferId);
+    expect((await partnerRedeem(marketKey, code, '123456789')).status).toBe(200);
+  });
+
+  it('seed partner basina ayri anahtar uretir: market anahtari dogal gaz kuponunu kullanamaz (404)', async () => {
+    const { derivePartnerKey } = await import('../src/modules/partner/key.ts');
+    const marketDerived = derivePartnerKey(marketKey, 'partner-demo-market');
+    const gasDerived = derivePartnerKey(marketKey, 'partner-demo-dogalgaz');
+    expect(marketDerived).not.toBe(gasDerived);
+    const billCode = await newVoucher(billOfferId, { subscriberRef: SUBSCRIBER_REF });
+    expect((await partnerRedeem(marketDerived, billCode, SUBSCRIBER_REF)).status).toBe(404);
+    expect((await partnerRedeem(marketKey, billCode, SUBSCRIBER_REF)).status).toBe(404);
+    const row = await prismaClient.redemption.findUniqueOrThrow({ where: { code: billCode } });
+    expect(row.usedAt).toBeNull();
+    expect((await partnerRedeem(gasDerived, billCode, SUBSCRIBER_REF)).status).toBe(200);
+  });
+
+  it('ayni anahtar ozeti iki partnere yazilamaz (global tekil)', async () => {
+    const keyHash = sha256(randomBytes(24).toString('hex'));
+    await prismaClient.partnerKey.create({ data: { partnerId: 'partner-demo-market', keyHash } });
+    await expect(
+      prismaClient.partnerKey.create({ data: { partnerId: 'partner-demo-dogalgaz', keyHash } }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('partner-key.mjs demo anahtarini derivePartnerKey ile ayni uretir', async () => {
+    const { derivePartnerKey } = await import('../src/modules/partner/key.ts');
+    const out = execFileSync(process.execPath, ['scripts/partner-key.mjs', 'partner-demo-market'], {
+      cwd: backendDir,
+      env: { ...process.env },
+    }).toString().trim();
+    expect(out).toBe(derivePartnerKey(marketKey, 'partner-demo-market'));
+  });
+
+  it('env: PARTNER_DEMO_KEY kisaysa reddedilir, bos tanimsiz sayilir, bosluk kirpilir', async () => {
+    const { loadEnv } = await import('../src/config/env.ts');
+    const base = { AUTH_SECRET: 'x'.repeat(32) };
+    expect(() => loadEnv({ ...base, PARTNER_DEMO_KEY: 'kisa' })).toThrow(/PARTNER_DEMO_KEY/);
+    expect(loadEnv({ ...base, PARTNER_DEMO_KEY: ' ' }).PARTNER_DEMO_KEY).toBeUndefined();
+    expect(loadEnv(base).PARTNER_DEMO_KEY).toBeUndefined();
+    expect(loadEnv({ ...base, PARTNER_DEMO_KEY: `${marketKey} ` }).PARTNER_DEMO_KEY).toBe(marketKey);
   });
 
   it('suresi dolmus kupon 410', async () => {

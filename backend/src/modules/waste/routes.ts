@@ -7,11 +7,11 @@ import {
   getDeposit,
   getMyDeposits,
   getWasteTypes,
-  getMeLimits,
+  createGetMeLimits,
   createPostDeposit,
   getOperatorDeposits,
-  postVerifyDeposit,
-  postRejectDeposit,
+  createPostVerifyDeposit,
+  createPostRejectDeposit,
 } from './controller.ts';
 
 /** T-12: katalog; T-13: teslim; T-14/T-15: gorevli ve durum gecisleri. */
@@ -25,10 +25,13 @@ export interface WasteRouterOptions {
   maxPendingDeposits?: number;
   /** Varsayilan config/coefficients.json limits.perUser.maxDepositsPerDay; testler gecersiz kilabilir. */
   maxDepositsPerDay?: number;
+  /** Donem sinirlari (gun/hafta/ay) icin saat; varsayilan sistem saati. */
+  clock?: () => Date;
 }
 
 export function createWasteRouter(options: WasteRouterOptions = {}): Router {
   const wasteRouter = Router();
+  const now = options.clock ?? (() => new Date());
   const depositLimiter = ipLimiter(
     options.depositWindowMs ?? DEPOSIT_WINDOW_MS,
     options.depositLimit ?? DEPOSIT_LIMIT,
@@ -44,15 +47,15 @@ export function createWasteRouter(options: WasteRouterOptions = {}): Router {
     '/deposits',
     requireRole('CITIZEN'),
     depositLimiter,
-    createPostDeposit(options.maxPendingDeposits ?? MAX_PENDING_DEPOSITS, options.maxDepositsPerDay),
+    createPostDeposit(options.maxPendingDeposits ?? MAX_PENDING_DEPOSITS, options.maxDepositsPerDay, now),
   );
   // /deposits/me, /deposits/:id'den once tanimlanmali.
-  wasteRouter.get('/me/limits', requireAuth, getMeLimits);
+  wasteRouter.get('/me/limits', requireAuth, createGetMeLimits(now));
   wasteRouter.get('/deposits/me', requireAuth, getMyDeposits);
   wasteRouter.get('/deposits/:id', requireAuth, getDeposit);
 
   wasteRouter.get('/operator/deposits', requireRole('OPERATOR', 'ADMIN'), getOperatorDeposits);
-  wasteRouter.post('/operator/deposits/:id/verify', requireRole('OPERATOR', 'ADMIN'), postVerifyDeposit);
-  wasteRouter.post('/operator/deposits/:id/reject', requireRole('OPERATOR', 'ADMIN'), postRejectDeposit);
+  wasteRouter.post('/operator/deposits/:id/verify', requireRole('OPERATOR', 'ADMIN'), createPostVerifyDeposit(now));
+  wasteRouter.post('/operator/deposits/:id/reject', requireRole('OPERATOR', 'ADMIN'), createPostRejectDeposit(now));
   return wasteRouter;
 }
