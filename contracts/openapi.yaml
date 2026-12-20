@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: WASTE API (Growtogether)
-  version: 0.1.0
+  version: 0.2.0
   description: >
     KodRota 2026 hackathon sozlesmesi. v0.0'da donar; degisiklik icin uc kisinin onayi gerekir.
     Agirliklar istek/yanitta kg (number), veritabaninda tamsayi gram. Emisyon kg CO2e, enerji kWh.
@@ -149,6 +149,118 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { weightKg: { type: number }, receivedAt: { type: string, format: date-time } } } } } }
         "404": { $ref: "#/components/responses/Error" }
+  # --- 0.2.0 (V5, ADR-0010; yalniz ekleme) ---
+  /transparency/days:
+    get:
+      summary: "V5 - Gunluk seffaflik ozeti (girissiz). Yalniz toplamlar ve Merkle kokleri; kisisel veri yok."
+      security: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        "200": { description: "Tarih azalan", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransparencyDay" } } } } }
+  /transparency/days/{date}:
+    get:
+      summary: "V5 - Tek gunun ozeti, koku ve hash zinciri ucu (girissiz)"
+      security: []
+      parameters:
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencyDay" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /transparency/stats:
+    get:
+      summary: "V5 - Kaynakli kamu istatistikleri (config/public-stats.json; kaynak, tarih, lisans)"
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PublicStat" } } } } }
+  /me/receipts:
+    get:
+      summary: "V5 - Kendi defter olaylarim (makbuz ozeti), cursor sayfali"
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ReceiptPage" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /me/receipts/{eventId}:
+    get:
+      summary: "V5 - Makbuz: olay alanlari + taahhut + Merkle kaniti + gunun koku. Gun kapanmadiysa proof null."
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /me/erase:
+    post:
+      summary: "V5 - Verilerimi sil (KVKK md. 7). Kisisel veri silinir/anonimlesir ve user_key silinir; defterdeki taahhutler kimseye baglanamaz. Oturum kapanir."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: string, const: "SIL" } } } } } }
+      responses:
+        "204": { description: Silindi }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /me/loyalty:
+    get:
+      summary: "V5 - Puan bakiyesi, seviye, yakinda dolacak puan (engine hesaplar)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Loyalty" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /orgs:
+    post:
+      summary: "V5 - Kurum olustur; olusturan ORG_ADMIN olur"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrganizationIn" } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Organization" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /orgs/me:
+    get:
+      summary: "V5 - Uyesi oldugum kurumlar"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Membership" } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /orgs/{orgId}/invites:
+    post:
+      summary: "V5 - Davet kodu uret (ORG_ADMIN). Kod yalniz bir kez gosterilir, DB'de ozeti tutulur."
+      parameters: [ { name: orgId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { type: object, required: [code, expiresAt], properties: { code: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /orgs/join:
+    post:
+      summary: "V5 - Davet koduyla kuruma katil"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, minLength: 8, maxLength: 64 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Membership" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{orgId}/dashboard:
+    get:
+      summary: "V5 - Kurum paneli (uye); yalniz VERIFIED, toplu; uye siralamasi takma adla"
+      parameters: [ { name: orgId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OrgDashboard" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /rewards/offers:
+    get:
+      summary: "V5 - Aktif odul teklifleri (kapali devre; nakde cevrilmez, devredilmez)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RewardOffer" } } } } }
+  /rewards/offers/{offerId}/redeem:
+    post:
+      summary: "V5 - Puan harca. Tek transaction: bakiye kontrolu + REDEEM olayi + tek kullanimlik kod. Yetersiz bakiye/stok 409; devre disi tur 422."
+      parameters: [ { name: offerId, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [idempotencyKey], properties: { idempotencyKey: { type: string, minLength: 8, maxLength: 64 } } } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /rewards/redemptions:
+    get:
+      summary: "V5 - Harcamalarim"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Redemption" } } } } }
 components:
   securitySchemes:
     cookieAuth: { type: apiKey, in: cookie, name: waste_session }
@@ -294,3 +406,140 @@ components:
           required: [code, message]
           description: "Yalniz level UNKNOWN iken dolu (INVALID_CAPACITY, UNKNOWN_WASTE_TYPE, INVALID_WEIGHT, INVALID_DATE, MISSING_COEFFICIENT)."
           properties: { code: { type: string }, message: { type: string } }
+    # --- 0.2.0 (V5) ---
+    LedgerEventType: { type: string, enum: [EARN, REDEEM, EXPIRE, ADJUST] }
+    TransparencyDay:
+      type: object
+      required: [date, eventCount, verifiedKg, co2eAvoidedKg, energyKwh, pointsEarned, pointsRedeemed, merkleRoot, lastSeq, lastHash, publishedAt, includesDemoData, coefficientVersion]
+      properties:
+        date: { type: string, format: date }
+        eventCount: { type: integer, minimum: 0 }
+        verifiedKg: { type: number, minimum: 0 }
+        co2eAvoidedKg: { type: number, description: "Tahmini potansiyel" }
+        energyKwh: { type: number, description: "Teorik brut kimyasal enerji" }
+        pointsEarned: { type: integer, minimum: 0 }
+        pointsRedeemed: { type: integer, minimum: 0 }
+        merkleRoot: { type: [string, "null"], description: "hex SHA-256; gun kapanmadiysa null" }
+        lastSeq: { type: [integer, "null"] }
+        lastHash: { type: [string, "null"] }
+        publishedAt: { type: [string, "null"], format: date-time }
+        includesDemoData: { type: boolean }
+        coefficientVersion: { type: string }
+    PublicStat:
+      type: object
+      required: [key, label, value, unit, year, source, sourceUrl, retrievedAt, license]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: number }
+        unit: { type: string }
+        year: { type: integer }
+        source: { type: string }
+        sourceUrl: { type: string, format: uri }
+        retrievedAt: { type: string, format: date }
+        license: { type: string }
+    ReceiptSummary:
+      type: object
+      required: [eventId, seq, type, points, createdAt, day, closed]
+      properties:
+        eventId: { type: string }
+        seq: { type: integer }
+        type: { $ref: "#/components/schemas/LedgerEventType" }
+        points: { type: integer }
+        createdAt: { type: string, format: date-time }
+        day: { type: string, format: date }
+        closed: { type: boolean, description: "Gunun koku yayimlandi mi" }
+    ReceiptPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ReceiptSummary" } }
+        nextCursor: { type: [string, "null"] }
+    Receipt:
+      type: object
+      required: [eventId, seq, type, canonical, commitment, hash, prevHash, day, merkleRoot, proof]
+      properties:
+        eventId: { type: string }
+        seq: { type: integer }
+        type: { $ref: "#/components/schemas/LedgerEventType" }
+        canonical: { type: string, description: "Taahhude giren sabit sirali JSON (kimlik/ad/e-posta icermez)" }
+        commitment: { type: string, description: "HMAC-SHA256(user_key, canonical) hex" }
+        hash: { type: string }
+        prevHash: { type: string }
+        day: { type: string, format: date }
+        merkleRoot: { type: [string, "null"] }
+        proof:
+          type: [array, "null"]
+          description: "Yapraktan koke kardes dugumler; position L/R. Yaprak = SHA-256(0x00 || hash), ic dugum = SHA-256(0x01 || sol || sag)"
+          items: { type: object, required: [position, hash], properties: { position: { type: string, enum: [L, R] }, hash: { type: string } } }
+    Loyalty:
+      type: object
+      required: [balance, level, nextLevel, nextLevelKg, verifiedKg, expiringPoints, expiringAt, coefficientVersion]
+      properties:
+        balance: { type: integer, minimum: 0 }
+        level: { type: string, enum: [FIDAN, FILIZ, AGAC, ORMAN] }
+        nextLevel: { type: [string, "null"], enum: [FILIZ, AGAC, ORMAN, null] }
+        nextLevelKg: { type: [number, "null"] }
+        verifiedKg: { type: number }
+        expiringPoints: { type: integer, minimum: 0 }
+        expiringAt: { type: [string, "null"], format: date-time }
+        coefficientVersion: { type: string }
+    OrganizationType: { type: string, enum: [KAMPUS, BELEDIYE, ISLETME, OKUL, APARTMAN] }
+    OrganizationIn:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        type: { $ref: "#/components/schemas/OrganizationType" }
+    Organization:
+      type: object
+      required: [id, name, type, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/OrganizationType" }
+        createdAt: { type: string, format: date-time }
+    Membership:
+      type: object
+      required: [organization, role, joinedAt]
+      properties:
+        organization: { $ref: "#/components/schemas/Organization" }
+        role: { type: string, enum: [ORG_ADMIN, MEMBER] }
+        joinedAt: { type: string, format: date-time }
+    OrgDashboard:
+      type: object
+      required: [organization, memberCount, verifiedKg, co2eAvoidedKg, energyKwh, points, leaderboard, includesDemoData, coefficientVersion]
+      properties:
+        organization: { $ref: "#/components/schemas/Organization" }
+        memberCount: { type: integer }
+        verifiedKg: { type: number }
+        co2eAvoidedKg: { type: number }
+        energyKwh: { type: number }
+        points: { type: integer }
+        leaderboard: { type: array, items: { type: object, required: [alias, verifiedKg], properties: { alias: { type: string, description: "Takma ad; e-posta degil" }, verifiedKg: { type: number } } } }
+        includesDemoData: { type: boolean }
+        coefficientVersion: { type: string }
+    RewardType: { type: string, enum: [DISCOUNT_CODE, GIFT_CARD, UTILITY_BILL], description: "Faz 1'de yalniz DISCOUNT_CODE etkin; digerleri avukat/EPDK sonrasi" }
+    RewardOffer:
+      type: object
+      required: [id, partnerName, title, description, type, pointCost, stock, validUntil, enabled]
+      properties:
+        id: { type: string }
+        partnerName: { type: string }
+        title: { type: string }
+        description: { type: string }
+        type: { $ref: "#/components/schemas/RewardType" }
+        pointCost: { type: integer, minimum: 1 }
+        stock: { type: integer, minimum: 0 }
+        validUntil: { type: string, format: date-time }
+        enabled: { type: boolean }
+    Redemption:
+      type: object
+      required: [id, offer, pointCost, code, createdAt, eventId]
+      properties:
+        id: { type: string }
+        offer: { $ref: "#/components/schemas/RewardOffer" }
+        pointCost: { type: integer }
+        code: { type: string, description: "Tek kullanimlik indirim kodu" }
+        createdAt: { type: string, format: date-time }
+        eventId: { type: string, description: "Defterdeki REDEEM olayi" }

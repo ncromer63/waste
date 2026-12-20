@@ -105,6 +105,31 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 ---
 
+## V5 · Şeffaf defter, kurum, sadakat (yarışma sonrası; ADR-0010)
+
+Ayrıntı ve test listesi: `docs/sprints/V5.md`.
+
+- [ ] **T-110** (A) Defter: `ledger_event` hash zinciri + `user_key`; doğrulamada EARN olayı.
+- [ ] **T-111** (A) Günlük Merkle kökü + şeffaflık uçları.
+- [ ] **T-112** (A) Makbuz uçları (Merkle kanıtı).
+- [ ] **T-113** (A) `POST /me/erase` kripto-parçalama.
+- [ ] **T-114** (A) Kurum hesabı, üyelik, davet, kurum paneli ucu.
+- [ ] **T-115** (C) Engine: sadakat seviyesi, puan son kullanma.
+- [ ] **T-116** (A) Ödül teklifi + kapalı devre harcama.
+- [ ] **T-117** (A) PostgreSQL profili, indeks, cursor sayfalama.
+- [ ] **T-118** (A) Yük testi, `docs/olcek.md`.
+- [ ] **T-119** (C) `config/public-stats.json` kaynaklı gerçek veri.
+- [ ] **T-120** (B) Tasarım yenileme (etki sayaçları, adım kartları, zaman çizgisi).
+- [ ] **T-121** (B) Bireysel/Kurumsal giriş + kurum paneli.
+- [ ] **T-122** (B) Şeffaflık sayfası + makbuz doğrulama.
+- [ ] **T-123** (B) Cüzdan, rozet, ödül mağazası.
+- [ ] **T-124** (B) Verilerimi sil + KVKK metni.
+- [ ] **T-125** (hepsi) Güvenlik incelemesi, DPIA, avukat soruları.
+
+**Kapı G5:** test listesi yeşil, güvenlik temiz, şeffaflık canlı denendi → `v0.5.0`.
+
+---
+
 ## Test listesi (minimum)
 
 | ID | Senaryo | Beklenen | Sürüm |
