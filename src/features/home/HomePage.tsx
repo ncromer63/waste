@@ -99,41 +99,45 @@ export function HomeImpactSection({
 
   return (
     <section aria-label="Canlı etki sayaçları ve kamu istatistikleri" className="space-y-20">
-      {summary.suppressed ? (
-        <div role="status" className="border-y border-ink/15 py-10">
-          <h2 className="text-3xl font-semibold text-deep">Yeterli katılımcı olunca gösterilir</h2>
-          <p className="mt-2 max-w-xl text-base text-ink/80">
-            Gizlilik eşiği gereği 5’ten az farklı katılımcının bulunduğu dönemlerde toplam sayılar gizlenir. Günlük
-            kayıt özetleri Şeffaflık sayfasında yayımlanmaya devam eder.
-          </p>
-        </div>
-      ) : (
-        <div className="grid items-end gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <p className="font-display text-7xl font-bold leading-none tracking-tight text-brand sm:text-8xl lg:text-9xl">
-              {summary.verifiedKg !== null ? <CountUp inView value={summary.verifiedKg} format={formatKg} /> : '—'}
-            </p>
-            <h2 className="mt-4 max-w-lg text-2xl font-semibold text-deep sm:text-3xl">
-              organik atık çöpe gitmedi; tartıldı ve doğrulandı.
-            </h2>
-            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink/75">
-              {summary.includesDemoData ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
-              {summary.days} kapanmış günün toplamı, katsayı sürümü {summary.coefficientVersion}
-            </p>
-          </div>
-          <dl className="divide-y divide-ink/15 border-y border-ink/15 lg:col-span-5">
-            {rows.map((row) => (
-              <div key={row.label} className="flex items-baseline justify-between gap-4 py-4">
-                <dt className="text-base font-medium text-deep">
-                  {row.label}
-                  <span className="block text-xs font-normal text-ink/75">{row.note}</span>
-                </dt>
-                <dd className="shrink-0 text-xl font-semibold tabular-nums text-deep sm:text-2xl">{row.value}</dd>
+      <div className="bleed bg-soil text-white">
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:pb-28 sm:pt-16">
+          {summary.suppressed ? (
+            <div role="status">
+              <h2 className="text-4xl font-semibold">Yeterli katılımcı olunca gösterilir</h2>
+              <p className="mt-3 max-w-xl text-base text-white/85">
+                Gizlilik eşiği gereği 5’ten az farklı katılımcının bulunduğu dönemlerde toplam sayılar gizlenir. Günlük
+                kayıt özetleri Şeffaflık sayfasında yayımlanmaya devam eder.
+              </p>
+            </div>
+          ) : (
+            <div className="grid items-end gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <p className="depth-in font-display text-7xl font-bold leading-none tracking-tight text-accent sm:text-9xl">
+                  {summary.verifiedKg !== null ? <CountUp inView value={summary.verifiedKg} format={formatKg} /> : '—'}
+                </p>
+                <h2 className="mt-5 max-w-lg text-2xl font-semibold sm:text-3xl">
+                  organik atık çöpe gitmedi; tartıldı ve doğrulandı.
+                </h2>
+                <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-white/85">
+                  {summary.includesDemoData ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
+                  {summary.days} kapanmış günün toplamı, katsayı sürümü {summary.coefficientVersion}
+                </p>
               </div>
-            ))}
-          </dl>
+              <dl className="divide-y divide-white/20 border-y border-white/20 lg:col-span-5">
+                {rows.map((row) => (
+                  <div key={row.label} className="flex items-baseline justify-between gap-4 py-4">
+                    <dt className="text-base font-medium">
+                      {row.label}
+                      <span className="block text-xs font-normal text-white/80">{row.note}</span>
+                    </dt>
+                    <dd className="shrink-0 font-display text-2xl font-semibold tabular-nums text-gold-bright">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Turkiye baglami: kaynakli kamu istatistikleri */}
       {stats.length > 0 ? (
@@ -225,19 +229,22 @@ export function HomePage() {
         <GrowScene />
       </section>
 
-      <div className="space-y-24 pt-10 sm:space-y-32 sm:pt-14">
-        <div className="space-y-10 empty:hidden">
-          <InstallCard />
-          <QrShareCard />
-        </div>
-
-        <div>
-          {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
-          {loading ? (
-            <LoadingState compact label="Canlı etki verileri yükleniyor…" />
-          ) : data ? (
+      <div className="space-y-24 sm:space-y-32">
+        <div className="space-y-20">
+          {data ? (
             <HomeImpactSection summary={data.summary} stats={data.stats} />
-          ) : null}
+          ) : (
+            <div className="bleed min-h-96 bg-soil px-4 py-12">
+              <div className="mx-auto max-w-6xl">
+                {loading ? <LoadingState compact label="Canlı etki verileri yükleniyor…" /> : null}
+              </div>
+            </div>
+          )}
+          {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
+          <div className="space-y-10 empty:hidden">
+            <InstallCard />
+            <QrShareCard />
+          </div>
         </div>
 
         {/* Uc adim: gercek bir sira oldugu icin cizgiyle baglanir */}

@@ -12,15 +12,15 @@ import type {
 import { Icon, type IconName } from './Icon.tsx';
 
 const STATUS_META: Record<DepositStatus, { label: string; icon: IconName; className: string }> = {
-  PENDING: { label: 'BEKLİYOR', icon: 'clock', className: 'border-gold/30 bg-gold-soft text-gold' },
-  VERIFIED: { label: 'DOĞRULANDI', icon: 'circle-check', className: 'border-brand/30 bg-brand text-white' },
-  REJECTED: { label: 'REDDEDİLDİ', icon: 'circle-x', className: 'border-danger/30 bg-danger/10 text-danger' },
+  PENDING: { label: 'Tartım bekliyor', icon: 'clock', className: 'text-gold' },
+  VERIFIED: { label: 'Doğrulandı', icon: 'circle-check', className: 'text-brand' },
+  REJECTED: { label: 'Reddedildi', icon: 'circle-x', className: 'text-danger' },
 };
 
 export function StatusBadge({ status }: { status: DepositStatus }) {
   const meta = STATUS_META[status];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.className}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold ${meta.className}`}>
       <Icon name={meta.icon} className="h-3.5 w-3.5" />
       {meta.label}
     </span>
@@ -30,7 +30,7 @@ export function StatusBadge({ status }: { status: DepositStatus }) {
 export function DemoBadge({ label = 'DEMO' }: { label?: string }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-deep/20 bg-support px-2.5 py-0.5 text-xs font-semibold tracking-wide text-deep"
+      className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-deep/25 bg-white px-1.5 text-xs font-semibold text-deep"
       title="Sentetik veya simülasyon verisi"
     >
       {label}
@@ -49,7 +49,7 @@ const SOURCE_LABELS: Record<WeightSource, string> = {
 
 export function WeightSourceBadge({ source }: { source: WeightSource }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-ink/15 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink">
+    <span className="text-ink/75">
       {SOURCE_LABELS[source]}
     </span>
   );

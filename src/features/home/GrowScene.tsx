@@ -55,6 +55,7 @@ const MESSAGES = [
 
 /**
  * Ana sayfanin sahnesi: kabuk topraga duser, filiz buyur, dorduncude evin isigi yanar.
+ * Kaydirinca kamera topraga dalar ve sayfa yerin altindaki sayilarla surer (styles.css, scene-dive).
  * Sus amaclidir; gercek teslim, puan veya enerji hesabi degildir.
  */
 export function GrowScene() {
@@ -71,13 +72,14 @@ export function GrowScene() {
   const done = stage === SCRAPS.length;
 
   return (
-    <div className="grow-scene bleed relative" data-stage={stage}>
+    <div className="scene-dive bleed">
+    <div className="grow-scene relative" data-stage={stage}>
       <svg
         viewBox="0 0 1200 420"
         preserveAspectRatio="xMidYMax slice"
         aria-hidden="true"
         fill="none"
-        className="absolute inset-0 h-full w-full"
+        className="scene-back absolute inset-0 h-full w-full"
       >
         {/* Marka kilavuzundaki tepe kivrimlari */}
         <path d="M0 214C170 130 330 150 520 190s360 10 680-76v300H0Z" fill="var(--color-hill-far)" />
@@ -87,6 +89,14 @@ export function GrowScene() {
         <Tree x={1040} base={214} scale={1.35} />
         <Tree x={975} base={222} scale={0.9} />
 
+      </svg>
+      <svg
+        viewBox="0 0 1200 420"
+        preserveAspectRatio="xMidYMax slice"
+        aria-hidden="true"
+        fill="none"
+        className="scene-front absolute inset-0 h-full w-full"
+      >
         {/* Ev */}
         <g>
           <path d="M706 178h84v62h-84z" fill="var(--color-white)" />
@@ -103,6 +113,7 @@ export function GrowScene() {
         <path d="M0 250c200-26 400-16 600-12s400 6 600-18v200H0Z" fill="var(--color-accent)" />
         <path d="M0 262c200-26 400-16 600-12s400 6 600-18v200H0Z" fill="var(--color-forest)" />
         <path d="M0 330c180-22 380 14 600 4s420-30 600-6v100H0Z" fill="var(--color-soil)" />
+        <path d="M-600 419h2400v600H-600z" fill="var(--color-soil)" />
         <g fill="var(--color-leaf)" opacity="0.5">
           <circle cx="90" cy="300" r="7" /><circle cx="232" cy="318" r="4" /><circle cx="352" cy="292" r="5" />
           <circle cx="452" cy="368" r="6" /><circle cx="880" cy="290" r="6" /><circle cx="985" cy="312" r="4" />
@@ -155,7 +166,7 @@ export function GrowScene() {
         </g>
       </svg>
 
-      <div className="absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4">
+      <div className="scene-controls absolute inset-x-0 top-0 flex flex-col items-center gap-1 px-4">
         <div className="flex h-18 items-center justify-center gap-1.5 sm:h-20 sm:gap-4">
           {done ? (
             <button
@@ -194,6 +205,7 @@ export function GrowScene() {
         </p>
       </div>
       <p className="absolute bottom-3 right-4 text-xs text-white/75">Temsilî çizim</p>
+    </div>
     </div>
   );
 }

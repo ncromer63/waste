@@ -145,7 +145,7 @@ export function DepositPage() {
                   {wasteTypes.map((wt) => (
                     <label
                       key={wt.id}
-                      className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${
+                      className={`press flex min-h-14 cursor-pointer transition items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${
                         wasteTypeId === wt.id
                           ? 'border-brand bg-support'
                           : 'border-ink/15 bg-canvas hover:border-brand/40'
@@ -159,11 +159,10 @@ export function DepositPage() {
                         onChange={() => setWasteTypeId(wt.id)}
                         className="sr-only"
                       />
-                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
-                          wasteTypeId === wt.id ? 'bg-brand text-white' : 'bg-white text-brand'
-                        }`}>
-                        <Icon name={WASTE_ICONS[wt.code] ?? 'leaf'} className="h-5 w-5" />
-                      </span>
+                      <Icon
+                        name={WASTE_ICONS[wt.code] ?? 'leaf'}
+                        className={`h-7 w-7 shrink-0 transition ${wasteTypeId === wt.id ? 'scale-110 text-brand' : 'text-leaf'}`}
+                      />
                       <span className="min-w-0 flex-1 font-medium text-deep">{wt.name}</span>
                       <span className="shrink-0 text-xs font-semibold text-gold">{wt.pointFactor} WP/kg</span>
                     </label>
@@ -220,7 +219,7 @@ export function DepositPage() {
                       setDeclaredWeight(kg);
                       setWeightError(null);
                     }}
-                    className={`min-h-11 rounded-2xl border text-sm font-semibold transition ${
+                    className={`press min-h-11 rounded-2xl border text-sm font-semibold transition ${
                       declaredWeight === kg
                         ? 'border-brand bg-brand text-white'
                         : 'border-ink/15 bg-white text-deep hover:border-brand/40 hover:bg-support'
@@ -250,7 +249,6 @@ export function DepositPage() {
             <div className="rounded-2xl border border-dashed border-gold/40 bg-gold-soft/70 p-4">
               <div className="flex items-center justify-between text-xs font-medium text-ink/75">
                 <span>Tahmini Puan (Normal kalite)</span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-deep">TAHMİNİ</span>
               </div>
               <div className="mt-1.5 text-2xl font-semibold tracking-tight text-gold">
                 {estimatedPointsNormal !== null ? `~${formatPoints(estimatedPointsNormal)}` : '—'}
@@ -291,11 +289,11 @@ export function DepositPage() {
                 description="İlk teslim kaydınızı bu sayfadaki formdan oluşturabilirsiniz."
               />
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-ink/10 overflow-hidden rounded-[var(--radius-card)] border border-ink/10 bg-white shadow-[var(--shadow-card)]">
                 {deposits.map((d) => (
                   <article
                     key={d.id}
-                    className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
+                    className="px-5 py-5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -319,19 +317,19 @@ export function DepositPage() {
                     {d.status === 'PENDING' ? <DepositJourney status="PENDING" /> : null}
 
                     {d.status === 'VERIFIED' ? (
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/10 pt-3 text-xs">
+                      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
                         {d.co2eAvoidedKg != null ? (
-                          <span className="rounded-full bg-support px-2.5 py-1 font-semibold text-brand">
+                          <span className="font-semibold text-brand">
                             Önlenen: {formatCo2e(d.co2eAvoidedKg)} (tahmini)
                           </span>
                         ) : null}
                         {d.points != null ? (
-                          <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold">
+                          <span className="order-first font-display text-lg font-semibold text-gold">
                             +{formatPoints(d.points)}
                           </span>
                         ) : null}
                         {d.energyKwh != null ? (
-                          <span className="rounded-full bg-sprout-soft px-2.5 py-1 text-sprout">
+                          <span className="text-sprout">
                             {formatKwh(d.energyKwh)} (örnek katsayı)
                           </span>
                         ) : null}

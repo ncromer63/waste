@@ -32,6 +32,8 @@
   --text-xs--line-height: 1.5;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.55;
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
   --radius-card: 1.25rem;
   --radius-action: 0.875rem;
   --shadow-card: 0 1px 2px rgb(24 44 37 / 0.04), 0 10px 28px -16px rgb(24 44 37 / 0.12);
@@ -116,6 +118,26 @@ body {
     min-height: 2.75rem;
   }
 
+  /* Basma dalgasi (src/app/press.ts). Bosta gorunmez. */
+  :is(a, button).rounded-action,
+  .press {
+    overflow: clip;
+    position: relative;
+  }
+  :is(a, button).rounded-action::after,
+  .press::after {
+    background: currentColor;
+    border-radius: 50%;
+    content: "";
+    height: var(--press-size, 0);
+    left: var(--press-x, 0);
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    top: var(--press-y, 0);
+    width: var(--press-size, 0);
+  }
+
   :is(header, footer) a {
     align-items: center;
     display: inline-flex;
@@ -142,7 +164,7 @@ body {
 
   /* Basinca hafif geri bildirim; dokunus algilandi hissi verir. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(button:not(:disabled), a.rounded-full, a.rounded-action, header a, footer a):active {
+    :is(button:not(:disabled), a.rounded-full, a.rounded-action, label.press, header a, footer a):active {
       scale: 0.97;
     }
   }
@@ -221,11 +243,22 @@ body {
   }
 }
 
-/* Uygulamanin imza yuzeyi: logodaki koyu yesil, arkasindan filiz isigi. */
+/* Telefonda onay penceresi alttan gelir; tuslar basparmaga yakin kalir. */
+@media (max-width: 639px) {
+  .dialog-panel {
+    transition: translate 320ms cubic-bezier(0.32, 0.72, 0, 1);
+
+    @starting-style {
+      opacity: 1;
+      scale: 1;
+      translate: 0 100%;
+    }
+  }
+}
+
+/* Uygulamanin imza yuzeyi: logodaki koyu yesil. */
 .forest-panel {
   background:
-    radial-gradient(60% 90% at 88% 8%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 70%),
-    radial-gradient(50% 80% at 8% 100%, color-mix(in srgb, var(--color-brand) 85%, transparent), transparent 75%),
     var(--color-forest);
 }
 
@@ -246,6 +279,23 @@ body {
 /* Sayfa ve kutlama girisleri: kisa, bir kez. fill-mode yok; bitince fixed pencereyi hapsetmez. */
 .page-enter {
   animation: rise 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Telefonda sekmeler yan yana durur; sayfa, gidilen sekmenin tarafindan gelir. */
+@media (max-width: 1023px) {
+  .page-enter[data-dir="ileri"] { animation-name: from-right; }
+  .page-enter[data-dir="geri"] { animation-name: from-left; }
+}
+
+@keyframes from-right { from { opacity: 0; transform: translateX(28px); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(-28px); } }
+
+/* Secilen sekmenin simgesi bir kez hafifce ziplar. */
+.tab-pop {
+  animation: tab-pop 380ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes tab-pop {
+  35% { transform: translateY(-3px) scale(1.12); }
 }
 
 .loading-fade {
@@ -330,7 +380,14 @@ body {
 .grow-scene {
   height: clamp(22rem, 35vw, 38rem);
   container-type: size;
+  overflow: clip;
+  background: linear-gradient(var(--color-canvas) 60%, var(--color-soil) 60%);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Dalista sahnenin alti toprak kalsin. */
+.scene-front {
+  overflow: visible;
 }
 
 .scrap {
@@ -446,10 +503,49 @@ body {
     .step-needle { animation-name: needle; animation-range: entry 60% cover 50%; transform-box: fill-box; transform-origin: center bottom; }
     .step-coin { animation-name: coin; animation-range: entry 40% cover 40%; }
     .receipt-paper { animation-name: print; animation-range: entry 10% cover 45%; }
+    /* Kamera dalisi: sahne sabitlenir, on katman buyuyup yukari kayar, arka tepeler geride kalir. */
+    .scene-dive {
+      --dive: 45svh;
+      background: var(--color-soil);
+      view-timeline: --dive block;
+      view-timeline-inset: 4rem 0px;
+    }
+    /* Sabit kalma payi dolguyla degil kutuyla verilir; sticky dolguyu saymaz. */
+    .scene-dive::after {
+      content: "";
+      display: block;
+      height: var(--dive);
+    }
+    .scene-dive .grow-scene {
+      position: sticky;
+      top: 4rem;
+    }
+    .scene-back,
+    .scene-front,
+    .scene-controls {
+      animation: linear both;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+      animation-timeline: --dive;
+      transform-origin: 50% 85%;
+    }
+    .scene-front { animation-name: dive-front; }
+    .scene-back { animation-name: dive-back; }
+    .scene-controls { animation-name: dive-controls; }
+    .depth-in {
+      animation: depth-in linear both;
+      animation-range: entry 0% entry 100%;
+      animation-timeline: view();
+      transform-origin: 0 100%;
+    }
     .rise-plant { animation-name: grow-up; animation-range: entry 20% entry 100%; transform-origin: bottom; }
   }
 }
 
+/* %48: sabit kalma payinin sonu. Sahne ekrandan cikana dek dalmis halde bekler. */
+@keyframes dive-front { 48%, to { transform: translateY(-48%) scale(1.9); } }
+@keyframes dive-back { 48%, to { transform: translateY(-12%) scale(1.2); } }
+@keyframes dive-controls { 15% { opacity: 0; visibility: visible; } 16%, to { opacity: 0; visibility: hidden; } }
+@keyframes depth-in { from { opacity: 0.2; transform: scale(0.8); } }
 @keyframes line-down { from { transform: scaleY(0); } }
 @keyframes lid { from { transform: none; } 45% { transform: rotate(24deg); } to { transform: none; } }
 @keyframes drop { from { transform: translateY(-14px); } 70%, to { transform: translateY(44px); } 60% { opacity: 1; } 75%, to { opacity: 0; } }
@@ -463,4 +559,18 @@ body {
 /* Makbuzun yirtik alt kenari. */
 .receipt-paper {
   clip-path: polygon(0 0, 100% 0, 100% 97%, 95% 100%, 90% 97%, 85% 100%, 80% 97%, 75% 100%, 70% 97%, 65% 100%, 60% 97%, 55% 100%, 50% 97%, 45% 100%, 40% 97%, 35% 100%, 30% 97%, 25% 100%, 20% 97%, 15% 100%, 10% 97%, 5% 100%, 0 97%);
+}
+
+@media (hover: hover) {
+  .scrap:not([data-dropped]) {
+    transition:
+      transform 620ms cubic-bezier(0.5, 0, 0.75, 0.4),
+      opacity 140ms linear 480ms,
+      translate 220ms cubic-bezier(0.23, 1, 0.32, 1),
+      rotate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .scrap:not([data-dropped]):hover {
+    rotate: -8deg;
+    translate: 0 -5px;
+  }
 }

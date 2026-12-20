@@ -95,7 +95,7 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
             className="h-3 w-full overflow-hidden rounded-full bg-support"
           >
             <div
-              className="grow-x h-full rounded-full bg-gradient-to-r from-brand to-leaf"
+              className="grow-x h-full rounded-full bg-leaf"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -207,14 +207,14 @@ export function LimitsCard({ limits }: { limits: MyLimits }) {
 /** Makbuz satiri. Puan isareti sunucudan gelen degerin kendisinden alinir (harcama negatif gelir). */
 export function ReceiptRow({ item }: { item: ReceiptSummary }) {
   return (
-    <article className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-ink/10 bg-white p-4 shadow-[var(--shadow-card)]">
+    <article className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-deep">{EVENT_TYPE_LABELS[item.type]}</span>
           <span className="font-mono text-xs text-ink/75">#{item.seq}</span>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-              item.closed ? 'bg-support text-brand' : 'bg-ink/5 text-ink/75'
+            className={`text-xs font-medium ${
+              item.closed ? 'text-brand' : 'text-ink/75'
             }`}
           >
             {item.closed ? 'Kesinleşti' : 'Gün sonunda kesinleşir'}
@@ -337,7 +337,7 @@ export function WalletPage() {
 
               <div
                 role="note"
-                className="rounded-2xl border border-brand/20 bg-support/65 p-3.5 text-xs font-medium text-deep"
+                className="text-sm text-ink/80"
               >
                 Makbuz size ait işlem ayrıntısı içerir; paylaşırsanız görünür.
               </div>
@@ -351,9 +351,11 @@ export function WalletPage() {
                 />
               ) : (
                 <div className="space-y-2.5">
-                  {allReceipts.map((item) => (
-                    <ReceiptRow key={item.eventId} item={item} />
-                  ))}
+                  <div className="divide-y divide-ink/10 overflow-hidden rounded-[var(--radius-card)] border border-ink/10 bg-white shadow-[var(--shadow-card)]">
+                    {allReceipts.map((item) => (
+                      <ReceiptRow key={item.eventId} item={item} />
+                    ))}
+                  </div>
 
                   {moreError ? <ErrorAlert message={moreError} /> : null}
 

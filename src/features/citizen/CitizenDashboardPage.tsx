@@ -98,7 +98,7 @@ export function CitizenDashboardPage() {
             <section className="space-y-4 lg:col-span-2">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-semibold tracking-tight text-deep">Son Teslimlerim</h2>
-                <Link to="/teslim" className="inline-flex min-h-11 items-center sm:min-h-7 inline-block py-1.5 text-xs font-semibold text-brand underline hover:text-deep">
+                <Link to="/teslim" className="inline-flex min-h-11 items-center sm:min-h-7 text-xs font-semibold text-brand underline hover:text-deep">
                   Tümünü gör / yeni oluştur
                 </Link>
               </div>
@@ -111,11 +111,11 @@ export function CitizenDashboardPage() {
                   actionLabel="İlk Teslimi Oluştur"
                 />
               ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-ink/10 overflow-hidden rounded-[var(--radius-card)] border border-ink/10 bg-white shadow-[var(--shadow-card)]">
                   {data.deposits.slice(0, RECENT_COUNT).map((d) => (
                     <article
                       key={d.id}
-                      className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]"
+                      className="px-5 py-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
@@ -166,7 +166,7 @@ export function CitizenDashboardPage() {
                         </div>
                         <div className="text-ink/75">{formatDateTime(tx.createdAt)}</div>
                       </div>
-                      <span className="rounded-full bg-gold-soft px-2.5 py-1 font-semibold text-gold tabular-nums">
+                      <span className="font-display text-lg font-semibold tabular-nums text-gold">
                         {formatSignedPoints(tx.type === 'EARN' ? tx.amount : -Math.abs(tx.amount))}
                       </span>
                     </li>

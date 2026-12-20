@@ -61,13 +61,14 @@ export function StoreOfferCard({
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-2.5 text-xs font-semibold text-brand">
-            <span className={`grid h-10 w-10 place-items-center rounded-xl ${offer.enabled ? 'bg-gold-soft text-gold' : 'bg-ink/5 text-ink/75'}`}>
-              <Icon name={offer.enabled ? REWARD_ICONS[offer.type] : 'lock'} className="h-5 w-5" />
-            </span>
+          <span className="flex items-center gap-2 text-sm font-semibold text-brand">
+            <Icon
+              name={offer.enabled ? REWARD_ICONS[offer.type] : 'lock'}
+              className={`h-6 w-6 ${offer.enabled ? 'text-gold' : 'text-ink/75'}`}
+            />
             {offer.partnerName}
           </span>
-          <span className="rounded-full border border-ink/10 bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink/80">
+          <span className="text-xs text-ink/80">
             {REWARD_TYPE_LABELS[offer.type]}
           </span>
         </div>
@@ -321,7 +322,7 @@ export function StorePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="page-title">
-            Puanlarınızı Yerel Faydaya Dönüştürün
+            Ödül mağazası
           </h1>
           <p className="mt-2 text-sm text-ink/80 max-w-2xl">
             Doğrulanmış organik atık teslimlerinden kazandığınız puanlarla indirim kodu, hediye çeki veya fatura
@@ -341,7 +342,7 @@ export function StorePage() {
 
       <div
         role="note"
-        className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-4 text-xs text-ink/80 shadow-[var(--shadow-card)]"
+        className="border-y border-ink/10 py-3 text-sm text-ink/80"
       >
         <strong className="font-semibold text-deep">Kullanım Koşulu: </strong>
         Puanlar nakde çevrilmez, devredilmez, 12 ay geçerlidir.
@@ -431,9 +432,9 @@ export function StorePage() {
           ref={dialogRef}
           tabIndex={-1}
           onKeyDown={handleDialogKeyDown}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-deep/55 sm:items-center p-4 outline-none"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-deep/55 outline-none sm:items-center sm:p-4"
         >
-          <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
+          <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-t-[var(--radius-card)] bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-b-[var(--radius-card)]">
             <div>
               <p className="text-xs font-semibold text-brand">
                 {attempt.offer.partnerName}

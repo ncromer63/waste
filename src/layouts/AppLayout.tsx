@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
@@ -67,6 +67,13 @@ export function AppLayout() {
   const navLinks = getNavLinks(user?.role ?? null);
   const tabs = navLinks.filter((item) => !item.desktopOnly);
   const activeTab = tabs.findIndex((item) => item.to === pathname);
+
+  // Gecis yonu sekme sirasindan cikar. Ilk acilista ve sekme disi sayfalarda yon yoktur.
+  const [visit, setVisit] = useState<{ tab: number; path: string; dir?: 'ileri' | 'geri' }>({ tab: activeTab, path: pathname });
+  if (visit.path !== pathname) {
+    const known = visit.tab >= 0 && activeTab >= 0;
+    setVisit({ tab: activeTab, path: pathname, dir: known ? (activeTab > visit.tab ? 'ileri' : 'geri') : undefined });
+  }
 
   useEffect(() => {
     document.title = `${PAGE_TITLES[pathname] ?? 'Sayfa bulunamadı'} · WASTE`;
@@ -146,7 +153,7 @@ export function AppLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `${item.desktopOnly ? 'hidden lg:flex' : 'flex'} min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap pb-1.5 pt-1 text-xs font-medium tracking-tight transition-colors lg:flex-none lg:rounded-full lg:px-3 lg:py-1.5 lg:text-sm lg:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  `${item.desktopOnly ? 'hidden lg:flex' : 'flex'} press min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap pb-1.5 pt-1 text-xs font-medium tracking-tight transition-colors lg:flex-none lg:rounded-full lg:px-3 lg:py-1.5 lg:text-sm lg:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     isActive
                       ? 'font-semibold text-brand lg:bg-support lg:font-medium'
                       : 'text-ink/80 hover:bg-ink/5 hover:text-deep'
@@ -154,7 +161,7 @@ export function AppLayout() {
                 }
               >
                 <span
-                  className="relative grid h-7 w-12 place-items-center lg:hidden"
+                  className={`relative grid h-7 w-12 place-items-center lg:hidden ${pathname === item.to ? 'tab-pop' : ''}`}
                 >
                   <Icon name={item.icon} className="h-5 w-5" />
                 </span>
@@ -212,7 +219,7 @@ export function AppLayout() {
         ) : null}
         {/* Mod (DEMO/Canli) degisince sayfa yeniden baglanir; ilk acilista DEMO'da yuklenen veri canliya gecince kalmaz. */}
         <div key={mode}>
-          <div key={pathname} className="page-enter">
+          <div key={pathname} data-dir={visit.dir} className="page-enter">
             <Outlet />
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { Icon } from './Icon.tsx';
+import { PlantArt } from './PlantArt.tsx';
 
 /** Bekleme kisa surerse hic gorunmez. Sayfa boyu yer tutar ki icerik gelince alt kisim ziplamasin. */
 export function LoadingState({
@@ -48,9 +49,7 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-[var(--radius-card)] border border-dashed border-ink/15 bg-support/50 p-8 text-center">
-      <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-full bg-white text-brand">
-        <Icon name="inbox" className="h-5 w-5" />
-      </span>
+      <PlantArt level="FIDAN" className="mx-auto mb-2 h-20 w-24" />
       <Heading className="text-base font-semibold text-deep">{title}</Heading>
       <p className="mx-auto mt-1.5 max-w-md text-sm text-ink/75">{description}</p>
       {actionTo && actionLabel ? (
