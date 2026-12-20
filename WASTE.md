@@ -579,8 +579,8 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [ ] **T-00** (hepsi, 15 dk) `WASTE.md` okunur. Yığın ve kapsam itirazı varsa şimdi; sonra değişmez.
 - [x] **T-01** (A) `npm install` (kökte), `package-lock.json` commit; `npm run check` yeşil; `GET /api/v1/health` 200. Kanıt (2026-12-19, N-6): temiz klonda `scripts/setup.ps1` (`npm ci`) 23 sn, health `{"status":"ok"}`; `npm run check` 180/180 (a/V2-entegrasyon 3ea6ad1).
 - [x] **T-02** (A) `npm run db:migrate` ile ilk migration; şema hazır (`backend/prisma/schema.prisma`). Kanıt: temiz klonda migration 2/2 uygulandı (`init`, `scale_reading`), seed çalıştı, giriş 200.
-- [ ] **T-03** (B) `npm run dev:frontend` açılıyor; marka renkleri ve proxy hazır; logolar `frontend/public/brand/` içine kopyalanır.
-- [ ] **T-04** (C) Engine testleri (`npm test -w backend`) yeşil; katsayılar gözden geçirilir.
+- [x] **T-03** (B) `npm run dev:frontend` açılıyor; marka renkleri ve proxy hazır; logolar `frontend/public/brand/` içine kopyalanır. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): Vite 5173 açılıyor, /api proxy 3000'e gidiyor, logo görünüyor.
+- [x] **T-04** (C) Engine testleri (`npm test -w backend`) yeşil; katsayılar gözden geçirilir. Kanıt (2026-12-20): engine testleri E-01…E-11 yeşil (backend 218/218).
 - [x] **T-05** (C) `npm run db:seed` çalışıyor: 3 atık türü, 2 nokta, 3 demo kullanıcı.
 - [ ] **T-06** (hepsi, 15 dk) `contracts/openapi.yaml` gözden geçirilir ve **dondurulur**.
 
@@ -597,15 +597,15 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [x] **T-15** Koşullu güncelleme: sadece PENDING doğrulanır/reddedilir; aksi 409. Kanıt: a/V1-entegrasyon, `npm run check` yeşil; canlı: görevli doğrular, ikinci doğrulama 409.
 
 **B**
-- [ ] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme.
-- [ ] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri).
-- [ ] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe).
+- [x] **T-20** Giriş / kayıt ekranları, rol bazlı yönlendirme. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): giriş sonrası vatandaş /vatandas, görevli /gorevli, yönetici /yonetim.
+- [x] **T-21** Teslim oluştur formu, teslim geçmişi (durum etiketleri). Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): 4 kg teslim oluşturuldu (PENDING), geçmişte durum etiketleri.
+- [x] **T-22** Görevli paneli: bekleyen liste, doğrula (kg + kalite + kaynak) ve reddet (gerekçe). Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): tart + doğrula (3,85 kg, 55 WP), gerekçeyle ret (3 karakterden kısa engelli).
 - [ ] **T-23** Boş, yükleniyor, hata durumları; çift tıklama engeli.
-- [ ] **T-24** `/kvkk` aydınlatma metni sayfası ve kayıt ekranında bağlantı; teslim formunda "yenilebilir gıdayı atık olarak teslim etmeyin" uyarısı.
+- [x] **T-24** `/kvkk` aydınlatma metni sayfası ve kayıt ekranında bağlantı; teslim formunda "yenilebilir gıdayı atık olarak teslim etmeyin" uyarısı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): altbilgide KVKK bağlantısı, teslim formunda yenilebilir gıda uyarısı.
 
 **C**
-- [ ] **T-30** Engine: `reward.engine.ts`, `climate.engine.ts`, `energy.engine.ts` + birim testleri (E-01…E-05).
-- [ ] **T-31** API testleri (Supertest): A-01…A-06.
+- [x] **T-30** Engine: `reward.engine.ts`, `climate.engine.ts`, `energy.engine.ts` + birim testleri (E-01…E-05). Kanıt (2026-12-20): E-01…E-05 testleri yeşil (T-96 sonucu).
+- [x] **T-31** API testleri (Supertest): A-01…A-06. Kanıt (2026-12-20): A-01…A-04, A-06 testleri yeşil; A-05 canlı (T-96 sonucu).
 - [ ] **T-32** (P1, sadece parçalar S0'da eldeyse) ESP32 + HX711 kalibrasyonu. **S12'de çalışmıyorsa bırakılır.**
 
 **Dinlenme:** C, S5–S7 arası.
@@ -619,12 +619,12 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [x] **T-41** `GET /me/summary`, `GET /rewards/transactions`.
 
 **B**
-- [ ] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı.
-- [ ] **T-51** Teslim formunda tahmini puan gösterimi (sunucudan gelen katsayıyla).
-- [ ] **T-52** DEMO / SIMULATED etiketleri; "puanın parasal değeri yoktur" notu.
+- [x] **T-50** Vatandaş ana sayfası: **önlenen CO₂e büyük sayı**, puan, kg, kWh, son teslimler; "tahmini potansiyel" ve kaynak satırı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): CO₂e büyük sayı, puan, kg, kWh, son teslimler, kaynak satırı; değerler /me/summary ile aynı.
+- [x] **T-51** Teslim formunda tahmini puan gösterimi (sunucudan gelen katsayıyla). Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): formda tahmini puan (~36 WP, 3 kg kahve posası).
+- [x] **T-52** DEMO / SIMULATED etiketleri; "puanın parasal değeri yoktur" notu. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): DEMO etiketleri ve "puanların parasal değeri yoktur" notu.
 
 **C**
-- [ ] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08).
+- [x] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08). Kanıt (2026-12-20): A-07, A-08 testleri yeşil; arayüzde çift doğrulama 409.
 - [x] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`). (10 VERIFIED + 10 EARN, 270cf04)
 - [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı.
 
@@ -640,9 +640,9 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 - [x] **T-72** (P1) `POST /scale/readings`, `GET /scale/latest` (cihaz anahtarı ile).
 
 **B**
-- [ ] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı.
+- [x] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): kartlar + tür dağılımı grafiği; 64,85 kg / 36,94 kg CO₂e / 52,6 kWh = /admin/dashboard.
 - [ ] **T-81** Mobil görünüm ve kontrast kontrolü.
-- [ ] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi.
+- [x] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): "Tartıdan al" ESP32 okumasını (3,85 kg) getirip kaynağı SCALE yaptı.
 
 **C**
 - [x] **T-90** Demo seed verisinin son hali; uçtan uca elle deneme. (oncelik demosu: Kafeterya HIGH, Yemekhane MEDIUM; smoke 19/19, 270cf04)
@@ -654,7 +654,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 ### V4 · Kararlı sürüm (S17–S20)
 
 - [ ] **T-95** (A, B) Sadece hata düzeltme; her düzeltmeden sonra demo akışı baştan.
-- [ ] **T-96** (C) Test listesinin tamamı çalıştırılır; sonuç bu dosyanın sonuna yazılır.
+- [x] **T-96** (C) Test listesinin tamamı çalıştırılır; sonuç bu dosyanın sonuna yazılır. Kanıt (2026-12-20): sonuç dosyanın sonunda.
 - [ ] **T-97** (C) README ile temiz klasörde sıfırdan kurulum.
 - [ ] **T-98** (C) Yedek: demo akışının ekran kaydı; gerçek ekran görüntüleri `WASTE.pptx` slayt 07 ve 08'e.
 
