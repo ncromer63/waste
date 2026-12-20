@@ -2,8 +2,15 @@ import { AppError, Errors } from '../../shared/errors.ts';
 import { prisma } from '../../shared/db.ts';
 import { gToKg, kgToG, kwhToWh, m3ToL, whToKwh } from '../../shared/units.ts';
 import { loadCoefficients } from '../../config/coefficients.ts';
-import { EngineError, estimateDeposit } from '../../engine/index.ts';
+import {
+  allocatePointedKg,
+  EngineError,
+  estimateDeposit,
+  isRepeatVerifyAnomaly,
+  isReviewNoteMissing,
+} from '../../engine/index.ts';
 import type { AuthUser } from '../../middleware/auth.ts';
+import type { Prisma } from '@prisma/client';
 import { runLedgerTransaction } from '../ledger/repository.ts';
 import { appendEvent } from '../ledger/service.ts';
 import {
@@ -21,6 +28,8 @@ import {
   insertDepositDecisionAudit,
   updateDepositEstimate,
   insertDepositEarn,
+  insertAuditEntry,
+  countVerifiedByOperatorSince,
   type DepositDecision,
   type CollectionPointRow,
   type DepositRow,
@@ -38,6 +47,7 @@ import {
   type WasteTypeOut,
 } from './schemas.ts';
 import { parseOutput } from '../../shared/output.ts';
+import { assertDailyDepositRoom, currentPeriods, readUsedKg } from './limits.ts';
 
 // Modul yuklenirken dogrulanir; gecersiz katsayilarla sunucu baslamaz.
 const coefficients = loadCoefficients();
@@ -70,6 +80,8 @@ function toDepositOut(r: DepositRow): DepositOut {
     collectionPoint: toCollectionPointOut(r.point),
     declaredWeightKg: gToKg(r.declaredWeightG),
     verifiedWeightKg: gramToKgOrNull(r.verifiedWeightG),
+    pointedKg: gramToKgOrNull(r.pointedWeightG),
+    capped: r.pointedWeightG !== null && r.verifiedWeightG !== null && r.pointedWeightG < r.verifiedWeightG,
     quality: r.quality,
     weightSource: r.weightSource,
     status: r.status,
@@ -98,9 +110,11 @@ export async function createDeposit(
   user: AuthUser,
   input: DepositIn,
   maxPendingDeposits = MAX_PENDING_DEPOSITS,
+  maxDepositsPerDay?: number,
 ): Promise<DepositOut> {
   await assertActiveRefs(input);
   const row = await prisma.$transaction(async (tx) => {
+    await assertDailyDepositRoom(tx, user.id, maxDepositsPerDay);
     if ((await countPendingDeposits(tx, user.id)) >= maxPendingDeposits) {
       throw new AppError(429, 'RATE_LIMITED', 'Cok fazla bekleyen teslim. Gorevli onayini bekleyin.');
     }
@@ -144,6 +158,73 @@ function throwIfAlreadyDecided(status: string): void {
   if (status === 'REJECTED') throw Errors.alreadyRejected();
 }
 
+type VerifiedDecision = Extract<DepositDecision, { status: 'VERIFIED' }>;
+type Tx = Prisma.TransactionClient;
+
+function estimateWithLimits(
+  codeOfType: string,
+  savedWeightKg: number,
+  decision: VerifiedDecision,
+  pointedKg: number,
+) {
+  try {
+    return estimateDeposit(coefficients, codeOfType, savedWeightKg, decision.quality, pointedKg);
+  } catch (error) {
+    if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
+    throw error;
+  }
+}
+
+/** Anomali kayitlari: engelleme yok, yalniz AuditLog (kisisel veri yok). */
+async function recordVerifyAudits(tx: Tx, actorId: string, row: DepositRow, hasReviewNote: boolean): Promise<void> {
+  if (hasReviewNote) {
+    await insertAuditEntry(tx, { actorId, action: 'DEPOSIT_REVIEW_NOTE', entityType: 'Deposit', entityId: row.id });
+  }
+  const sameDay = await countVerifiedByOperatorSince(tx, row.userId, actorId, currentPeriods().day);
+  if (isRepeatVerifyAnomaly(sameDay, coefficients.limits)) {
+    await insertAuditEntry(tx, { actorId, action: 'ANOMALY', entityType: 'User', entityId: row.userId });
+  }
+}
+
+async function applyVerification(tx: Tx, actor: AuthUser, row: DepositRow, decision: VerifiedDecision): Promise<DepositRow> {
+  // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
+  const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
+  const used = await readUsedKg(tx, row.userId, currentPeriods());
+  const { pointedKg } = allocatePointedKg(savedWeightKg, used, coefficients.limits.perUser);
+  const estimate = estimateWithLimits(row.wasteType.code, savedWeightKg, decision, pointedKg);
+  const updated = await updateDepositEstimate(tx, row.id, {
+    points: estimate.points,
+    pointedWeightG: kgToG(estimate.pointedKg),
+    co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
+    methaneL: m3ToL(estimate.methaneM3),
+    energyWh: kwhToWh(estimate.energyKwh),
+    coefficientVersion: estimate.coefficientVersion,
+  });
+  const ledgerEvent = await appendEvent(tx, {
+    userId: updated.userId,
+    type: 'EARN',
+    co2eAvoidedG: updated.co2eAvoidedG ?? 0,
+    energyWh: updated.energyWh ?? 0,
+    isDemo: updated.isDemo,
+    points: estimate.points,
+    grams: kgToG(decision.verifiedWeightKg),
+    coefficientVersion: estimate.coefficientVersion,
+  });
+  await insertDepositEarn(tx, row.id, updated.userId, estimate.points, ledgerEvent.seq);
+  await recordVerifyAudits(tx, actor.id, updated, decision.reviewNote !== undefined);
+  return updated;
+}
+
+function assertReviewNote(decision: VerifiedDecision): void {
+  if (isReviewNoteMissing(decision.verifiedWeightKg, decision.reviewNote, coefficients.limits)) {
+    throw new AppError(
+      422,
+      'REVIEW_NOTE_REQUIRED',
+      `${coefficients.limits.singleDepositReviewKg} kg ustu teslimde en az ${coefficients.limits.reviewNoteMinChars} karakterlik inceleme notu gerekir.`,
+    );
+  }
+}
+
 async function decideDeposit(user: AuthUser, id: string, decision: DepositDecision): Promise<DepositOut> {
   const operatorId = operatorIdFor(user);
   return runLedgerTransaction(async (tx) => {
@@ -156,33 +237,9 @@ async function decideDeposit(user: AuthUser, id: string, decision: DepositDecisi
       throw Errors.notFound('Teslim');
     }
     if (decision.status === 'VERIFIED') {
-      // DB'ye yazilan gram yuvarlamasiyla ayni agirlik verilir; yeniden hesaplama tutarli kalir.
-      const savedWeightKg = gToKg(kgToG(decision.verifiedWeightKg));
-      let estimate;
-      try {
-        estimate = estimateDeposit(coefficients, row.wasteType.code, savedWeightKg, decision.quality);
-      } catch (error) {
-        if (error instanceof EngineError) throw new AppError(422, error.code, error.message);
-        throw error;
-      }
-      row = await updateDepositEstimate(tx, id, {
-        points: estimate.points,
-        co2eAvoidedG: kgToG(estimate.co2eAvoidedKg),
-        methaneL: m3ToL(estimate.methaneM3),
-        energyWh: kwhToWh(estimate.energyKwh),
-        coefficientVersion: estimate.coefficientVersion,
-      });
-      const ledgerEvent = await appendEvent(tx, {
-        userId: row.userId,
-        type: 'EARN',
-        co2eAvoidedG: row.co2eAvoidedG ?? 0,
-        energyWh: row.energyWh ?? 0,
-        isDemo: row.isDemo,
-        points: estimate.points,
-        grams: kgToG(decision.verifiedWeightKg),
-        coefficientVersion: estimate.coefficientVersion,
-      });
-      await insertDepositEarn(tx, id, row.userId, estimate.points, ledgerEvent.seq);
+      // 409/404 once; not eksikligi transaction'i geri alir (teslim PENDING kalir).
+      assertReviewNote(decision);
+      row = await applyVerification(tx, user, row, decision);
     }
     await insertDepositDecisionAudit(tx, user.id, id, decision.status);
     return toDepositOut(row);
@@ -195,6 +252,7 @@ export function verifyDeposit(user: AuthUser, id: string, input: VerifyIn): Prom
     verifiedWeightKg: input.verifiedWeightKg,
     quality: input.quality,
     weightSource: input.weightSource,
+    ...(input.reviewNote ? { reviewNote: input.reviewNote } : {}),
   });
 }
 

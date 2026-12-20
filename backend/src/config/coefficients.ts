@@ -42,6 +42,26 @@ const LoyaltySchema = z
     { message: 'loyalty.levels artan sirada olmali' },
   );
 
+const LimitsSchema = z.object({
+  max_weight_kg: positive,
+  utcOffsetMinutes: z.number().int().min(-720).max(840),
+  singleDepositReviewKg: positive,
+  reviewNoteMinChars: z.number().int().positive(),
+  operatorSameUserVerifyPerDay: z.number().int().positive(),
+  perUser: z
+    .object({
+      maxDepositsPerDay: z.number().int().positive(),
+      maxPointKgPerDay: positive,
+      maxPointKgPerWeek: positive,
+      maxPointKgPerMonth: positive,
+    })
+    .refine(
+      (u) => u.maxPointKgPerDay <= u.maxPointKgPerWeek && u.maxPointKgPerWeek <= u.maxPointKgPerMonth,
+      { message: 'limits.perUser kg sinirlari gun <= hafta <= ay olmali' },
+    ),
+  note: z.string(),
+});
+
 const CoefficientsSchema = z.object({
   version: z.string().min(1),
   climate: z.object({
@@ -66,7 +86,7 @@ const CoefficientsSchema = z.object({
       }),
     )
     .min(1),
-  limits: z.object({ max_weight_kg: positive }),
+  limits: LimitsSchema,
   collection_priority: CollectionPrioritySchema,
   loyalty: LoyaltySchema,
 });

@@ -39,6 +39,7 @@ export interface DepositRow {
   userId: string;
   declaredWeightG: number;
   verifiedWeightG: number | null;
+  pointedWeightG: number | null;
   quality: string | null;
   weightSource: string | null;
   status: string;
@@ -69,6 +70,44 @@ export function findActiveCollectionPointById(id: string): Promise<{ id: string 
 
 export function countPendingDeposits(tx: Prisma.TransactionClient, userId: string): Promise<number> {
   return tx.deposit.count({ where: { userId, status: 'PENDING' } });
+}
+
+/** Gunluk teslim siniri: bekleyen ve dogrulanan teslimler (reddedilenler sayilmaz). */
+export function countDepositsSince(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  since: Date,
+): Promise<number> {
+  return tx.deposit.count({
+    where: { userId, status: { in: ['PENDING', 'VERIFIED'] }, createdAt: { gte: since } },
+  });
+}
+
+/** Donem kullanimi: dogrulama aninda puana esas alinan gramlar. */
+export async function findPointedSince(
+  db: Prisma.TransactionClient,
+  userId: string,
+  since: Date,
+): Promise<{ at: Date; pointedWeightG: number }[]> {
+  const rows = await db.deposit.findMany({
+    where: { userId, status: 'VERIFIED', verifiedAt: { gte: since }, pointedWeightG: { not: null } },
+    select: { verifiedAt: true, pointedWeightG: true },
+  });
+  return rows.flatMap((r) =>
+    r.verifiedAt && r.pointedWeightG !== null ? [{ at: r.verifiedAt, pointedWeightG: r.pointedWeightG }] : [],
+  );
+}
+
+/** Ayni gorevlinin ayni kullanicinin teslimlerini bugun kac kez dogruladigi. */
+export function countVerifiedByOperatorSince(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  operatorId: string,
+  since: Date,
+): Promise<number> {
+  return tx.deposit.count({
+    where: { userId, verifiedById: operatorId, status: 'VERIFIED', verifiedAt: { gte: since } },
+  });
 }
 
 export function insertDeposit(
@@ -125,7 +164,13 @@ export function findOperatorDeposits(
 }
 
 export type DepositDecision =
-  | { status: 'VERIFIED'; verifiedWeightKg: number; quality: VerifyIn['quality']; weightSource: VerifyIn['weightSource'] }
+  | {
+      status: 'VERIFIED';
+      verifiedWeightKg: number;
+      quality: VerifyIn['quality'];
+      weightSource: VerifyIn['weightSource'];
+      reviewNote?: string;
+    }
   | { status: 'REJECTED'; rejectReason: string };
 
 export function updatePendingDeposit(
@@ -144,11 +189,13 @@ export function updatePendingDeposit(
             verifiedWeightG: kgToG(decision.verifiedWeightKg),
             quality: decision.quality,
             weightSource: decision.weightSource,
+            reviewNote: decision.reviewNote ?? null,
           }
         : decision),
       verifiedById: actorId,
       verifiedAt: new Date(),
       points: decision.status === 'REJECTED' ? 0 : null,
+      pointedWeightG: null,
       co2eAvoidedG: null,
       methaneL: null,
       energyWh: null,
@@ -162,6 +209,7 @@ export function updateDepositEstimate(
   id: string,
   data: {
     points: number;
+    pointedWeightG: number;
     co2eAvoidedG: number;
     methaneL: number;
     energyWh: number;
@@ -210,4 +258,12 @@ export function insertDepositDecisionAudit(
   return tx.auditLog.create({
     data: { actorId, entityId, entityType: 'Deposit', action: `DEPOSIT_${status}` },
   });
+}
+
+/** Kisisel veri yok: yalniz eylem kodu ve kayit kimligi. */
+export function insertAuditEntry(
+  tx: Prisma.TransactionClient,
+  entry: { actorId: string; action: string; entityType: string; entityId: string },
+) {
+  return tx.auditLog.create({ data: entry });
 }

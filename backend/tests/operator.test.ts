@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 // Gecici, kendi kendine yeten veritabani: migrate + seed, sonra uygulama yuklenir.
 const tmpDir = mkdtempSync(join(tmpdir(), 'waste-operator-'));
@@ -72,6 +72,11 @@ beforeAll(async () => {
   ).id;
 }, 120_000);
 
+beforeEach(async () => {
+  // Gunluk/haftalik puan siniri tests/limits.test.ts icinde sinanir; bu dosya her teste temiz kota ile baslar.
+  await prismaClient.deposit.updateMany({ data: { pointedWeightG: null } });
+});
+
 afterAll(async () => {
   await prismaClient?.$disconnect();
   rmSync(tmpDir, { recursive: true, force: true });
@@ -88,6 +93,7 @@ const verifyBody = (over: Record<string, unknown> = {}) => ({
   verifiedWeightKg: 12,
   quality: 'good',
   weightSource: 'MANUAL',
+  reviewNote: 'Tartiyla teyit edildi, esik ustu teslim.',
   ...over,
 });
 

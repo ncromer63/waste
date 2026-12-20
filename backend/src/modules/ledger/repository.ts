@@ -109,9 +109,9 @@ export function findLedgerSeqsByDays(days: readonly string[]): Promise<Array<{ s
 
 export function findDistinctPastLedgerDays(beforeDay: string): Promise<Array<{ day: string }>> {
   return prisma.$queryRaw<Array<{ day: string }>>`
-    SELECT DISTINCT e.day FROM LedgerEvent e
+    SELECT DISTINCT e.day FROM "LedgerEvent" e
     WHERE e.day < ${beforeDay}
-      AND NOT EXISTS (SELECT 1 FROM DailyRoot r WHERE r.day = e.day)
+      AND NOT EXISTS (SELECT 1 FROM "DailyRoot" r WHERE r.day = e.day)
     ORDER BY e.day ASC
   `;
 }

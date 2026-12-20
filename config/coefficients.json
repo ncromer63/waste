@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-19.2",
+  "version": "2026-12-20.1",
   "climate": {
     "method": "Landfill baseline vs dry anaerobic digestion with curing",
     "unit": "MTCO2E per US short ton",
@@ -21,7 +21,15 @@
     { "code": "COFFEE", "name": "Kahve posası", "point_factor": 12, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" },
     { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
   ],
-  "limits": { "max_weight_kg": 50 },
+  "limits": {
+    "max_weight_kg": 50,
+    "utcOffsetMinutes": 180,
+    "singleDepositReviewKg": 8,
+    "reviewNoteMinChars": 10,
+    "operatorSameUserVerifyPerDay": 5,
+    "perUser": { "maxDepositsPerDay": 3, "maxPointKgPerDay": 10, "maxPointKgPerWeek": 35, "maxPointKgPerMonth": 100 },
+    "note": "Kotuye kullanim ust sinirlari (ADR-0010); gun/hafta/ay Europe/Istanbul (UTC+3, yaz saati yok) takvimidir."
+  },
   "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45, "wait_cap_hours": 48, "energy_cap_kwh": 100 },
   "loyalty": {
     "expiryMonths": 12,

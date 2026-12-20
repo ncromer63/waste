@@ -76,6 +76,7 @@ interface VerifiedSeedSummary {
 }
 
 // T-61: Son 7 gunde 09:00-18:00 arasi sabit 10 dogrulanmis demo teslimi.
+// Gunluk 10 kg / haftalik 35 kg puan sinirini asmayacak sekilde dagitilmistir (ADR-0010).
 const VERIFIED_DEMO_DEPOSITS: readonly VerifiedDemoSpec[] = [
   { id: 'demo-dep-v01', daysAgo: 7, hour: 10, minute: 15, weightKg: 2.4, quality: 'good' },
   { id: 'demo-dep-v02', daysAgo: 6, hour: 11, minute: 30, weightKg: 3.1, quality: 'normal' },
@@ -85,7 +86,7 @@ const VERIFIED_DEMO_DEPOSITS: readonly VerifiedDemoSpec[] = [
   { id: 'demo-dep-v06', daysAgo: 4, hour: 17, minute: 10, weightKg: 5.0, quality: 'good' },
   { id: 'demo-dep-v07', daysAgo: 3, hour: 10, minute: 40, weightKg: 1.2, quality: 'normal' },
   { id: 'demo-dep-v08', daysAgo: 2, hour: 14, minute: 15, weightKg: 3.7, quality: 'good' },
-  { id: 'demo-dep-v09', daysAgo: 2, hour: 17, minute: 30, weightKg: 6.5, quality: 'low' },
+  { id: 'demo-dep-v09', daysAgo: 3, hour: 15, minute: 30, weightKg: 6.5, quality: 'low' },
   { id: 'demo-dep-v10', daysAgo: 1, hour: 11, minute: 0, weightKg: 2.2, quality: 'normal' },
 ];
 
@@ -198,6 +199,7 @@ async function seedVerifiedDeposits(
       pointId: point.id,
       declaredWeightG: weightG,
       verifiedWeightG: weightG,
+      pointedWeightG: kgToG(estimate.pointedKg),
       quality: item.quality,
       weightSource: 'SIMULATED',
       status: 'VERIFIED',

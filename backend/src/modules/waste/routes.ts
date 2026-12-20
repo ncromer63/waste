@@ -7,6 +7,7 @@ import {
   getDeposit,
   getMyDeposits,
   getWasteTypes,
+  getMeLimits,
   createPostDeposit,
   getOperatorDeposits,
   postVerifyDeposit,
@@ -22,6 +23,8 @@ export interface WasteRouterOptions {
   depositLimit?: number;
   depositWindowMs?: number;
   maxPendingDeposits?: number;
+  /** Varsayilan config/coefficients.json limits.perUser.maxDepositsPerDay; testler gecersiz kilabilir. */
+  maxDepositsPerDay?: number;
 }
 
 export function createWasteRouter(options: WasteRouterOptions = {}): Router {
@@ -41,9 +44,10 @@ export function createWasteRouter(options: WasteRouterOptions = {}): Router {
     '/deposits',
     requireRole('CITIZEN'),
     depositLimiter,
-    createPostDeposit(options.maxPendingDeposits ?? MAX_PENDING_DEPOSITS),
+    createPostDeposit(options.maxPendingDeposits ?? MAX_PENDING_DEPOSITS, options.maxDepositsPerDay),
   );
   // /deposits/me, /deposits/:id'den once tanimlanmali.
+  wasteRouter.get('/me/limits', requireAuth, getMeLimits);
   wasteRouter.get('/deposits/me', requireAuth, getMyDeposits);
   wasteRouter.get('/deposits/:id', requireAuth, getDeposit);
 

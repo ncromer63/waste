@@ -8,6 +8,8 @@ const operatorValidationOptions = {
   errorMap: () => ({ message: 'Gecersiz veya eksik deger.' }),
 };
 
+import { getMyLimits } from './limits.ts';
+
 export const getWasteTypes: RequestHandler = async (_req, res) => {
   res.json(await listWasteTypes());
 };
@@ -16,10 +18,10 @@ export const getCollectionPoints: RequestHandler = async (_req, res) => {
   res.json(await listCollectionPoints());
 };
 
-export function createPostDeposit(maxPendingDeposits: number): RequestHandler {
+export function createPostDeposit(maxPendingDeposits: number, maxDepositsPerDay?: number): RequestHandler {
   return async (req, res) => {
     const input = depositInSchema.parse(req.body);
-    res.status(201).json(await createDeposit(req.user!, input, maxPendingDeposits));
+    res.status(201).json(await createDeposit(req.user!, input, maxPendingDeposits, maxDepositsPerDay));
   };
 }
 
@@ -45,4 +47,8 @@ export const postVerifyDeposit: RequestHandler = async (req, res) => {
 export const postRejectDeposit: RequestHandler = async (req, res) => {
   const input = rejectInSchema.parse(req.body, operatorValidationOptions);
   res.json(await rejectDeposit(req.user!, String(req.params.id), input));
+};
+
+export const getMeLimits: RequestHandler = async (req, res) => {
+  res.json(await getMyLimits(req.user!));
 };

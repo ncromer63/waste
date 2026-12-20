@@ -86,6 +86,8 @@ model Deposit {
   pointId            String
   declaredWeightG    Int
   verifiedWeightG    Int?
+  pointedWeightG     Int? // puana esas gram (sinir sonrasi); verifiedWeightG gercek agirlik
+  reviewNote         String? // 8 kg ustu teslimlerde gorevli notu
   quality            String? // good | normal | low
   weightSource       String? // MANUAL | SCALE | SIMULATED
   status             String    @default("PENDING") // PENDING | VERIFIED | REJECTED
@@ -107,6 +109,7 @@ model Deposit {
   transactions PointTransaction[]
 
   @@index([userId, createdAt])
+  @@index([userId, status, verifiedAt])
   @@index([pointId, status])
   @@index([status, verifiedAt])
 }

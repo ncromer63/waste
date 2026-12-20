@@ -14,6 +14,15 @@ export type {
   PriorityLevelReason,
   PriorityResult,
 } from './priority.engine.ts';
+export {
+  allocatePointedKg,
+  isRepeatVerifyAnomaly,
+  isReviewNoteMissing,
+  periodStarts,
+  remainingKg,
+  usedKgByPeriod,
+} from './limits.engine.ts';
+export type { PeriodStarts, PointAllocation, PointedEntry, UsedKg } from './limits.engine.ts';
 export { computeLoyalty } from './loyalty.engine.ts';
 export type {
   LoyaltyInput,
@@ -28,14 +37,18 @@ export function estimateDeposit(
   wasteTypeCode: string,
   verifiedWeightKg: number,
   quality: Quality,
+  pointedKg: number = verifiedWeightKg,
 ): DepositEstimate {
   assertWeight(verifiedWeightKg, coefficients.limits.max_weight_kg);
+  if (!Number.isFinite(pointedKg) || pointedKg < 0 || pointedKg > verifiedWeightKg) {
+    throw new EngineError('INVALID_WEIGHT', 'Puanlanan agirlik 0 ile dogrulanan agirlik arasinda olmali.');
+  }
   const type = coefficients.waste_types.find((t) => t.code === wasteTypeCode);
   if (!type) throw new EngineError('UNKNOWN_WASTE_TYPE', `Bilinmeyen atik turu: ${wasteTypeCode}`);
 
   const methaneM3 = calculateMethaneM3(verifiedWeightKg, type.ts, type.vs, type.bmp);
   return {
-    points: calculatePoints(verifiedWeightKg, type.point_factor, quality, coefficients.quality_multipliers),
+    points: calculatePoints(pointedKg, type.point_factor, quality, coefficients.quality_multipliers),
     co2eAvoidedKg: calculateAvoidedCo2eKg(
       verifiedWeightKg,
       coefficients.climate.factors[type.climate_factor_key],
@@ -44,5 +57,6 @@ export function estimateDeposit(
     methaneM3,
     energyKwh: calculateEnergyKwh(methaneM3, coefficients.energy.methane_lhv_kwh_per_m3),
     coefficientVersion: coefficients.version,
+    pointedKg,
   };
 }

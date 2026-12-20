@@ -42,7 +42,8 @@ beforeAll(async () => {
   const db = await import('../src/shared/db.ts');
   const { hashToken, newToken, SESSION_COOKIE } = await import('../src/middleware/auth.ts');
   prisma = db.prisma;
-  app = createApp();
+  // Gunluk teslim siniri tests/limits.test.ts icinde sinanir.
+  app = createApp({ maxDepositsPerDay: 1000 });
 
   async function sessionFor(userId: string): Promise<string> {
     const token = newToken();

@@ -51,6 +51,8 @@ export const verifyInSchema = z.object({
   weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']),
   // Sozlesmede var; mevcut Deposit semasinda saklanacak notes alani yok.
   notes: z.string().max(300).optional(),
+  // Esigin ustundeki teslimlerde zorunlu (uzunluk esigi config/coefficients.json limits).
+  reviewNote: z.string().trim().max(300).optional(),
 });
 export type VerifyIn = z.infer<typeof verifyInSchema>;
 
@@ -70,6 +72,8 @@ export const depositOutSchema = z.object({
   collectionPoint: collectionPointOutSchema,
   declaredWeightKg: z.number(),
   verifiedWeightKg: z.number().nullable(),
+  pointedKg: z.number().nullable(),
+  capped: z.boolean(),
   quality: z.enum(['good', 'normal', 'low']).nullable(),
   weightSource: z.enum(['MANUAL', 'SCALE', 'SIMULATED']).nullable(),
   status: depositStatusSchema,
@@ -83,3 +87,13 @@ export const depositOutSchema = z.object({
   verifiedAt: z.string().nullable(),
 });
 export type DepositOut = z.infer<typeof depositOutSchema>;
+
+/** contracts/openapi.yaml: Limits. GET /me/limits */
+const periodUsageSchema = z.object({ usedKg: z.number(), maxKg: z.number() });
+export const limitsOutSchema = z.object({
+  day: periodUsageSchema.extend({ deposits: z.number().int(), maxDeposits: z.number().int() }),
+  week: periodUsageSchema,
+  month: periodUsageSchema,
+  coefficientVersion: z.string(),
+});
+export type LimitsOut = z.infer<typeof limitsOutSchema>;

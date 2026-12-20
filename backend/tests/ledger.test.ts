@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   computeCommitment,
   computeEventHash,
@@ -84,6 +84,11 @@ beforeAll(async () => {
     await prisma.collectionPoint.findFirstOrThrow({ where: { operatorId: operator.id, active: true } })
   ).id;
 }, 120_000);
+
+beforeEach(async () => {
+  // Gunluk/haftalik puan siniri tests/limits.test.ts icinde sinanir; bu dosya her teste temiz kota ile baslar.
+  await prismaClient.deposit.updateMany({ data: { pointedWeightG: null } });
+});
 
 afterAll(async () => {
   await prismaClient?.$disconnect();

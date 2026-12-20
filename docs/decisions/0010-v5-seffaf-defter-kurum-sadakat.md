@@ -63,6 +63,15 @@ Kısıtlar (araştırmada doğrulandı veya işaretlendi):
 - Kamu istatistiği (TÜİK belediye atık istatistikleri vb.) `config/public-stats.json` içinde **kaynak, tarih, lisans** alanlarıyla; şeffaflık sayfasında "Türkiye bağlamı" olarak gösterilir. Kaynağı doğrulanmayan sayı girilmez.
 - Kullanıcı verisi gerçek pilot kullanımıyla oluşur; demo verisi `isDemo` ile işaretli kalır.
 
+### 8. Kötüye kullanım sınırları (2026-12-20)
+- Gerekçe: Türkiye'de Depozito Yönetim Sistemi (DOS) başında bazı kişilerin toplu şişe toplayıp aynı otomata yüzlerce şişe atmaya çalıştığı haberleri var; puanlı sistemler toplu/sahte teslime açıktır. TÜİK 2024: kişi başı 1,09 kg/gün belediye atığı (`config/public-stats.json`); 4 kişilik hanenin organik payı ~2-3 kg/gün. Sınırlar hane gerçekliğine göre konur; üstü puan kazandırmaz.
+- Değerler `config/coefficients.json` `limits` altındadır (koda sabit yazılmaz; `coefficientVersion` 2026-12-20.1): kullanıcı başı günde 3 teslim (PENDING + VERIFIED), puanlanan kg için günlük 10 / haftalık 35 / aylık 100. Gün, ISO haftası (pazartesi) ve ay Europe/Istanbul takvimidir (UTC+3, yaz saati yok; ofset `utcOffsetMinutes`).
+- Doğrulamada ağırlık kaydı aynen tutulur, CO2e ve enerji gerçek ağırlıktan hesaplanır (şeffaflık); **puan** yalnız `min(doğrulanan, günlük kalan, haftalık kalan, aylık kalan)` kg için verilir. Hesap yalnız `backend/src/engine/limits.engine.ts` içindedir; servis kullanılmış miktarı okur. Hak dolunca teslim VERIFIED kalır, puan 0 olur. Deposit'te `pointedWeightG` ve `capped` (türetilir) gösterilir.
+- Tek teslim 8 kg'ı aşarsa görevli `reviewNote` (en az 10 karakter) girmeden doğrulayamaz (422 `REVIEW_NOTE_REQUIRED`); AuditLog'a `DEPOSIT_REVIEW_NOTE` yazılır (kişisel veri yok, not metni Deposit'te).
+- Aynı görevli aynı kullanıcının teslimlerini günde 5'ten fazla doğrularsa AuditLog'a `ANOMALY` kaydı düşer; engelleme yoktur.
+- Kullanıcı kendi durumunu `GET /me/limits` ile görür.
+- Bilinen sınır: sınırlar hesap bazlıdır; birden çok hesap açan kişi hesap başı hakla devam edebilir. Hesap açma doğrulaması (e-posta/kurum) V5 sonrası konudur.
+
 ## Sonuçlar
 
 - Olumlu: şeffaflık (değiştirilemezlik kanıtı) kişisel veri ifşa etmeden sağlanır; silme hakkı korunur; Faz 2'ye taşınabilir.

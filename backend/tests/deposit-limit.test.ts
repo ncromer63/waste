@@ -87,7 +87,7 @@ beforeEach(async () => {
   // Seed demo gecmisi (T-61) EARN kayitlari icerir: once defter, sonra teslimler.
   await prismaClient.pointTransaction.deleteMany({ where: { userId: citizenId } });
   await prismaClient.deposit.deleteMany({ where: { userId: citizenId } });
-  app = createApp({ depositLimit: 3 });
+  app = createApp({ depositLimit: 3, maxDepositsPerDay: 1000 });
 });
 
 describe('Teslim sinirlari', () => {
@@ -106,7 +106,7 @@ describe('Teslim sinirlari', () => {
   });
 
   it.each(['REJECTED', 'VERIFIED'])('iki PENDING tavani, %s sonrasi tekrar teslim', async (status) => {
-    app = createApp({ maxPendingDeposits: 2 });
+    app = createApp({ maxPendingDeposits: 2, maxDepositsPerDay: 1000 });
     const first = await post(citizenCookie, body());
     expect(first.status).toBe(201);
     expect((await post(citizenCookie, body())).status).toBe(201);
@@ -123,7 +123,7 @@ describe('Teslim sinirlari', () => {
   });
 
   it('eszamanli istekler PENDING tavanini asmaz', async () => {
-    app = createApp({ maxPendingDeposits: 5 });
+    app = createApp({ maxPendingDeposits: 5, maxDepositsPerDay: 1000 });
     // 10 esZamanli istek: tam 5 kabul, 5 red; 500 (SQLITE_BUSY) olmamali.
     const results = await Promise.all(Array.from({ length: 10 }, () => post(citizenCookie, body())));
     const statuses = results.map((res) => res.status);

@@ -35,6 +35,23 @@ export interface LoyaltyCoefficients {
   note: string;
 }
 
+export interface PerUserLimits {
+  maxDepositsPerDay: number;
+  maxPointKgPerDay: number;
+  maxPointKgPerWeek: number;
+  maxPointKgPerMonth: number;
+}
+
+export interface LimitsCoefficients {
+  max_weight_kg: number;
+  utcOffsetMinutes: number;
+  singleDepositReviewKg: number;
+  reviewNoteMinChars: number;
+  operatorSameUserVerifyPerDay: number;
+  perUser: PerUserLimits;
+  note: string;
+}
+
 export interface Coefficients {
   version: string;
   climate: {
@@ -47,7 +64,7 @@ export interface Coefficients {
   energy: { methane_lhv_kwh_per_m3: number; note: string };
   quality_multipliers: Record<Quality, number>;
   waste_types: WasteTypeCoefficients[];
-  limits: { max_weight_kg: number };
+  limits: LimitsCoefficients;
   collection_priority: CollectionPriorityCoefficients;
   loyalty: LoyaltyCoefficients;
 }
@@ -58,6 +75,8 @@ export interface DepositEstimate {
   methaneM3: number;
   energyKwh: number;
   coefficientVersion: string;
+  /** Puana esas alinan kg (gunluk/haftalik/aylik sinirdan sonra). */
+  pointedKg: number;
 }
 
 export class EngineError extends Error {

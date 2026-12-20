@@ -63,6 +63,7 @@ paths:
         "201": { description: Olusturuldu (PENDING), content: { application/json: { schema: { $ref: "#/components/schemas/Deposit" } } } }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { description: "DAILY_DEPOSIT_LIMIT (gunluk teslim siniri) veya RATE_LIMITED (cok fazla bekleyen teslim)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /deposits/me:
     get:
       summary: Kendi teslimlerim (yeniden eskiye)
@@ -95,7 +96,7 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { description: "DEPOSIT_ALREADY_VERIFIED veya DEPOSIT_ALREADY_REJECTED", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
-        "422": { $ref: "#/components/responses/Error" }
+        "422": { description: "VALIDATION_ERROR veya REVIEW_NOTE_REQUIRED (8 kg ustu teslimde reviewNote en az 10 karakter)", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /operator/deposits/{id}/reject:
     post:
       summary: Gerekceli ret; puan 0
@@ -206,6 +207,12 @@ paths:
         "204": { description: Silindi }
         "401": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /me/limits:
+    get:
+      summary: "V5 - Kotuye kullanim sinirlari: gunluk/haftalik/aylik kullanilan puanlanan kg (ADR-0010)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Limits" } } } }
+        "401": { $ref: "#/components/responses/Error" }
   /me/loyalty:
     get:
       summary: "V5 - Puan bakiyesi, seviye, yakinda dolacak puan (engine hesaplar)"
@@ -333,15 +340,18 @@ components:
         quality: { $ref: "#/components/schemas/Quality" }
         weightSource: { $ref: "#/components/schemas/WeightSource" }
         notes: { type: string, maxLength: 300 }
+        reviewNote: { type: string, maxLength: 300, description: "verifiedWeightKg 8 kg ustundeyse zorunlu, en az 10 karakter (config limits)" }
     Deposit:
       type: object
-      required: [id, wasteType, collectionPoint, declaredWeightKg, status, isDemo, createdAt]
+      required: [id, wasteType, collectionPoint, declaredWeightKg, capped, status, isDemo, createdAt]
       properties:
         id: { type: string }
         wasteType: { $ref: "#/components/schemas/WasteType" }
         collectionPoint: { $ref: "#/components/schemas/CollectionPoint" }
         declaredWeightKg: { type: number }
         verifiedWeightKg: { type: [number, "null"] }
+        pointedKg: { type: [number, "null"], description: "Puana esas alinan kg (gunluk/haftalik/aylik sinir sonrasi)" }
+        capped: { type: boolean, description: "true ise puan sinir nedeniyle verifiedWeightKg yerine pointedKg uzerinden verildi" }
         quality: { oneOf: [ { $ref: "#/components/schemas/Quality" }, { type: "null" } ] }
         weightSource: { oneOf: [ { $ref: "#/components/schemas/WeightSource" }, { type: "null" } ] }
         status: { $ref: "#/components/schemas/DepositStatus" }
@@ -353,6 +363,14 @@ components:
         isDemo: { type: boolean }
         createdAt: { type: string, format: date-time }
         verifiedAt: { type: [string, "null"], format: date-time }
+    Limits:
+      type: object
+      required: [day, week, month, coefficientVersion]
+      properties:
+        day: { type: object, required: [usedKg, maxKg, deposits, maxDeposits], properties: { usedKg: { type: number }, maxKg: { type: number }, deposits: { type: integer }, maxDeposits: { type: integer } } }
+        week: { type: object, required: [usedKg, maxKg], properties: { usedKg: { type: number }, maxKg: { type: number } } }
+        month: { type: object, required: [usedKg, maxKg], properties: { usedKg: { type: number }, maxKg: { type: number } } }
+        coefficientVersion: { type: string }
     PointTransaction:
       type: object
       required: [id, depositId, amount, type, createdAt]

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 // Gecici, kendi kendine yeten veritabani: migrate + seed, sonra uygulama yuklenir.
 const tmpDir = mkdtempSync(join(tmpdir(), 'waste-verify-tx-'));
@@ -132,6 +132,11 @@ beforeAll(async () => {
   ).id;
 }, 120_000);
 
+beforeEach(async () => {
+  // Gunluk/haftalik puan siniri tests/limits.test.ts icinde sinanir; bu dosya her teste temiz kota ile baslar.
+  await prismaClient.deposit.updateMany({ data: { pointedWeightG: null } });
+});
+
 afterAll(async () => {
   await prismaClient?.$disconnect();
   rmSync(tmpDir, { recursive: true, force: true });
@@ -231,11 +236,18 @@ describe('T-40: Dogrulama transaction ve puan/iklim/enerji hesabi', () => {
 
     const maxRes = await verify(
       maxId,
-      verifyBody({ verifiedWeightKg: 50, quality: 'normal', weightSource: 'SCALE' }),
+      verifyBody({
+        verifiedWeightKg: 50,
+        quality: 'normal',
+        weightSource: 'SCALE',
+        reviewNote: 'Tartiyla teyit edildi, esik ustu teslim.',
+      }),
     );
     expect(maxRes.status).toBe(200);
     expect(maxRes.body.status).toBe('VERIFIED');
-    expect(maxRes.body.points).toBe(expectedMax.points);
+    // Puan gunluk 10 kg sinirina gore; CO2e/enerji 50 kg gercek agirliktan (ADR-0010).
+    expect(maxRes.body.points).toBe(expectedImpact('FRUIT_VEG', 10, 'normal').points);
+    expect(maxRes.body.capped).toBe(true);
     expect(typeof maxRes.body.co2eAvoidedKg).toBe('number');
     expect(Math.abs(maxRes.body.co2eAvoidedKg - expectedMax.co2eAvoidedKg)).toBeLessThanOrEqual(0.05);
     expect(typeof maxRes.body.energyKwh).toBe('number');
@@ -247,10 +259,11 @@ describe('T-40: Dogrulama transaction ve puan/iklim/enerji hesabi', () => {
     const [maxTx] = maxTxs;
     if (!maxTx) throw new Error('PointTransaction bulunamadi');
     expect(maxTx.type).toBe('EARN');
-    expect(maxTx.amount).toBe(expectedMax.points);
+    expect(maxTx.amount).toBe(maxRes.body.points);
     expect(maxTx.idempotencyKey).toBe(`deposit:${maxId}:earn`);
     expect(maxTx.userId).toBe(citizenId);
 
+    await prismaClient.deposit.updateMany({ data: { pointedWeightG: null } }); // kota sifirla
     // Farkli atik turu (COFFEE, Kt=12) ve dusuk kalite (low=0.5): 4 * 12 * 0.5 = 24
     const coffeeDepositId = await makeDeposit({ wasteTypeId: coffeeId, declaredWeightG: 4_000 });
     const expectedCoffee = expectedImpact('COFFEE', 4, 'low');
@@ -320,7 +333,7 @@ describe('T-40: Dogrulama transaction ve puan/iklim/enerji hesabi', () => {
     expect(first.body.points).toBe(expectedFirst.points);
     expect(await prismaClient.pointTransaction.count({ where: { depositId: id } })).toBe(1);
 
-    const second = await verify(id, verifyBody({ verifiedWeightKg: 10, quality: 'normal' }));
+    const second = await verify(id, verifyBody({ verifiedWeightKg: 10, quality: 'normal', reviewNote: 'Tartiyla teyit edildi.' }));
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe('DEPOSIT_ALREADY_VERIFIED');
 
