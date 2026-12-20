@@ -102,13 +102,12 @@ export function AuthPage() {
       <div className="space-y-4 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)] sm:p-7">
         <div
           className="grid grid-cols-2 gap-1 rounded-full bg-support p-1"
-          role="tablist"
+          role="group"
           aria-label="Hesap kapsamı"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={audience === 'personal'}
+            aria-pressed={audience === 'personal'}
             onClick={() => {
               setAudience('personal');
               setError(null);
@@ -121,8 +120,7 @@ export function AuthPage() {
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={audience === 'corporate'}
+            aria-pressed={audience === 'corporate'}
             onClick={() => {
               setAudience('corporate');
               setError(null);
@@ -138,13 +136,12 @@ export function AuthPage() {
         {/* Giris Yap / Kayit Ol */}
         <div
           className="grid grid-cols-2 gap-2 border-b border-ink/10 pb-3"
-          role="tablist"
+          role="group"
           aria-label="Oturum türü"
         >
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'login'}
+            aria-pressed={tab === 'login'}
             onClick={() => {
               setTab('login');
               setError(null);
@@ -157,8 +154,7 @@ export function AuthPage() {
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'register'}
+            aria-pressed={tab === 'register'}
             onClick={() => {
               setTab('register');
               setError(null);

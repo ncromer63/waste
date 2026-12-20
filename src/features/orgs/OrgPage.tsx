@@ -318,15 +318,14 @@ export function OrgPage() {
             />
           ) : (
             <>
-              <div className="flex flex-wrap gap-2.5" role="tablist" aria-label="Üyesi olduğum kurumlar">
+              <div className="flex flex-wrap gap-2.5" role="group" aria-label="Üyesi olduğum kurumlar">
                 {memberships.map((m) => {
                   const active = m.organization.id === selectedOrgId;
                   return (
                     <button
                       key={m.organization.id}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
+                      aria-pressed={active}
                       onClick={() => setSelectedOrgId(m.organization.id)}
                       className={`rounded-full border px-4 py-2 text-left text-xs font-semibold transition ${
                         active
@@ -372,7 +371,7 @@ export function OrgPage() {
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Kurum Oluştur</h2>
             <p className="mt-1 text-xs text-ink/75">
-              Kurumu oluşturduğunuzda otomatik olarak Kurum Yöneticisi (ORG_ADMIN) olursunuz.
+              Kurumu oluşturduğunuzda otomatik olarak Kurum Yöneticisi olursunuz.
             </p>
           </div>
 

@@ -1,6 +1,7 @@
 import type {
   Deposit,
   DepositStatus,
+  LedgerEventType,
   OrganizationType,
   Quality,
   RewardType,
@@ -42,7 +43,7 @@ export const isDemoDeposit = (d: Deposit): boolean => d.isDemo || d.weightSource
 
 const SOURCE_LABELS: Record<WeightSource, string> = {
   MANUAL: 'Görevli tartımı',
-  SCALE: 'ESP32 tartı',
+  SCALE: 'Tartıdan okundu',
   SIMULATED: 'Simülasyon · DEMO',
 };
 
@@ -64,7 +65,7 @@ export function qualityLabel(quality: Quality): string {
   return QUALITY_LABELS[quality];
 }
 
-const ROLE_LABELS: Record<Role, string> = {
+export const ROLE_LABELS: Record<Role, string> = {
   CITIZEN: 'Vatandaş',
   OPERATOR: 'Görevli',
   ADMIN: 'Yönetici',
@@ -77,6 +78,13 @@ export function RoleBadge({ role }: { role: Role }) {
     </span>
   );
 }
+
+export const EVENT_TYPE_LABELS: Record<LedgerEventType, string> = {
+  EARN: 'Kazanım',
+  REDEEM: 'Harcama',
+  EXPIRE: 'Süre Dolumu',
+  ADJUST: 'Düzeltme',
+};
 
 export const ORG_TYPE_LABELS: Record<OrganizationType, string> = {
   KAMPUS: 'Kampüs',

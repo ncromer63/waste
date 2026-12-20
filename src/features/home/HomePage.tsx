@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
+import { ROLE_HOME } from '../../app/RequireRole.tsx';
 import { DemoBadge } from '../../components/ui/Badges.tsx';
 import { ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../../components/ui/SystemStatusChip.tsx';
@@ -30,7 +31,7 @@ const STEPS = [
     number: '03',
     title: 'Puan ve makbuz',
     description:
-      'Hesabına WASTE puanı işlensin, kişisel verisiz kriptografik makbuzun üretilsin ve günlük şeffaflık köküne dahil edilsin.',
+      'Hesabına WASTE puanı işlensin, teslimini sonradan kontrol edebileceğin, kişisel veri içermeyen bir makbuz verilsin.',
   },
 ];
 
@@ -41,7 +42,7 @@ const ORG_SECTORS = [
   },
   {
     title: 'Belediye',
-    description: 'Mahalle bazlı toplama noktalarının verisini şeffaf günlük köklerle vatandaşlara açık biçimde yayımlayın.',
+    description: 'Mahalle bazlı toplama noktalarının verisini günlük özetlerle vatandaşlara açık biçimde yayımlayın.',
   },
   {
     title: 'İşletme',
@@ -90,7 +91,7 @@ export function HomeImpactSection({
             <p className="text-lg font-semibold text-deep">Yeterli katılımcı olunca gösterilir</p>
             <p className="mx-auto mt-2 max-w-xl text-sm text-ink/75">
               Gizlilik eşiği gereği 5’ten az farklı katılımcının bulunduğu dönemlerde toplam sayılar gizlenir. Günlük
-              Merkle kökleri Şeffaflık sayfasında yayımlanmaya devam eder.
+              kayıt özetleri Şeffaflık sayfasında yayımlanmaya devam eder.
             </p>
           </div>
         ) : (
@@ -126,11 +127,11 @@ export function HomeImpactSection({
             </div>
 
             <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]">
-              <p className="text-xs font-medium text-ink/70">Mühürlü Defter Olayı</p>
+              <p className="text-xs font-medium text-ink/70">Kesinleşen Kayıt</p>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-deep">
                 {summary.eventCount !== null ? formatNumber(summary.eventCount) : '—'}
               </p>
-              <p className="mt-2 text-xs text-ink/70">Günlük Merkle köküne dahil edilen olay</p>
+              <p className="mt-2 text-xs text-ink/70">Günlük kayıt özetine giren işlem</p>
             </div>
           </div>
         )}
@@ -197,7 +198,8 @@ export function HomePage() {
   const { user } = useAuth();
   const { data, error, loading, refresh } = useResource(loadHomeData);
 
-  const personalTo = user ? (user.role === 'CITIZEN' ? '/cuzdan' : '/gorevli') : '/giris';
+  const personalTo = user ? (user.role === 'CITIZEN' ? '/teslim' : ROLE_HOME[user.role]) : '/giris';
+  const personalLabel = user ? (user.role === 'CITIZEN' ? 'Teslim oluştur' : 'Panelime git') : 'Bireysel başla';
   const corporateTo = user ? '/kurum' : '/giris?tab=corporate';
 
   return (
@@ -213,7 +215,7 @@ export function HomePage() {
           </h1>
           <p className="max-w-xl text-base leading-relaxed text-ink/80 sm:text-lg">
             Belediyeler, kampüsler ve vatandaşlar için doğrulanmış organik atık takibi. Her teslim tartılır, tahmini
-            iklim katkısı hesaplanır ve kişisel verisiz kriptografik makbuzla bağımsız doğrulanabilir.
+            iklim katkısı hesaplanır ve sonradan kontrol edebileceğiniz bir makbuz verilir.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -221,7 +223,7 @@ export function HomePage() {
               to={personalTo}
               className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
-              Bireysel başla
+              {personalLabel}
             </Link>
             <Link
               to={corporateTo}
@@ -288,12 +290,12 @@ export function HomePage() {
               id="transparent-ledger-heading"
               className="text-3xl font-semibold tracking-tight text-deep sm:text-4xl"
             >
-              Kişisel veri zincirde yok. Yalnızca doğrulanabilir taahhüt var.
+              Kayıtlar açık, kişisel bilgileriniz gizli.
             </h2>
             <p className="text-sm leading-relaxed text-ink/80 sm:text-base">
-              Blokzincir mantığı ile çalışan ekleme-only defterde adınız, e-postanız veya kimlik bilginiz tutulmaz;
-              yalnızca tek yönlü HMAC taahhüdü kaydedilir. Her kapanan UTC gününde Merkle kökü yayımlanır ve dileyen
-              herkes kendi makbuzunu tarayıcıda bağımsız olarak doğrulayabilir.
+              Blokzincir mantığıyla çalışan defterde kayıtlar sonradan fark edilmeden değiştirilemez. Adınız ve
+              e-postanız bu defterde yer almaz. Her günün özeti herkese açık yayımlanır; makbuzunuzu dilediğiniz zaman
+              kendiniz kontrol edebilirsiniz.
             </p>
           </div>
 
@@ -304,7 +306,7 @@ export function HomePage() {
             >
               Makbuzunu kendin doğrula
             </Link>
-            <span className="text-xs text-ink/70">Giriş yapmadan günlük kökleri inceleyin</span>
+            <span className="text-xs text-ink/70">Giriş yapmadan günlük kayıtları inceleyin</span>
           </div>
         </div>
       </section>
@@ -356,7 +358,7 @@ export function HomePage() {
             to={personalTo}
             className="rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            Bireysel başla
+            {personalLabel}
           </Link>
           <Link
             to="/seffaflik"

@@ -3,6 +3,7 @@ import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel 
 import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
 import { Icon } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatKwh, formatPoints } from '../../services/format.ts';
@@ -37,10 +38,12 @@ export function DepositPage() {
 
   const [wasteTypeId, setWasteTypeId] = useState('');
   const [collectionPointId, setCollectionPointId] = useState('');
-  const [declaredWeight, setDeclaredWeight] = useState('3');
+  const [declaredWeight, setDeclaredWeight] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const { pending: submitting, error: requestError, run } = useSubmit();
+
+  const resultRef = useReveal<HTMLDivElement>(submitSuccess ?? requestError);
 
   useEffect(() => {
     if (!data) return;
@@ -109,12 +112,14 @@ export function DepositPage() {
           >
             <h2 className="text-xl font-semibold tracking-tight text-deep">Yeni Teslim Talebi</h2>
 
-            {requestError ? <ErrorAlert message={requestError} /> : null}
-            {submitSuccess ? (
-              <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-sm text-deep">
-                {submitSuccess}
-              </div>
-            ) : null}
+            <div ref={resultRef} tabIndex={-1} className="outline-none empty:hidden">
+              {requestError ? <ErrorAlert message={requestError} /> : null}
+              {submitSuccess ? (
+                <div role="status" className="rounded-2xl border border-brand/25 bg-support p-3.5 text-sm text-deep">
+                  {submitSuccess}
+                </div>
+              ) : null}
+            </div>
 
             <div>
               <label htmlFor="deposit-waste-type" className="block text-sm font-medium text-deep">
@@ -220,7 +225,7 @@ export function DepositPage() {
             {deposits.length === 0 ? (
               <EmptyState
                 title="Henüz teslim kaydınız yok"
-                description="Soldaki formdan ilk organik atık teslim talebinizi oluşturabilirsiniz."
+                description="İlk teslim kaydınızı bu sayfadaki formdan oluşturabilirsiniz."
               />
             ) : (
               <div className="space-y-3">

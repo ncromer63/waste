@@ -337,7 +337,7 @@ describe('V5 ekranlari', () => {
         <LoyaltyCard loyalty={loyalty} />
       </MemoryRouter>,
     );
-    expect(html).toContain('FILIZ');
+    expect(html).not.toContain('FILIZ');
     expect(html).toContain('Filiz Seviyesi');
     expect(html).toContain('14,5 kg');
     expect(html).toContain('50 kg');

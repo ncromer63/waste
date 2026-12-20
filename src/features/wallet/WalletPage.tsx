@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { EVENT_TYPE_LABELS } from '../../components/ui/Badges.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { VoucherDetails } from '../../components/ui/VoucherDetails.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
@@ -7,7 +9,6 @@ import { useResource } from '../../hooks/useResource.ts';
 import { api, errorMessage } from '../../services/api.ts';
 import { formatDate, formatDateTime, formatKg, formatPoints, formatSignedPoints } from '../../services/format.ts';
 import type {
-  LedgerEventType,
   Loyalty,
   LoyaltyLevel,
   MyLimits,
@@ -20,13 +21,6 @@ const LEVEL_META: Record<LoyaltyLevel, { label: string; subtitle: string }> = {
   FILIZ: { label: 'Filiz', subtitle: 'Düzenli katkı seviyesi' },
   AGAC: { label: 'Ağaç', subtitle: 'Güçlü etki seviyesi' },
   ORMAN: { label: 'Orman', subtitle: 'En yüksek etki seviyesi' },
-};
-
-const EVENT_TYPE_LABELS: Record<LedgerEventType, string> = {
-  EARN: 'Kazanım',
-  REDEEM: 'Harcama',
-  EXPIRE: 'Süre Dolumu',
-  ADJUST: 'Düzeltme',
 };
 
 function LevelIcon({ level }: { level: LoyaltyLevel }) {
@@ -90,20 +84,15 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
             <LevelIcon level={loyalty.level} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-support px-3 py-0.5 text-xs font-semibold text-brand">
-                {loyalty.level}
-              </span>
-              <span className="text-xs text-ink/70">{meta.subtitle}</span>
-            </div>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-deep">{meta.label} Seviyesi</h2>
+            <p className="text-xs text-ink/75">{meta.subtitle}</p>
+            <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-deep">{meta.label} Seviyesi</h2>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Link
             to="/magaza"
-            className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+            className="rounded-full border border-brand/25 bg-support px-5 py-2.5 text-sm font-semibold text-brand transition hover:bg-brand hover:text-white"
           >
             Ödül Mağazası
           </Link>
@@ -137,7 +126,7 @@ export function LoyaltyCard({ loyalty }: { loyalty: Loyalty }) {
           aria-valuemax={loyalty.nextLevelKg ?? loyalty.verifiedKg}
           className="h-2.5 w-full overflow-hidden rounded-full bg-support"
         >
-          <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -195,7 +184,7 @@ function LimitBar({ label, usedKg, maxKg, extra }: { label: string; usedKg: numb
         aria-valuemax={maxKg}
         className="h-2.5 w-full overflow-hidden rounded-full bg-support"
       >
-        <div className={`h-full rounded-full transition-all ${full ? 'bg-danger' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full transition-[width] ${full ? 'bg-danger' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
       </div>
       <p className="text-xs text-ink/70">
         {full ? 'Sınıra ulaşıldı; yeni teslimler puan kazandırmaz.' : `Kalan: ${formatKg(remaining)}`}
@@ -246,11 +235,11 @@ export function ReceiptRow({ item }: { item: ReceiptSummary }) {
               item.closed ? 'bg-support text-brand' : 'bg-ink/5 text-ink/75'
             }`}
           >
-            {item.closed ? 'Mühürlü' : 'Gün kapanmadı'}
+            {item.closed ? 'Kesinleşti' : 'Gün sonunda kesinleşir'}
           </span>
         </div>
         <p className="mt-1 text-xs text-ink/70">
-          {formatDateTime(item.createdAt)} · UTC Gün: {item.day}
+          {formatDateTime(item.createdAt)} · Kayıt günü: {formatDate(item.day)}
         </p>
       </div>
 
@@ -321,16 +310,26 @@ export function WalletPage() {
             Seviye, Makbuzlar ve Harcamalar
           </h1>
           <p className="mt-2 text-sm text-ink/80">
-            Puan bakiyenizi, doğrulanabilir kriptografik makbuzlarınızı ve ödül kodlarınızı buradan takip edin.
+            Puanınızı, makbuzlarınızı ve ödül kodlarınızı burada görürsünüz.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={refresh}
-          className="rounded-full border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-deep transition hover:bg-support"
-        >
-          Yenile
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/teslim"
+            className="inline-flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-deep"
+          >
+            <Icon name="package-plus" className="h-4 w-4" />
+            Yeni teslim oluştur
+          </Link>
+          <button
+            type="button"
+            onClick={refresh}
+            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm font-medium text-deep transition hover:bg-support"
+          >
+            <Icon name="refresh-cw" className="h-3.5 w-3.5" />
+            Yenile
+          </button>
+        </div>
       </div>
 
       {error ? <ErrorAlert message={error} onRetry={refresh} /> : null}
@@ -347,7 +346,7 @@ export function WalletPage() {
             <section aria-labelledby="receipts-heading" className="space-y-4 lg:col-span-7">
               <div className="flex items-center justify-between">
                 <h2 id="receipts-heading" className="text-xl font-semibold tracking-tight text-deep">
-                  Defter Makbuzlarım
+                  Makbuzlarım
                 </h2>
                 <Link to="/seffaflik" className="text-xs font-semibold text-brand underline hover:text-deep">
                   Doğrulama aracı
@@ -364,7 +363,7 @@ export function WalletPage() {
               {allReceipts.length === 0 ? (
                 <EmptyState
                   title="Henüz makbuzunuz yok"
-                  description="Teslimleriniz doğrulandığında veya puan harcadığınızda kriptografik makbuzlarınız burada oluşur."
+                  description="Teslimleriniz doğrulandığında veya puan harcadığınızda makbuzlarınız burada oluşur."
                   actionTo="/teslim"
                   actionLabel="Teslim Oluştur"
                 />

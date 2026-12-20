@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
-import { DemoBadge } from '../../components/ui/Badges.tsx';
+import { DemoBadge, EVENT_TYPE_LABELS } from '../../components/ui/Badges.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
 import {
   formatCo2e,
@@ -32,7 +34,7 @@ export function TransparencyDaysList({ days }: { days: TransparencyDay[] }) {
     return (
       <EmptyState
         title="Henüz kapanmış gün kaydı yok"
-        description="İlk UTC günü kapandığında günlük Merkle kökü ve toplu istatistikler burada yayımlanacaktır."
+        description="İlk gün kapandığında günün kayıt özeti ve toplu istatistikler burada yayımlanacaktır."
       />
     );
   }
@@ -54,17 +56,17 @@ export function TransparencyDaysList({ days }: { days: TransparencyDay[] }) {
 
               {day.merkleRoot ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-ink/70">Merkle Kökü:</span>
+                  <span className="text-ink/70">Günün özeti:</span>
                   <code
                     className="rounded-lg bg-support px-2 py-0.5 font-mono text-deep"
                     title={day.merkleRoot}
                   >
                     {shortenHash(day.merkleRoot, 10, 8)}
                   </code>
-                  <CopyButton value={day.merkleRoot} label="Kökü kopyala" />
+                  <CopyButton value={day.merkleRoot} label="Özeti kopyala" />
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-ink/70">Merkle kökü henüz yayımlanmadı.</p>
+                <p className="mt-2 text-xs text-ink/70">Günün özeti henüz yayımlanmadı.</p>
               )}
             </div>
 
@@ -163,8 +165,37 @@ export function ReceiptVerificationSteps({
     },
   ];
 
+  const verdict = steps.some((s) => s.state === 'fail')
+    ? {
+        tone: 'border-danger/30 bg-danger/5 text-danger',
+        icon: 'circle-x' as const,
+        title: 'Makbuz doğrulanamadı',
+        text: 'Makbuz, yayımlanan kayıtlarla eşleşmedi. Ayrıntısı aşağıda.',
+      }
+    : steps.some((s) => s.state === 'pending')
+      ? {
+          tone: 'border-gold/30 bg-gold-soft text-gold',
+          icon: 'clock' as const,
+          title: 'Kayıt sağlam, gün henüz kapanmadı',
+          text: 'Günün özeti yayımlanınca makbuzunuzu yeniden doğrulayabilirsiniz.',
+        }
+      : {
+          tone: 'border-brand/30 bg-support text-brand',
+          icon: 'circle-check' as const,
+          title: 'Makbuz geçerli',
+          text: 'Kaydınız değişmemiş ve herkese açık günlük özetle eşleşiyor.',
+        };
+
   return (
-    <div className="space-y-3 rounded-2xl border border-ink/10 bg-canvas p-5">
+    <div className="space-y-3 rounded-2xl border border-ink/10 bg-canvas p-4 sm:p-5">
+      <div className={`flex items-start gap-3 rounded-2xl border p-4 ${verdict.tone}`}>
+        <Icon name={verdict.icon} className="mt-0.5 h-6 w-6 shrink-0" />
+        <div>
+          <p className="text-lg font-semibold tracking-tight">{verdict.title}</p>
+          <p className="mt-0.5 text-sm text-ink">{verdict.text}</p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-deep">Doğrulama Sonucu</h3>
         <span className="font-mono text-xs text-ink/70">
@@ -252,7 +283,7 @@ function TransparencySummaryBody({ summary }: { summary: TransparencySummary }) 
       </div>
 
       <div className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)]">
-        <p className="text-xs font-medium text-ink/70">Zincir Ucu / Olay Sayısı</p>
+        <p className="text-xs font-medium text-ink/70">Kayıt Sayısı / Son Kayıt</p>
         <p className="mt-2 text-2xl font-semibold tracking-tight text-deep">
           {summary.eventCount !== null ? formatNumber(summary.eventCount) : '—'}
         </p>
@@ -278,6 +309,8 @@ export function TransparencyPage() {
   const [verifiedReceipt, setVerifiedReceipt] = useState<Receipt | null>(null);
   const [verifyResult, setVerifyResult] = useState<ReceiptVerificationResult | null>(null);
   const [matchedPublishedRoot, setMatchedPublishedRoot] = useState<string | null>(null);
+
+  const resultRef = useReveal<HTMLDivElement>(verifyError ?? verifyResult);
 
   const runVerification = useCallback(
     async (receipt: Receipt) => {
@@ -387,8 +420,8 @@ export function TransparencyPage() {
           Şeffaf Defter ve Makbuz Doğrulama
         </h1>
         <p className="text-sm leading-relaxed text-ink/80 sm:text-base">
-          Blokzincir mantığı ile çalışan ekleme-only defterde her kapanan UTC günü için Merkle kökü yayımlanır. Giriş
-          yapmadan günlük kökleri inceleyebilir veya kendi makbuzunuzu tarayıcınızda bağımsız olarak doğrulayabilirsiniz.
+          Blokzincir mantığıyla çalışan defterde kayıtlar sonradan fark edilmeden değiştirilemez. Her günün özeti burada
+          yayımlanır; giriş yapmadan inceleyebilir, kendi makbuzunuzu da doğrulayabilirsiniz.
         </p>
       </div>
 
@@ -410,7 +443,7 @@ export function TransparencyPage() {
             Makbuz Doğrula
           </h2>
           <p className="mt-1 text-sm text-ink/75">
-            Tüm kriptografik SHA-256 ve Merkle hesaplamaları doğrudan tarayıcınızda (Web Crypto API) yapılır.
+            Makbuzunuzun değişmediğini kontrol edin. İşlem tarayıcınızda yapılır; makbuz başka yere gönderilmez.
           </p>
         </div>
 
@@ -441,8 +474,8 @@ export function TransparencyPage() {
                 <option value="">Makbuz seçin…</option>
                 {myReceipts.map((item) => (
                   <option key={item.eventId} value={item.eventId}>
-                    #{item.seq} · {item.day} · {item.type} ({formatPoints(item.points)}){' '}
-                    {item.closed ? '· Mühürlü' : '· Gün kapanmadı'}
+                    #{item.seq} · {item.day} · {EVENT_TYPE_LABELS[item.type]} ({formatPoints(item.points)}){' '}
+                    {item.closed ? '· Kesinleşti' : '· Gün sonunda kesinleşir'}
                   </option>
                 ))}
               </select>
@@ -450,39 +483,45 @@ export function TransparencyPage() {
           </div>
         ) : null}
 
-        <form onSubmit={handleVerifySubmit} className="space-y-4">
-          <div>
-            <label htmlFor="receipt-json-input" className="block text-sm font-medium text-deep">
-              Makbuz JSON verisi
-            </label>
-            <textarea
-              id="receipt-json-input"
-              rows={6}
-              value={jsonInput}
-              onChange={(e) => setJsonInput(e.target.value)}
-              placeholder='{"eventId":"...","seq":1,"type":"EARN","canonical":"...","commitment":"...","hash":"...","prevHash":"...","day":"2026-12-18","merkleRoot":"...","proof":[]}'
-              className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas p-3.5 font-mono text-xs text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-            />
-          </div>
-
+        <div ref={resultRef} tabIndex={-1} className="space-y-4 outline-none empty:hidden">
           {verifyError ? <ErrorAlert message={verifyError} /> : null}
+          {verifiedReceipt && verifyResult ? (
+            <ReceiptVerificationSteps
+              receipt={verifiedReceipt}
+              result={verifyResult}
+              publishedRoot={matchedPublishedRoot}
+            />
+          ) : null}
+        </div>
 
-          <button
-            type="submit"
-            disabled={verifying}
-            className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          >
-            {verifying ? 'Doğrulanıyor…' : 'Makbuzu Doğrula'}
-          </button>
-        </form>
+        <details open={!user} className="rounded-2xl border border-ink/10 px-4 py-1">
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-deep">
+              Makbuz verisini elle yapıştır
+            </summary>
+          <form onSubmit={handleVerifySubmit} className="space-y-4 pb-4">
+            <div>
+              <label htmlFor="receipt-json-input" className="block text-sm font-medium text-deep">
+                Makbuz JSON verisi
+              </label>
+              <textarea
+                id="receipt-json-input"
+                rows={6}
+                value={jsonInput}
+                onChange={(e) => setJsonInput(e.target.value)}
+                placeholder='{"eventId":"...","seq":1,"type":"EARN","canonical":"...","commitment":"...","hash":"...","prevHash":"...","day":"2026-12-18","merkleRoot":"...","proof":[]}'
+                className="mt-1.5 w-full rounded-2xl border border-ink/15 bg-canvas p-3.5 font-mono text-xs text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+              />
+            </div>
 
-        {verifiedReceipt && verifyResult ? (
-          <ReceiptVerificationSteps
-            receipt={verifiedReceipt}
-            result={verifyResult}
-            publishedRoot={matchedPublishedRoot}
-          />
-        ) : null}
+            <button
+              type="submit"
+              disabled={verifying}
+              className="rounded-full bg-brand px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              {verifying ? 'Doğrulanıyor…' : 'Makbuzu Doğrula'}
+            </button>
+          </form>
+        </details>
       </section>
 
       {/* Gunluk kokler listesi */}
@@ -490,17 +529,18 @@ export function TransparencyPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="daily-roots-heading" className="text-2xl font-semibold tracking-tight text-deep">
-              Günlük Merkle Kökleri
+              Günlük Kayıt Özetleri
             </h2>
             <p className="mt-1 text-sm text-ink/75">
-              Yalnızca kapanmış (mühürlü) geçmiş UTC günleri listelenir; kişisel veri içermez.
+              Kapanmış her günün değişmez özeti (Merkle kökü) burada yayımlanır; kişisel veri içermez.
             </p>
           </div>
           <button
             type="button"
             onClick={refresh}
-            className="rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
+            className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-4 py-1.5 text-xs font-medium text-deep transition hover:bg-support"
           >
+            <Icon name="refresh-cw" className="h-3.5 w-3.5" />
             Yenile
           </button>
         </div>

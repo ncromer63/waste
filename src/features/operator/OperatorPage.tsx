@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { DemoBadge, isDemoDeposit, StatusBadge, WeightSourceBadge, qualityLabel } from '../../components/ui/Badges.tsx';
 import { EmptyState, ErrorAlert, FieldError, LoadingState } from '../../components/ui/Feedback.tsx';
+import { Icon } from '../../components/ui/Icon.tsx';
 import { useResource } from '../../hooks/useResource.ts';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { useSubmit } from '../../hooks/useSubmit.ts';
 import { ApiError, api } from '../../services/api.ts';
 import { formatCo2e, formatDateTime, formatKg, formatPoints } from '../../services/format.ts';
@@ -9,6 +11,12 @@ import type { Deposit, DepositStatus, Quality, WeightSource } from '../../servic
 import { parseWeight, validateReason, validateReviewNote } from '../../services/validation.ts';
 
 const POLL_MS = 3000;
+
+const SOURCE_OPTIONS: Record<WeightSource, string> = {
+  MANUAL: 'Elle girildi',
+  SCALE: 'Tartıdan okundu',
+  SIMULATED: 'Simülasyon (DEMO)',
+};
 
 type FilterStatus = DepositStatus | 'ALL';
 
@@ -52,6 +60,18 @@ export function OperatorPage() {
   const [reviewNoteError, setReviewNoteError] = useState<string | null>(null);
   const [scaleNote, setScaleNote] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  const resultRef = useReveal<HTMLDivElement>(actionSuccess ?? (activeId ? null : requestError));
+
+  // Form acilinca dogrudan yazmaya baslanir.
+  useEffect(() => {
+    if (activeId) document.getElementById(`${activeAction === 'reject' ? 'reject' : 'weight'}-${activeId}`)?.focus();
+  }, [activeId, activeAction]);
+
+  // Sunucu inceleme notu isterse alan acilir ve odaklanir.
+  useEffect(() => {
+    if (needsReviewNote && activeId) document.getElementById(`review-${activeId}`)?.focus();
+  }, [needsReviewNote, activeId]);
 
   function closeForm() {
     setActiveId(null);
@@ -190,6 +210,7 @@ export function OperatorPage() {
             <button
               key={item.key}
               type="button"
+              aria-pressed={filter === item.key}
               onClick={() => setFilter(item.key)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === item.key
@@ -203,16 +224,18 @@ export function OperatorPage() {
         </div>
       </div>
 
-      {actionSuccess ? (
-        <div
-          role="status"
-          className="rounded-[var(--radius-card)] border border-brand/25 bg-support p-4 text-sm font-medium text-deep"
-        >
-          {actionSuccess}
-        </div>
-      ) : null}
-      {/* Form acikken istek hatasi formun icinde gosterilir. */}
-      {requestError && !activeId ? <ErrorAlert message={requestError} /> : null}
+      <div ref={resultRef} tabIndex={-1} className="outline-none empty:hidden">
+        {actionSuccess ? (
+          <div
+            role="status"
+            className="rounded-[var(--radius-card)] border border-brand/25 bg-support p-4 text-sm font-medium text-deep"
+          >
+            {actionSuccess}
+          </div>
+        ) : null}
+        {/* Form acikken istek hatasi formun icinde gosterilir. */}
+        {requestError && !activeId ? <ErrorAlert message={requestError} /> : null}
+      </div>
       {loadError ? <ErrorAlert message={loadError} onRetry={refresh} /> : null}
 
       {loading ? (
@@ -229,7 +252,7 @@ export function OperatorPage() {
             return (
               <article
                 key={d.id}
-                className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-[var(--shadow-card)]"
+                className="rounded-[var(--radius-card)] border border-ink/10 bg-white p-5 shadow-[var(--shadow-card)] sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -272,41 +295,42 @@ export function OperatorPage() {
 
                 {/* Dogrulama Formu */}
                 {isEditing && activeAction === 'verify' ? (
-                  <div className="mt-5 space-y-4 rounded-2xl border border-brand/20 bg-support/50 p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-deep">Doğrulama Bilgileri</h3>
-                      <button
-                        type="button"
-                        disabled={actionBusy}
-                        onClick={() => handleReadScale(d.collectionPoint.id)}
-                        className="rounded-full border border-brand/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-brand hover:bg-support disabled:opacity-60"
-                      >
-                        {actionBusy ? 'Okunuyor…' : 'Tartıdan al (ESP32)'}
-                      </button>
-                    </div>
-                    {scaleNote ? (
-                      <p role="status" className="text-xs font-medium text-brand">
-                        {scaleNote}
-                      </p>
-                    ) : null}
+                  <div className="mt-5 space-y-4 rounded-2xl border border-brand/20 bg-support/50 p-4 sm:p-5">
+                    <h3 className="text-sm font-semibold text-deep">Doğrulama Bilgileri</h3>
 
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor={`weight-${d.id}`} className="block text-xs font-semibold text-deep">
                           Gerçek Ağırlık (kg)
                         </label>
-                        <input
-                          id={`weight-${d.id}`}
-                          type="text"
-                          inputMode="decimal"
-                          autoComplete="off"
-                          placeholder="Tartıda okunan"
-                          value={draft.weight}
-                          onChange={(e) => changeWeight(e.target.value)}
-                          aria-invalid={formError !== null}
-                          aria-describedby={formError ? `weight-error-${d.id}` : undefined}
-                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink aria-invalid:border-danger focus:border-brand focus:outline-none"
-                        />
+                        <div className="mt-1.5 flex gap-2">
+                          <input
+                            id={`weight-${d.id}`}
+                            type="text"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            placeholder="0,0"
+                            value={draft.weight}
+                            onChange={(e) => changeWeight(e.target.value)}
+                            aria-invalid={formError !== null}
+                            aria-describedby={formError ? `weight-error-${d.id}` : undefined}
+                            className="min-w-0 flex-1 rounded-2xl border border-ink/15 bg-white px-3.5 py-2 text-2xl font-semibold text-ink aria-invalid:border-danger focus:border-brand focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={actionBusy}
+                            onClick={() => handleReadScale(d.collectionPoint.id)}
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-brand/30 bg-white px-4 text-sm font-semibold text-brand transition hover:bg-support disabled:opacity-60"
+                          >
+                            <Icon name="scale" className="h-4 w-4" />
+                            Tartıdan al
+                          </button>
+                        </div>
+                        {scaleNote ? (
+                          <p role="status" className="mt-1.5 text-xs font-medium text-brand">
+                            {scaleNote}
+                          </p>
+                        ) : null}
                         <FieldError id={`weight-error-${d.id}`} message={formError} />
                       </div>
 
@@ -318,45 +342,52 @@ export function OperatorPage() {
                           id={`quality-${d.id}`}
                           value={draft.quality}
                           onChange={(e) => setDraft((p) => ({ ...p, quality: e.target.value as Quality }))}
-                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          className="mt-1.5 min-h-12 w-full rounded-2xl border border-ink/15 bg-white px-3.5 py-2 text-sm text-ink focus:border-brand focus:outline-none"
                         >
                           <option value="good">İyi (×1,2)</option>
                           <option value="normal">Normal (×1,0)</option>
                           <option value="low">Düşük (×0,5)</option>
                         </select>
                       </div>
+                    </div>
 
-                      <div>
-                        <label htmlFor={`source-${d.id}`} className="block text-xs font-semibold text-deep">
-                          Ağırlık Kaynağı
-                        </label>
-                        <select
-                          id={`source-${d.id}`}
-                          value={draft.weightSource}
-                          onChange={(e) => setDraft((p) => ({ ...p, weightSource: e.target.value as WeightSource }))}
-                          className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-                        >
-                          <option value="MANUAL">Görevli tartımı (MANUAL)</option>
-                          <option value="SCALE">ESP32 tartı (SCALE)</option>
-                          <option value="SIMULATED">Simülasyon (SIMULATED · DEMO)</option>
-                        </select>
+                    <details className="rounded-2xl border border-ink/10 bg-white px-4 py-1">
+                      <summary className="cursor-pointer py-2.5 text-xs font-semibold text-deep">
+                        Diğer bilgiler · Ağırlık: {SOURCE_OPTIONS[draft.weightSource]}
+                      </summary>
+                      <div className="grid grid-cols-1 gap-4 pb-3 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor={`source-${d.id}`} className="block text-xs font-semibold text-deep">
+                            Ağırlık Kaynağı
+                          </label>
+                          <select
+                            id={`source-${d.id}`}
+                            value={draft.weightSource}
+                            onChange={(e) => setDraft((p) => ({ ...p, weightSource: e.target.value as WeightSource }))}
+                            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          >
+                            <option value="MANUAL">{SOURCE_OPTIONS.MANUAL}</option>
+                            <option value="SCALE">{SOURCE_OPTIONS.SCALE}</option>
+                            <option value="SIMULATED">{SOURCE_OPTIONS.SIMULATED}</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label htmlFor={`notes-${d.id}`} className="block text-xs font-semibold text-deep">
+                            Not (isteğe bağlı)
+                          </label>
+                          <input
+                            id={`notes-${d.id}`}
+                            type="text"
+                            maxLength={300}
+                            value={draft.notes}
+                            onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
+                            placeholder="Örn. Temiz ayrıştırılmış organik atık"
+                            className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
                       </div>
-                    </div>
-
-                    <div>
-                      <label htmlFor={`notes-${d.id}`} className="block text-xs font-semibold text-deep">
-                        Not (isteğe bağlı)
-                      </label>
-                      <input
-                        id={`notes-${d.id}`}
-                        type="text"
-                        maxLength={300}
-                        value={draft.notes}
-                        onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
-                        placeholder="Örn. Temiz ayrıştırılmış organik atık"
-                        className="mt-1.5 w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
-                      />
-                    </div>
+                    </details>
 
                     {needsReviewNote ? (
                       <div>

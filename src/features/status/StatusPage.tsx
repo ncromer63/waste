@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/AuthContext.tsx';
 import { ROLE_HOME } from '../../app/RequireRole.tsx';
-import { DemoBadge } from '../../components/ui/Badges.tsx';
+import { DemoBadge, ROLE_LABELS } from '../../components/ui/Badges.tsx';
 import { StatCard } from '../../components/ui/StatCard.tsx';
 import { ApiError, api } from '../../services/api.ts';
 
@@ -90,9 +90,9 @@ export function StatusPage() {
         <StatCard
           icon="users"
           tone="sprout"
-        label="Aktif Oturum"
+          label="Aktif Oturum"
           value={user ? user.name : 'Oturum yok'}
-          hint={user ? `Rol: ${user.role} (${user.email})` : 'Devam etmek için giriş yapın.'}
+          hint={user ? `Rol: ${ROLE_LABELS[user.role]} (${user.email})` : 'Devam etmek için giriş yapın.'}
         />
       </section>
     </div>

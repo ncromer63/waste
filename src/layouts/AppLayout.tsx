@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useAuth } from '../app/AuthContext.tsx';
 import { ROLE_HOME } from '../app/RequireRole.tsx';
 import { DemoBadge, RoleBadge } from '../components/ui/Badges.tsx';
 import { ErrorAlert } from '../components/ui/Feedback.tsx';
 import { SystemStatusChip } from '../components/ui/SystemStatusChip.tsx';
-import { Icon } from '../components/ui/Icon.tsx';
+import { Icon, type IconName } from '../components/ui/Icon.tsx';
 import { useSubmit } from '../hooks/useSubmit.ts';
 import { DEMO_ACCOUNTS } from '../services/mockApi.ts';
 import type { Role } from '../services/types.ts';
@@ -13,27 +13,28 @@ import type { Role } from '../services/types.ts';
 interface NavItem {
   to: string;
   label: string;
+  icon: IconName;
   end?: boolean;
 }
 
 function getNavLinks(role: Role | null): NavItem[] {
   const links: NavItem[] = [
-    { to: '/', label: 'Ana sayfa', end: true },
-    { to: '/seffaflik', label: 'Şeffaflık' },
+    { to: '/', label: 'Ana sayfa', icon: 'house', end: true },
+    { to: '/seffaflik', label: 'Şeffaflık', icon: 'eye' },
   ];
   if (role === 'CITIZEN') {
     links.push(
-      { to: '/cuzdan', label: 'Cüzdan' },
-      { to: '/teslim', label: 'Teslim' },
-      { to: '/magaza', label: 'Mağaza' },
-      { to: '/kurum', label: 'Kurum' },
+      { to: '/cuzdan', label: 'Cüzdan', icon: 'wallet' },
+      { to: '/teslim', label: 'Teslim', icon: 'package-plus' },
+      { to: '/magaza', label: 'Mağaza', icon: 'gift' },
+      { to: '/kurum', label: 'Kurum', icon: 'users' },
     );
   }
   if (role === 'OPERATOR' || role === 'ADMIN') {
-    links.push({ to: '/gorevli', label: 'Görevli' });
+    links.push({ to: '/gorevli', label: 'Görevli', icon: 'clipboard-check' });
   }
   if (role === 'ADMIN') {
-    links.push({ to: '/yonetim', label: 'Yönetim' });
+    links.push({ to: '/yonetim', label: 'Yönetim', icon: 'chart-column' });
   }
   return links;
 }
@@ -58,12 +59,23 @@ export function AppLayout() {
   const { user, mode, logout, login, switchMode } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPath = useRef(pathname);
   const { pending: busy, error, run } = useSubmit();
   const navLinks = getNavLinks(user?.role ?? null);
 
   useEffect(() => {
     document.title = `${PAGE_TITLES[pathname] ?? 'Sayfa bulunamadı'} · WASTE`;
   }, [pathname]);
+
+  // Yeni sayfa bastan acilir ve odak icerige gecer; geri/ileri tusunda tarayicinin konumu korunur.
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (navigationType === 'POP') return;
+    window.scrollTo(0, 0);
+    document.getElementById('icerik')?.focus({ preventScroll: true });
+  }, [pathname, navigationType]);
 
   // Cikis basarisizsa kullanici oturumda kalir ve hatayi gorur.
   function handleLogout() {
@@ -81,7 +93,7 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas pb-16 text-ink lg:pb-0">
       <a
         href="#icerik"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand"
@@ -139,8 +151,8 @@ export function AppLayout() {
         </div>
       </div>
 
-      {/* Yapiskan yari saydam beyaz ust cubuk */}
-      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white/85 backdrop-blur-md">
+      {/* Yapiskan ust cubuk. Telefonda bulaniklik yok: backdrop-filter, alttaki sabit menuyu basliga hapseder. */}
+      <header className="sticky top-0 z-40 border-b border-ink/10 bg-white lg:bg-white/85 lg:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <Link
             to="/"
@@ -155,7 +167,7 @@ export function AppLayout() {
 
           <nav
             aria-label="Ana gezinme"
-            className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-0.5 md:order-none md:w-auto md:gap-1.5 md:pb-0"
+            className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-ink/10 bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:static lg:min-w-0 lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0"
           >
             {navLinks.map((item) => (
               <NavLink
@@ -163,13 +175,14 @@ export function AppLayout() {
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                  `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 whitespace-nowrap py-2 text-xs font-medium tracking-tight transition-colors lg:flex-none lg:rounded-full lg:px-3 lg:py-1.5 lg:text-sm lg:tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     isActive
-                      ? 'bg-support text-brand'
+                      ? 'font-semibold text-brand lg:bg-support lg:font-medium'
                       : 'text-ink/80 hover:bg-ink/5 hover:text-deep'
                   }`
                 }
               >
+                <Icon name={item.icon} className="h-5 w-5 lg:hidden" />
                 {item.label}
               </NavLink>
             ))}

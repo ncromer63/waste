@@ -157,7 +157,7 @@ export function AdminDashboardPage() {
             {dashboard?.includesDemoData ? <DemoBadge label="DEMO VERİ İÇERİR" /> : null}
           </div>
           <p className="mt-2 text-sm text-ink/80">
-            Yalnızca doğrulanmış (VERIFIED) organik atık teslimlerinden hesaplanan toplu etki ve tür dağılımı.
+            Yalnızca doğrulanmış organik atık teslimlerinden hesaplanan toplu etki ve tür dağılımı.
           </p>
         </div>
 

@@ -5,6 +5,7 @@ import { CopyButton } from '../../components/ui/CopyButton.tsx';
 import { VoucherDetails } from '../../components/ui/VoucherDetails.tsx';
 import { EmptyState, ErrorAlert, LoadingState } from '../../components/ui/Feedback.tsx';
 import { useResource } from '../../hooks/useResource.ts';
+import { useReveal } from '../../hooks/useReveal.ts';
 import { ApiError, api, errorMessage } from '../../services/api.ts';
 import { formatDate, formatPoints } from '../../services/format.ts';
 import type { Redemption, RewardOffer } from '../../services/types.ts';
@@ -79,7 +80,7 @@ export function StoreOfferCard({
 
         <button
           type="button"
-          disabled={unavailable}
+          disabled={unavailable || insufficient}
           onClick={() => onSelect?.(offer)}
           className="w-full rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-deep disabled:cursor-not-allowed disabled:bg-ink/20 disabled:text-ink/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
@@ -88,9 +89,16 @@ export function StoreOfferCard({
             : outOfStock
               ? 'Stok Tükendi'
               : insufficient
-                ? `Kullan (Yetersiz bakiye)`
+                ? 'Puanınız yetmiyor'
                 : 'Kullan'}
         </button>
+        {insufficient && !outOfStock ? (
+          <p className="text-center text-xs text-ink/75">
+            <Link to="/teslim" className="font-semibold text-brand underline underline-offset-2 hover:text-deep">
+              Teslim yaparak puan kazanın
+            </Link>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -180,8 +188,9 @@ export function StorePage() {
   const keysRef = useRef<ReturnType<typeof createIdempotencyKeys> | null>(null);
   keysRef.current ??= createIdempotencyKeys();
   const dialogRef = useRef<HTMLDivElement>(null);
-  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const completedRef = useReveal<HTMLElement>(completed);
 
   function openConfirm(offer: RewardOffer) {
     triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -200,13 +209,15 @@ export function StorePage() {
     setSubscriberError(null);
   }
 
-  // Pencere acilinca onay dugmesine odak; kapaninca tetikleyen dugmeye don.
+  // Pencere acilinca abone alanina, yoksa Vazgec'e odak: Enter yanlislikla puan harcamaz. Kapaninca tetikleyene don.
   const dialogOpen = attempt !== null;
   useEffect(() => {
     if (!dialogOpen) return;
-    confirmButtonRef.current?.focus();
+    (dialogRef.current?.querySelector<HTMLElement>('#subscriber-ref') ?? cancelButtonRef.current)?.focus();
+    document.body.style.overflow = 'hidden';
     const trigger = triggerRef.current;
     return () => {
+      document.body.style.overflow = '';
       if (trigger?.isConnected) trigger.focus();
     };
   }, [dialogOpen]);
@@ -238,6 +249,7 @@ export function StorePage() {
       const parsed = parseSubscriberRef(subscriberRef);
       if (!parsed.ok) {
         setSubscriberError(parsed.error);
+        document.getElementById('subscriber-ref')?.focus();
         return;
       }
       ref = parsed.value;
@@ -279,7 +291,7 @@ export function StorePage() {
         </div>
 
         {data ? (
-          <div className="rounded-[var(--radius-card)] border border-brand/20 bg-support/65 px-5 py-3 text-right">
+          <div className="rounded-[var(--radius-card)] border border-brand/20 bg-support/65 px-5 py-3 sm:text-right">
             <span className="block text-xs text-ink/75">Mevcut Bakiyeniz</span>
             <span className="text-2xl font-semibold tracking-tight text-brand">
               {formatPoints(data.loyalty.balance)}
@@ -299,8 +311,10 @@ export function StorePage() {
       {/* Basarili harcama sonucu — kod buyuk gosterilir */}
       {completed ? (
         <section
+          ref={completedRef}
+          tabIndex={-1}
           role="status"
-          className="space-y-4 rounded-[var(--radius-card)] border border-brand/30 bg-support/70 p-6 sm:p-8"
+          className="outline-none space-y-4 rounded-[var(--radius-card)] border border-brand/30 bg-support/70 p-6 sm:p-8"
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -378,7 +392,7 @@ export function StorePage() {
           onKeyDown={handleDialogKeyDown}
           className="fixed inset-0 z-50 flex items-center justify-center bg-deep/40 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-md space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
+          <div className="dialog-panel max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto space-y-5 rounded-[var(--radius-card)] border border-ink/10 bg-white p-6 shadow-xl">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-brand">
                 {attempt.offer.partnerName}
@@ -398,6 +412,7 @@ export function StorePage() {
 
             <div className="flex flex-wrap justify-end gap-2.5 pt-2">
               <button
+                ref={cancelButtonRef}
                 type="button"
                 disabled={redeeming}
                 onClick={closeConfirm}
@@ -406,7 +421,6 @@ export function StorePage() {
                 Vazgeç
               </button>
               <button
-                ref={confirmButtonRef}
                 type="button"
                 disabled={redeeming}
                 onClick={() => void handleConfirmRedeem()}
