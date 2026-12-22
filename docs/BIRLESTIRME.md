@@ -17,7 +17,7 @@
 | `sunum/eski-surumler/` | Önceki sunumlar ve ara denemeler |
 | `sunum/onizleme/`, `ekran-goruntuleri/`, `taslak-gorselleri/` | Slayt görüntüleri ve ekran görüntüleri |
 | `assets/branding/` | Logolar, fotoğraf kaynakçası |
-| `docs/arastirma/`, `docs/raporlar/`, `docs/yarisma/` | Araştırma notları, proje raporları, yarışma rehberi ve şablonu |
+| `docs/arastirma/`, `docs/raporlar/` | Araştırma notları, proje raporları |
 | `.claude/devir/` | Devir notları ve durum kayıtları |
 | `arsiv/ilk-taslak/` | İlk `WASTE.zip` içeriği |
 | `arsiv/gunlukler/`, `arsiv/calisma-dosyalari/` | Test ve yük günlükleri, görev istemleri, inceleme çıktıları |
@@ -30,4 +30,4 @@ Main'e girmeyen taslaklar: `arsiv/frontend/taslak-animasyon`, `arsiv/backend/tas
 
 ## Bilerek alınmayanlar
 
-`.env`, veritabanı dosyaları (`*.db`), `node_modules`, `dist`, Office kilit dosyaları ve birebir aynı kopyalar.
+Yarışma rehberi ve sunum şablonu (düzenleyenin belgeleri), `.env`, veritabanı dosyaları (`*.db`), `node_modules`, `dist`, Office kilit dosyaları ve birebir aynı kopyalar.
