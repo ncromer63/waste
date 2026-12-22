@@ -61,7 +61,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 **C**
 - [x] **T-60** Hazır engine'i A'nın transaction'ına bağlama ve uçtan uca test (A-07, A-08). Kanıt (2026-12-20): A-07, A-08 testleri yeşil; arayüzde çift doğrulama 409.
 - [x] **T-61** Seed'e demo geçmişi: son 7 günde doğrulanmış teslimler (`isDemo = true`). (10 VERIFIED + 10 EARN, 270cf04)
-- [ ] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı.
+- [x] **T-62** Sunum: mevcut `WASTE.pptx` üzerinde iklim slaytı (CO₂e yöntemi) ve uygulanabilirlik slaytı (konum, mevzuat, gelir modeli; `docs/UYGULANABILIRLIK.md` §1, §4) taslağı. Kanıt (2026-12-20, A, C onayı kullanıcı üzerinden): `WASTE_guncel.pptx` (15 slayt): iklim etkisi slaytı (EPA WARM v16, 0,60 kg CO₂e/kg), uygulanabilirlik ve ticarileşme metinleri; asıl `WASTE.pptx` PowerPoint'te açılmıyordu (slayt 7–8 çizgilerde negatif boyut), onarıldı.
 
 **Dinlenme:** B, S9–S11 arası.
 
@@ -76,7 +76,7 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 **B**
 - [x] **T-80** Yönetici paneli: kartlar + Recharts tür dağılımı. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): kartlar + tür dağılımı grafiği; 64,85 kg / 36,94 kg CO₂e / 52,6 kWh = /admin/dashboard.
-- [ ] **T-81** Mobil görünüm ve kontrast kontrolü. Not (2026-12-20, A): 375 px mobilde /yonetim ve /gorevli yatay taşma yok; kontrast ölçülmedi (B).
+- [x] **T-81** Mobil görünüm ve kontrast kontrolü. Not (2026-12-20, A): 375 px mobilde /yonetim ve /gorevli yatay taşma yok; kontrast ölçülmedi (B). Kanıt (2026-12-20, A): 4 sayfada 302 metin öğesi WCAG AA kontrast ölçümü, eşik altı 0; 375 px mobilde 4 sayfada yatay taşma 0.
 - [x] **T-82** (P1) Görevli ekranında "tartıdan al" düğmesi. Kanıt (2026-12-20, A tarayıcıda canlı, b/frontend 5a31aa8 + V2 backend): "Tartıdan al" ESP32 okumasını (3,85 kg) getirip kaynağı SCALE yaptı.
 
 **C**
@@ -90,8 +90,8 @@ Görevi alan `[ ]` → `[~]`, bitiren `[x]` yazar ve kanıt (komut/ekran) notu d
 
 - [ ] **T-95** (A, B) Sadece hata düzeltme; her düzeltmeden sonra demo akışı baştan.
 - [x] **T-96** (C) Test listesinin tamamı çalıştırılır; sonuç bu dosyanın sonuna yazılır. Kanıt (2026-12-20): sonuç dosyanın sonunda.
-- [ ] **T-97** (C) README ile temiz klasörde sıfırdan kurulum.
-- [ ] **T-98** (C) Yedek: demo akışının ekran kaydı; gerçek ekran görüntüleri `WASTE.pptx` slayt 07 ve 08'e.
+- [x] **T-97** (C) README ile temiz klasörde sıfırdan kurulum. Kanıt (2026-12-20, A): backend temiz klon `setup.ps1` 21 sn + check 218/218 + smoke 19/19; frontend temiz klon `npm ci` 9 sn + check 83/83 + build.
+- [ ] **T-98** (C) Yedek: demo akışının ekran kaydı; gerçek ekran görüntüleri `WASTE.pptx` slayt 07 ve 08'e. Not (2026-12-20, A): gerçek ekran görüntüleri `WASTE_guncel.pptx` slayt 07 ve 08'de; demo ekran kaydı (video) henüz yok.
 
 **Kapı G4 (S20) — KOD DONDURMA:** test listesi yeşil, temiz kurulum çalışıyor → `v0.4.0-rc`.
 
