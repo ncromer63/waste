@@ -101,7 +101,7 @@ React 19, TypeScript, Vite 6, Tailwind CSS 4, React Router 7 ve Recharts kullan�
 ## Katkı
 
 - Puan, CO₂e ve enerji değerlerini sunucu hesaplar; arayüz gelen değeri gösterir. Teslim formundaki puan önizlemesi tahminidir.
-- `contracts/openapi.yaml` burada değiştirilmez. Değişiklik `waste-backend` deposunda yapılır, sonra kopyalanır.
+- `contracts/openapi.yaml` burada değiştirilmez. Değişiklik kökteki `contracts/openapi.yaml` dosyasında yapılır, sonra kopyalanır.
 - Örnek veriler her zaman "DEMO" etiketi taşır.
 - Dallar `b/frontend` dalına PR ile birleşir. PR açmadan önce `npm run check` temiz olmalıdır.
 
