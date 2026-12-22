@@ -26,6 +26,14 @@ describe('API istemcisi', () => {
     expect(JSON.parse(String(init?.body))).toEqual({ wasteTypeId: 'w', collectionPointId: 'p', declaredWeightKg: 3 });
   });
 
+  it('collectionPriority GET /operator/collection-priority ucunu cagirir', async () => {
+    const mock = stubFetch(() => Response.json([]));
+    await api.collectionPriority();
+    const [url, init] = mock.mock.calls[0]!;
+    expect(url).toBe('/api/v1/operator/collection-priority');
+    expect(init).toMatchObject({ method: 'GET', credentials: 'include' });
+  });
+
   it('204 yanitini kabul eder (logout ve erase)', async () => {
     stubFetch(() => new Response(null, { status: 204 }));
     await expect(api.logout()).resolves.toBeUndefined();
@@ -88,6 +96,7 @@ describe('API istemcisi', () => {
     await endpoints.operatorDeposits('PENDING');
     await endpoints.verifyDeposit('ID', { verifiedWeightKg: 1, quality: 'good', weightSource: 'MANUAL' });
     await endpoints.rejectDeposit('ID', { reason: 'abc' });
+    await endpoints.collectionPriority();
     await endpoints.adminDashboard();
     await endpoints.latestScaleReading('p');
     await endpoints.depositById('ID');

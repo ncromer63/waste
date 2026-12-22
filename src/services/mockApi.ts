@@ -12,6 +12,7 @@ import type {
   AdminDashboard,
   CitizenSummary,
   CollectionPoint,
+  CollectionPriority,
   Deposit,
   DepositIn,
   DepositStatus,
@@ -30,6 +31,7 @@ import type {
   OrganizationIn,
   OrganizationType,
   PointTransaction,
+  PriorityLevel,
   PublicStat,
   Quality,
   Receipt,
@@ -683,6 +685,54 @@ function requireAuth(): MockUserRecord {
 
 const toGrams = (kg: number): number => Math.round(kg * 1000) / 1000;
 
+// Yalniz DEMO modu sahte sunucusu icindir; gercek oncelik hesabi backend'de yapilir.
+// Mock PENDING teslimlerden dinamik uretilir; boylece dogrulama/ret sonrasi kart degisir.
+function createDemoCollectionPriorities(): CollectionPriority[] {
+  return COLLECTION_POINTS.map((point): CollectionPriority => {
+    const pending = deposits.filter((d) => d.status === 'PENDING' && d.collectionPoint.id === point.id);
+    const pendingCount = pending.length;
+    const pendingDeclaredKg = toGrams(pending.reduce((acc, d) => acc + d.declaredWeightKg, 0));
+    const oldestPendingAt = pending.reduce<string | null>(
+      (oldest, d) => (!oldest || Date.parse(d.createdAt) < Date.parse(oldest) ? d.createdAt : oldest),
+      null,
+    );
+    const score =
+      pendingCount === 0 ? 0 : Math.min(100, Math.round((pendingDeclaredKg / point.capacityKg) * 100));
+    const level: PriorityLevel =
+      pendingCount === 0 ? 'LOW' : score >= 75 ? 'HIGH' : score >= 45 ? 'MEDIUM' : 'LOW';
+    const fill =
+      pendingCount === 0 ? 0 : Math.min(100, Math.round((pendingDeclaredKg / point.capacityKg) * 1000) / 10);
+
+    return {
+      pointId: point.id,
+      name: point.name,
+      score,
+      level,
+      levelReason: 'SCORE',
+      pendingCount,
+      pendingDeclaredKg,
+      oldestPendingAt,
+      components: { fill, wait: 0, energy: 0 },
+      includesDemoData: pending.some((d) => d.isDemo),
+      coefficientVersion: DEMO_METHODOLOGY.coefficientVersion,
+      basis: 'DECLARED_PENDING',
+      error: null,
+    };
+  }).sort((a, b) => {
+    if (a.score !== b.score) {
+      if (a.score === null) return 1;
+      if (b.score === null) return -1;
+      return b.score - a.score;
+    }
+    if (a.oldestPendingAt !== b.oldestPendingAt) {
+      if (a.oldestPendingAt === null) return 1;
+      if (b.oldestPendingAt === null) return -1;
+      return Date.parse(a.oldestPendingAt) - Date.parse(b.oldestPendingAt);
+    }
+    return a.name.localeCompare(b.name, 'tr');
+  });
+}
+
 function validateWeight(weightKg: number): void {
   if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 50) {
     throw new ApiError(422, 'INVALID_WEIGHT', 'Ağırlık 0 ile 50 kg arasında olmalıdır.');
@@ -912,6 +962,14 @@ export async function mockRequest<T>(method: string, path: string, body?: unknow
     const statusFilter = url.searchParams.get('status') as DepositStatus | null;
     const filtered = statusFilter ? deposits.filter((d) => d.status === statusFilter) : deposits;
     return filtered.map(stripDeposit) as T;
+  }
+
+  if (method === 'GET' && pathname === '/operator/collection-priority') {
+    const user = requireAuth();
+    if (user.role !== 'OPERATOR' && user.role !== 'ADMIN') {
+      throw new ApiError(403, 'FORBIDDEN', 'Toplama önceliğine yalnızca görevli veya yönetici hesapları erişebilir.');
+    }
+    return createDemoCollectionPriorities() as T;
   }
 
   const verifyMatch = /^\/operator\/deposits\/([^/]+)\/verify$/.exec(pathname);
