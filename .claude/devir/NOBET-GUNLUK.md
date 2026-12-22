@@ -64,3 +64,4 @@
 11:51 | nobet turu | kota bekleme: Claude 5s limit (11:50'de acilir); tasarim ajanlari yarida (b/V5-tasarim, commitsiz motion/hook dosyalari) | yeni is yok
 11:56 | nobet turu | teslim saati: 12:00 sonrasi commit/push yasak, push yok | kullanici: giris + repo public karari bekleniyor
 12:26 | nobet turu | bos tur: teslim sonrasi commit/push yasak; kullanici adimi bekleniyor (giris + repo public)
+14:32 | bos tur (22.12) | uc repo ncromer63/waste altinda birlesti; eski repolarin silinmesi kullanici onayi bekliyor | sonraki: onay
