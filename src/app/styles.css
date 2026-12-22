@@ -1,19 +1,188 @@
 @import "tailwindcss";
 
-/* Marka renkleri: docs/brand/marka-kilavuzu.png. Tek kaynak burasi. */
+/*
+ * WASTE tasarim tokenlari. Tek kaynak burasi (marka: docs/brand/marka-kilavuzu.png).
+ * Apple sadeligi: bol bosluk, net tipografi, tek vurgu (yaprak yesili), yumusak golge, 8 px izgara.
+ * Eski adlar (brand, accent, ink, canvas, support, deep, danger, radius-card, shadow-card) korunur.
+ */
 @theme {
+  /* Renk */
   --color-brand: #0F5D3A;
+  --color-brand-600: #0B4A2E;
   --color-accent: #7CC242;
+  --color-accent-soft: #E4F2D6;
   --color-ink: #2E3A3F;
   --color-canvas: #FAFCF8;
   --color-support: #F0F6EA;
   --color-deep: #182C25;
   --color-danger: #DC2626;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
+  --color-line: rgb(46 58 63 / 0.1);
+
+  /* Tipografi */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", Inter, Roboto, sans-serif;
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.025em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.35vw, 1.3125rem);
+  --text-lead--line-height: 1.5;
+
+  /* Yaricap */
   --radius-card: 1.5rem;
+  --radius-tile: 1rem;
+  --radius-pill: 999px;
+
+  /* Golge (yumusak, tek ton) */
   --shadow-card: 0 1px 2px rgb(24 44 37 / 0.04), 0 10px 28px -16px rgb(24 44 37 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(24 44 37 / 0.05), 0 22px 40px -20px rgb(24 44 37 / 0.22);
+  --shadow-bar: 0 1px 0 rgb(24 44 37 / 0.04), 0 8px 24px -12px rgb(24 44 37 / 0.16);
+
+  /* Hareket: sure ve egriler */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 280ms;
+  --duration-slow: 600ms;
+  --duration-count: 1100ms;
+
+  /* Animasyon adlari (keyframes asagida) */
+  --animate-reveal-up: reveal-up var(--duration-slow) var(--ease-out-soft) both;
+  --animate-fade-in: fade-in var(--duration-base) var(--ease-out-soft) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pop: pop 420ms var(--ease-spring) both;
+  --animate-draw: draw 520ms var(--ease-out-soft) 80ms both;
+  --animate-float: float 7s ease-in-out infinite;
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes draw {
+  from { stroke-dashoffset: var(--len, 40); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+@keyframes leaf-burst {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); }
+}
+@keyframes chain-in {
+  from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes link-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes tab-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   @apply bg-canvas font-sans text-ink antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Gorunur odak halkasi (WCAG 2.4.7): tum etkilesimli ogeler */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Kaydirinca belirme: Reveal bileseni data-shown ile tetikler */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity var(--duration-slow) var(--ease-out-soft),
+    transform var(--duration-slow) var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+/* Kart kalkmasi: yalniz hover destekleyen cihazlarda */
+.lift {
+  transition:
+    transform var(--duration-base) var(--ease-out-soft),
+    box-shadow var(--duration-base) var(--ease-out-soft),
+    border-color var(--duration-base) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: var(--shadow-lift);
+    border-color: rgb(15 93 58 / 0.25);
+  }
+}
+
+/* Iskelet */
+.skeleton {
+  background: linear-gradient(90deg, rgb(46 58 63 / 0.06) 25%, rgb(46 58 63 / 0.12) 37%, rgb(46 58 63 / 0.06) 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Sayfa gecisi (View Transitions API) */
+::view-transition-old(root) {
+  animation: 160ms var(--ease-out-soft) both fade-out;
+}
+::view-transition-new(root) {
+  animation: 280ms var(--ease-out-soft) both reveal-up;
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+.page-enter {
+  animation: fade-in var(--duration-base) var(--ease-out-soft) both;
+}
+
+/* Alt sekme cubugu icin guvenli alan */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hareketi azalt: tum dekoratif hareket kapanir, yalniz anlik durum degisimi kalir */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1; transform: none; }
+  .skeleton { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
