@@ -1,0 +1,4 @@
+KOD DEGISTIRME, yalniz incele. Git worktree; incelenecek: git diff origin/a/V2-entegrasyon..HEAD (T-71: engine priority + uc + sozlesme 0.1.0).
+Olcut: docs/decisions/0009-toplama-onceligi.md (baglayici), AGENTS.md (yalniz VERIFIED toplamlara; hesap yalniz engine'de; katsayilar config'den).
+Kontrol: (1) contracts/openapi.yaml gecerli YAML mi (python yaml ya da baska ayristiriciyla AYRISTIR) ve yeni sema kodun dondugu alanlarla birebir mi (backend/src/modules/priority/schemas.ts); (2) engine hesaplari ADR formulune uyar mi (yuvarlama, clamp, taban kurallari, gram toplami); (3) server.ts baglamasi dogru katsayilarla mi; (4) yetki ve yalniz PENDING; (5) katsayi Zod dogrulamasi (agirlik toplami, esikler, tavanlar) ve sunucu bozuk katsayida baslamaz mi.
+Cikti: bulgu listesi, her biri error|warning, dosya:satir, tek cumle. Bulgu yoksa "temiz".

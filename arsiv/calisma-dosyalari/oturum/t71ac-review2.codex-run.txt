@@ -1,0 +1,3 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+KOD DEGISTIRME. 2. tur; yalniz 1. tur bulgulari: git show HEAD. (1) negatif gram toplami artik nokta bazli UNKNOWN mi, liste 200 mu; (2) gecersiz oldestCreatedAt try disinda toISOString ile 500 uretiyor mu. Ek olarak tek soru: contracts/openapi.yaml'i bir YAML ayristiriciyla (python -c "import yaml" ya da node) AYRISTIRDIN mi, sonuc? Yeni konu acma; error varsa yaz, yoksa "temiz".

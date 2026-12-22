@@ -17,3 +17,8 @@ Thumbs.db
 _to_delete/
 .claude/settings.local.json
 backend/prisma/postgres/
+
+# Arsivdeki calisma gunlukleri bilerek saklanir
+!arsiv/**/*.log
+*.db-shm
+*.db-wal

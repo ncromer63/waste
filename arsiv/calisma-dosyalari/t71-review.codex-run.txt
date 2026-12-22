@@ -1,0 +1,6 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+KOD DEGISTIRME, yalniz incele. Git worktree; incelenecek: git show HEAD (backend/src/modules/priority/*, backend/src/app.ts, backend/tests/collection-priority.test.ts).
+Olcut: C:/Users/omerncr/AppData/Local/Temp/claude/s/129069330922/scratchpad/t71-spec.md (baglayici) ve adr0009.md "Uc (A)".
+Kontrol: (1) yetki/IDOR: OPERATOR baska gorevlinin ya da pasif noktanin verisini gorebilir mi; CITIZEN erisimi; (2) yalniz PENDING mi okunuyor, VERIFIED/REJECTED sizar mi; (3) EngineError yalitimi dogru mu, baska hata yutuluyor mu, log'a kisisel veri gider mi; (4) siralama ve null kurallari; (5) gram toplami/gToKg ve 1 ondalik yuvarlama; (6) calculate yokken uc gercekten kapali mi; (7) testler gercek yolu sinar mi.
+Cikti: bulgu listesi, her biri error|warning, dosya:satir, tek cumle. Bulgu yoksa "temiz".

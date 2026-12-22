@@ -1,0 +1,104 @@
+{
+  "tool": "waste-load-test T-118",
+  "startedAt": "2026-12-20T04:30:16.966Z",
+  "base": "http://127.0.0.1:3006/api/v1",
+  "tier": "10k",
+  "virtualUsers": 10000,
+  "concurrency": 200,
+  "durationSec": 15,
+  "note": "yerelde temsili: sanal kullanici esz. baglanti ve istek hiziyla olceklendi",
+  "sessions": 3,
+  "elapsedSec": 15.14,
+  "requests": 14230,
+  "rps": 939.74,
+  "latencyMs": {
+    "p50": 233.91,
+    "p95": 353,
+    "p99": 561.45
+  },
+  "errorRate": 0,
+  "rateLimitedRate": 0.4743,
+  "statusCounts": {
+    "200": 7481,
+    "429": 6749
+  },
+  "byEndpoint": {
+    "POST /auth/login": {
+      "count": 3,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 188.87,
+      "p95": 237.04,
+      "p99": 237.04,
+      "statusCounts": {
+        "200": 3
+      }
+    },
+    "GET /transparency/summary": {
+      "count": 2213,
+      "errors": 0,
+      "rateLimited": 2213,
+      "p50": 120.29,
+      "p95": 226.19,
+      "p99": 526.43,
+      "statusCounts": {
+        "429": 2213
+      }
+    },
+    "GET /transparency/days": {
+      "count": 2257,
+      "errors": 0,
+      "rateLimited": 2257,
+      "p50": 120.32,
+      "p95": 232.79,
+      "p99": 533.92,
+      "statusCounts": {
+        "429": 2257
+      }
+    },
+    "GET /transparency/stats": {
+      "count": 2279,
+      "errors": 0,
+      "rateLimited": 2279,
+      "p50": 120.39,
+      "p95": 226.38,
+      "p99": 531.23,
+      "statusCounts": {
+        "429": 2279
+      }
+    },
+    "GET /rewards/offers": {
+      "count": 2463,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 251.35,
+      "p95": 372.75,
+      "p99": 565.13,
+      "statusCounts": {
+        "200": 2463
+      }
+    },
+    "GET /me/receipts": {
+      "count": 2486,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 251.99,
+      "p95": 372.15,
+      "p99": 565.18,
+      "statusCounts": {
+        "200": 2486
+      }
+    },
+    "GET /me/loyalty": {
+      "count": 2529,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 254.15,
+      "p95": 374.28,
+      "p99": 567.02,
+      "statusCounts": {
+        "200": 2529
+      }
+    }
+  }
+}

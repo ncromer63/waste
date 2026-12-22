@@ -1,0 +1,63 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> npm run typecheck -w backend
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 228ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+
+> test
+> npm test -w backend
+
+
+> test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend
+
+
+ Test Files  30 passed (30)
+      Tests  294 passed (294)
+   Start at  07:30:32
+   Duration  28.67s (tests 94%, import 5%)
+
+
+> build
+> npm run build -w backend
+
+
+> build
+> npm run typecheck
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 155ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+

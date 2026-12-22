@@ -1,0 +1,21 @@
+// Canli duman T-72. Anahtar ortamdan (gecici, rastgele) okunur, yazdirilmaz.
+import { readFileSync } from 'node:fs';
+const key = process.env.SMOKE_KEY;
+const pw = /DEMO_PASSWORD = '([^']+)'/.exec(readFileSync(process.argv[2], 'utf8'))[1];
+const base = 'http://127.0.0.1:3000/api/v1';
+const j = { 'content-type': 'application/json' };
+const login = async (email) => (await fetch(`${base}/auth/login`, { method: 'POST', headers: j, body: JSON.stringify({ email, password: pw }) })).headers.get('set-cookie')?.split(';')[0];
+const op = await login('gorevli@demo.waste');
+const points = await (await fetch(`${base}/collection-points`, { headers: { cookie: op } })).json();
+const pointId = (Array.isArray(points) ? points : points.items ?? [])[0]?.id;
+const send = (k, body) => fetch(`${base}/scale/readings`, { method: 'POST', headers: k ? { ...j, 'X-Device-Key': k } : j, body: JSON.stringify(body) });
+const ev = `smoke-${Date.now()}`;
+console.log('anahtarsiz:', (await send(null, { pointId, weightKg: 2.8, eventId: ev })).status);
+console.log('yanlis anahtar:', (await send('y'.repeat(40), { pointId, weightKg: 2.8, eventId: ev })).status);
+const ok = await send(key, { pointId, weightKg: 2.8, eventId: ev });
+console.log('dogru anahtar:', ok.status, JSON.stringify(await ok.json()));
+console.log('tekrar ayni eventId:', (await send(key, { pointId, weightKg: 9, eventId: ev })).status);
+const lt = await fetch(`${base}/scale/latest?pointId=${pointId}`, { headers: { cookie: op } });
+console.log('gorevli latest:', lt.status, JSON.stringify(await lt.json()));
+const cit = await login('vatandas@demo.waste');
+console.log('vatandas latest:', (await fetch(`${base}/scale/latest?pointId=${pointId}`, { headers: { cookie: cit } })).status);

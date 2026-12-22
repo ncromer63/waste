@@ -1,9 +1,9 @@
-# AGENTS.md — waste-frontend
+# AGENTS.md — frontend
 
 WASTE (Growtogether, KodRota 2026) arayüzü. Sahip: **B**. Proje kurallarının tamamı `waste-backend/AGENTS.md` içindedir ve burada da bağlayıcıdır; bu dosya yalnız frontend'e özgü olanları ekler. Çelişirse `waste-backend/AGENTS.md` geçerlidir (ADR-0008).
 
 ## Kaynaklar
-- Mimari, kapsam, sprintler, görev kartları: `../waste-backend/` (`MIMARI.md`, `docs/sprints/`, `docs/TASKS.md`, `tasks/`).
+- Mimari, kapsam, sprintler, görev kartları: `../` (`MIMARI.md`, `docs/sprints/`, `docs/TASKS.md`, `tasks/`).
 - API sözleşmesi: `contracts/openapi.yaml`, `waste-backend` reposundaki `contract-vX.Y` etiketinin kopyasıdır. Burada elle değiştirilmez; değişiklik `sozlesme-degisikligi` akışıyla backend'de yapılır, sonra kopyalanır.
 
 ## Sınırlar
@@ -16,4 +16,4 @@ WASTE (Growtogether, KodRota 2026) arayüzü. Sahip: **B**. Proje kurallarının
 `b/frontend` B'nin ana dalıdır. Her görev kartı kısa dalda: `b/T-21-teslim-formu` → PR ile `b/frontend`. Sürüm sonunda `main`'e birleştirilir ve backend ile aynı etiket atılır.
 
 ## Çalıştırma
-`npm install` · `npm run dev` (http://127.0.0.1:5173; `/api` → http://127.0.0.1:3000, backend `../waste-backend` içinde çalışmalı) · `npm run check`.
+`npm install` · `npm run dev` (http://127.0.0.1:5173; `/api` → http://127.0.0.1:3000, backend `../backend` içinde çalışmalı) · `npm run check`.

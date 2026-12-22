@@ -1,0 +1,3 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+2. tur (yalniz 1. turun YUKSEK bulgusu): dal a/V4-belge-tutarlilik commit 73deff6, backend/prisma/seed.ts seedUsers. Seed parola/rol yeniden yazarken kullanicinin aktif oturumlari ayni transaction'da iptal ediliyor mu; backend/src/middleware/auth.ts revokedAt dolu oturumu reddediyor mu. Yeni konu acma (yalniz yeni error). Cikti: 'kapandi' ya da 'error: dosya:satir gerekce'. Kod degistirme.

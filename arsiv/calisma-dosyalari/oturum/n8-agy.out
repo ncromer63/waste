@@ -1,0 +1,6 @@
+Degisen dosyalar:
+- [error.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n8/backend/src/middleware/error.ts)
+- [error-handler.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n8/backend/tests/error-handler.test.ts)
+
+`errorHandler` icine `AppError`/`ZodError`/`EngineError` dallarindan sonra `expose === true` ve 400-499 araligindaki `status`/`statusCode` hatalarini `413 PAYLOAD_TOO_LARGE`, `415 UNSUPPORTED_MEDIA_TYPE` ve diger 4xx icin `BAD_REQUEST` olarak genel Turkce mesajla donen (loglamayan) dal eklendi; `handleJsonError` (400 `VALIDATION_ERROR`) davranisi korundu.
+150 KB JSON (413), `charset=latin1` (415), bozuk JSON (400), diger `expose: true` 4xx (406 `BAD_REQUEST`) ve `expose: false` (500 + `console.error`) senaryolari icin Vitest + Supertest testleri yazildi (talimat geregi hicbir komut/test calistirilmadi).

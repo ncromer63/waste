@@ -1,0 +1,84 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> npm run typecheck -w backend
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 82ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+> test
+> npm test -w backend
+
+
+> test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/omerncr/Desktop/WASTE/waste-backend/backend[39m
+
+ [32m✓[39m tests/coefficients.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/engine.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/health.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/roles.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 591[2mms[22m[39m
+   [33m[2m✓[22m[39m Roller (A-02)[2m > [22mvatandas cookiesi ile verify -> 403 ve Error semasi [33m 587[2mms[22m[39m
+ [32m✓[39m tests/catalog.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4553[2mms[22m[39m
+ [32m✓[39m tests/deposits.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 4759[2mms[22m[39m
+ [32m✓[39m tests/operator.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 4830[2mms[22m[39m
+ [32m✓[39m tests/auth.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6467[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: kayit[2m > [22mgecerli kayit -> 201, User, passwordHash yok, rol CITIZEN [33m 305[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: kayit[2m > [22mayni e-posta ikinci kez -> 409 ve Error semasi [33m 507[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mdogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie [33m 469[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22myanlis parola ve olmayan e-posta -> 401, ayni hata kodu [33m 686[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22m/auth/me cookie ile 200, cookiesiz 401 [33m 489[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mcikis -> 204, sonra ayni cookie ile /auth/me 401 [33m 473[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: A-06 giris hiz siniri[2m > [22mlimiti asan yanlis parola denemesi -> 429 ve Error semasi [33m 929[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mbasarili girisler limite sayilmaz (limit 2, 3 basarili giris -> 200) [33m 926[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mkayit limiti: AUTH_REGISTER_LIMIT=2 iken 3. kayit -> 429 RATE_LIMITED [33m 469[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mikinci giriste onceki oturum iptal edilir (eski cookie 401, yeni 200) [33m 714[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m73 passed[39m[22m[90m (73)[39m
+[2m   Start at [22m 19:29:46
+[2m   Duration [22m 13.59s[2m (transform 407ms, setup 0ms, collect 10.92s, tests 21.24s, environment 2ms, prepare 2.74s)[22m
+
+
+> build
+> npm run build -w backend
+
+
+> build
+> npm run typecheck
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 81ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+

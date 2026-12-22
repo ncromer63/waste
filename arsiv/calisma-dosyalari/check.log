@@ -1,0 +1,107 @@
+﻿
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> npm run typecheck -w backend && npm run typecheck -w frontend
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+node.exe : warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please 
+migrate to a Prisma config file (e.g., `prisma.config.ts`).
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warn The config...ma.config.ts`).:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 76ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+
+> typecheck
+> tsc -p tsconfig.json
+
+
+> test
+> npm test -w backend && npm test -w frontend
+
+
+> test
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/omerncr/Desktop/WASTE/backend
+
+ ✓ tests/coefficients.test.ts (2 tests) 7ms
+ ✓ tests/engine.test.ts (9 tests) 4ms
+ ✓ tests/health.test.ts (2 tests) 29ms
+
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  18:04:58
+   Duration  818ms (transform 121ms, setup 0ms, collect 466ms, tests 40ms, environment 1ms, prepare 483ms)
+
+
+> test
+> vitest run
+
+
+ RUN  v3.2.7 C:/Users/omerncr/Desktop/WASTE/frontend
+
+ ✓ src/services/format.test.ts (3 tests) 15ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  18:05:00
+   Duration  523ms (transform 50ms, setup 0ms, collect 40ms, tests 15ms, environment 0ms, prepare 186ms)
+
+
+> build
+> npm run build -w backend && npm run build -w frontend
+
+
+> build
+> npm run typecheck
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to 
+a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 74ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+
+
+> build
+> tsc -p tsconfig.json && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 43 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.50 kB │ gzip:  0.32 kB
+dist/assets/index-CWDcwApF.css    9.46 kB │ gzip:  2.67 kB
+dist/assets/index-CJr2ow0T.js   266.62 kB │ gzip: 84.92 kB
+✓ built in 749ms

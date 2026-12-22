@@ -1,0 +1,10 @@
+Üç dosyada değişiklik yapıldı; komut çalıştırılmadı:
+
+- [demo-smoke.mjs](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n13/backend/scripts/demo-smoke.mjs): Node 22 yerleşik `fetch` ile bağımlılıksız ESM duman betiği oluşturuldu.
+  - `BASE_URL` (varsayılan `http://127.0.0.1:3000/api/v1`), `DEMO_PASSWORD` (yoksa [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n13/backend/prisma/seed.ts) içindeki `DEMO_PASSWORD` sabitinden regex ile okunur) ve `SCALE_DEVICE_KEY` ortam değişkenlerini kullanır; parola, çerez ve cihaz anahtarı hiçbir yerde yazdırılmaz.
+  - Her adım için `GECTI`/`KALDI` satırı basar: `health 200`, üç rol giriş `200`, anonim `/waste-types 401`, teslim `201 PENDING`, doğrulama `200 VERIFIED` (`points`, `co2eAvoidedKg`, `energyKwh`, `coefficientVersion` dolu), ikinci doğrulama `409`, `/me/summary` puan farkı, `/rewards/transactions` ilk kayıt `EARN`, `/admin/dashboard` kg farkı, vatandaş `/admin/dashboard 403`, vatandaş `PENDING < 20`, `SCALE_DEVICE_KEY` varsa 7 tartı adımı (yoksa `ATLANDI`), görevliyle `GET /operator/collection-priority` (`200` ise dizi ve her ögede `basis === 'DECLARED_PENDING'`, `404` ise `KAPALI (engine yok)`).
+  - Sonda `N/M GECTI` özetini yazar; herhangi bir adım `KALDI` ise `process.exitCode = 1` ayarlar.
+- [package.json](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n13/backend/package.json#L12): `scripts` altına `"smoke": "node scripts/demo-smoke.mjs"` eklendi.
+- [README.md](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n13/README.md#L35-L36): `Çalıştırma` bölümüne sunucu açıkken `npm run smoke -w backend` kullanımını gösteren iki satır eklendi.
+
+**Denenmeyenler:** Talimat gereği komut çalıştırılmadığı için betik canlı sunucuya karşı yürütülmedi; çalışırken `npm run smoke -w backend` ile doğrulanabilir.

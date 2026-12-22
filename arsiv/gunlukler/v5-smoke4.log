@@ -1,0 +1,40 @@
+OK   merkle BE=FE n=1
+OK   merkle BE=FE n=2
+OK   merkle BE=FE n=3
+OK   merkle BE=FE n=4
+OK   merkle BE=FE n=5
+OK   merkle BE=FE n=6
+OK   merkle BE=FE n=7
+OK   summary 200 | {"suppressed":true,"days":0,"eventCount":null,"verifiedKg":null,"co2eAvoidedKg":null,"energyKwh":null,"lastSeq":null,"lastHash":null,"includesDemoData":false,"coefficientVersion":"2026-12-20.1"}
+OK   days 200 | adet 0
+OK   stats TUIK 4 kayit
+OK   girissiz yanitta e-posta yok
+OK   vatandas giris
+OK   loyalty 200 | {"balance":377,"level":"FILIZ","nextLevel":"AGAC","nextLevelKg":100,"verifiedKg":33,"expiringPoints":0,"expiringAt":null,"coefficientVersion":"2026-12-20.1"}
+OK   receipts 200 | ilk evt_bd7b6b49f65ffb82ba179c1a
+OK   receipt 200
+OK   canonical kisisiz | {"v":1,"eventId":"evt_bd7b6b49f65ffb82ba179c1a","type":"EARN","grams":2200,"points":22,"coefficientVersion":"2026-12-20.1","day":"2026-12-20","nonce":"4714bbf75970d24adbba1afa57b42729"}
+OK   FE verifyReceipt zincir | {"chainOk":true,"inclusionOk":false,"rootMatches":false,"sealed":false,"computedHash":"ed1df65dfc7c02ae57fdfe1a8648f68d29bb1ee0d386319abbcb71a94c347240","computedRoot":null}
+OK   baskasinin makbuzu 404 | 404
+OK   offers 3
+OK   tum teklifler etkin (V5 partner kuponu)
+OK   redeem 201 | {"id":"cmxvdj1bz0007vt0o2gan91lp","offer":{"id":"offer-kampus-kafeterya-10","partnerName":"Growtogether Kafeterya","title":"Kampüs kafeterya %10 indirim","description":"Kampüs kafeteryasında tek kullanımlık %10 indirim kodu (DEMO).","type":"DISCOUNT_CODE","pointCost":300,"stock":99,"validUntil":"2027-06-18T04:56:30.507Z","enabled":true,"disabledReason":null,"faceValueTry":null},"pointCost":300,"code":"WST-GR13BY2T","createdAt":"2026-12-20T04:56:41.840Z","eventId":"evt_8fbf9596a293623f38a379ef"}
+OK   ayni anahtar 200 ayni id
+OK   dogal gaz abone nosuz 422 | 422
+OK   ayni anahtar farkli teklif 409 | 409
+OK   bakiye dustu | 377 -> 77
+OK   orgs/me ORG_ADMIN
+OK   davet 201
+OK   kayit | 201
+OK   uye olmayan davet uretemez 403 | 403
+OK   uye olmayan panel 403
+OK   katil 200 | 200
+OK   ikinci katilma 409
+OK   gecersiz kod 404
+OK   panel 200, e-posta yok | {"organization":{"id":"org-growtogether-kampus","name":"Growtogether Kampus","type":"KAMPUS","createdAt":"2026-12-10T04:56:30.507Z"},"memberCount":2,"verifiedKg":0,"co2eAvoidedKg":0,"energyKwh":0,"poi
+OK   erase onaysiz 422
+OK   erase 204
+OK   eski cookie 401
+OK   silinen hesapla giris olmaz | 401
+OK   kurumdan dustu | 2 -> 1
+SONUC: tum adimlar gecti

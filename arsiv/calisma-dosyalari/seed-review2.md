@@ -1,0 +1,1 @@
+2. tur (yalniz 1. turun error'lari): a/T-61-90-seed son commit adc4856. backend/prisma/seed.ts: (1) yeniden seed PENDING'e donerken defter kaydi ayni transaction'da siliniyor mu, bakiye tutarli mi; (2) parola artik hic yazdirilmiyor mu. Yeni konu acma (yalniz yeni error). Cikti: her madde icin 'kapandi' ya da 'error: dosya:satir gerekce'. Kod degistirme.

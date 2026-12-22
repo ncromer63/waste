@@ -12,6 +12,8 @@ if (-not (Test-Path "backend\.env")) {
 }
 if (Test-Path "package-lock.json") { npm ci } else { npm install }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+npm --prefix frontend ci
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 npm run db:migrate -w backend -- --name init
 npm run db:seed
-Write-Host "Kurulum tamam. Backend: npm run dev:backend  Frontend: ../waste-frontend klasorunde npm run dev" -ForegroundColor Green
+Write-Host "Kurulum tamam. Backend: npm run dev:backend  Frontend: npm run dev:frontend" -ForegroundColor Green

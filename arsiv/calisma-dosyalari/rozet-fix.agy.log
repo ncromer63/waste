@@ -1,0 +1,13 @@
+İnceleme düzeltmeleri uygulandı (komut çalıştırılmadı, commit yapılmadı).
+
+### Değişen Dosyalar
+- [mockApi.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/fe-rozet/src/services/mockApi.ts):
+  - `COLLECTION_POINTS` içindeki `cp-yurt` kaldırıldı; liste eski 2 noktaya (`cp-yemekhane`, `cp-kutuphane`) döndürüldü.
+  - `createDemoCollectionPriorities`, yalnız DEMO modu sahte sunucusu olduğunu belirten yorumla birlikte mock `PENDING` teslimlerden nokta bazında `pendingCount`, `pendingDeclaredKg`, `oldestPendingAt`, `score`, `level` ve `levelReason: 'SCORE'` üretecek şekilde dinamikleştirildi.
+- [mockApi.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/fe-rozet/src/services/mockApi.test.ts):
+  - `T-71` testinde oturumsuz `401` ayrı doğrulandı, `403` beklentisi için vatandaş oturumu test içinde açıkça açıldı.
+  - Görevli/yönetici beklentisi 2 noktaya güncellendi ve `dep-1004` doğrulandıktan sonra `pendingCount`'un `1`'den `0`'a düştüğü test edildi.
+- [api.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/fe-rozet/src/services/api.test.ts):
+  - `api.collectionPriority()` çağrısının `GET /api/v1/operator/collection-priority` (cookie dahil) isteğini doğrulayan test eklendi.
+- [screens.test.tsx](file:///C:/Users/omerncr/Desktop/WASTE/_wt/fe-rozet/src/app/screens.test.tsx):
+  - `highPoint` (`score: 60`, `level: 'HIGH'`, `levelReason: 'FULL'`) ve `mediumPoint` (`score: 38`, `level: 'MEDIUM'`, `levelReason: 'WAIT_CAP'`) fixture'ları ile skor beklentileri taban kuralı sözleşmesine uygun hale getirildi.

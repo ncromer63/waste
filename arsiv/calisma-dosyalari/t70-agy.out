@@ -1,0 +1,15 @@
+Değişen ve oluşturulan dosyalar:
+- [methodology.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/shared/methodology.ts) (yeni)
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/rewards/schemas.ts) (güncellendi)
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/rewards/service.ts) (güncellendi)
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/admin/schemas.ts) (yeni)
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/admin/repository.ts) (yeni)
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/admin/service.ts) (yeni)
+- [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/admin/controller.ts) (yeni)
+- [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/modules/admin/routes.ts) (yeni)
+- [app.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/app.ts) (güncellendi)
+
+Özet:
+1. `getMethodology` önbelleği ve `methodologyOutSchema` [methodology.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t70/backend/src/shared/methodology.ts) dosyasına taşındı; `rewards` modülü davranışı koruyarak ortak kaynaktan kullanacak şekilde güncellendi.
+2. Yalnızca `ADMIN` rolüne açık `GET /api/v1/admin/dashboard` uç noktası için `admin` modülü eklendi; tüm okumalar tek `prisma.$transaction([...])` içinde alınıp birim dönüşümü, `byWasteType` filtre/sıralaması ve Zod çıktısıyla sözleşmeye bağlandı.
+3. Talimat gereği hiçbir komut (`typecheck`/`test`) çalıştırılmadı; tüm tip ve sözleşme kontrolleri statik olarak doğrulandı.

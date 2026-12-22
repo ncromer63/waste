@@ -1,0 +1,304 @@
+﻿W=960 H=540
+=== Slayt 1
+  [Rectangle 1] t=1 x=0 y=474 w=960 h=66 
+  [Picture 2] t=13 x=85 y=65 w=788 h=220 
+  [TextBox 3] t=17 x=61 y=297 w=835 h=61 Bugünün atıkları, yarının enerjisi.
+  [TextBox 4] t=17 x=61 y=366 w=835 h=35 Akıllı organik atık ve enerji yönetimi
+  [TextBox 5] t=17 x=61 y=484 w=835 h=40 Growtogether  |  KodRota 2026
+=== Slayt 2
+  [Picture 1] t=13 x=40 y=20 w=97 h=18 
+  [TextBox 2] t=17 x=148 y=17 w=216 h=23 GROWTOGETHER
+  [TextBox 3] t=17 x=612 y=17 w=306 h=23 İÇİNDEKİLER
+  [TextBox 4] t=17 x=42 y=61 w=864 h=61 İçindekiler
+  [TextBox 5] t=17 x=54 y=146 w=40 h=36 01.
+  [TextBox 6] t=17 x=106 y=146 w=385 h=36 Takım tanıtımı
+  [TextBox 7] t=17 x=54 y=198 w=40 h=36 02.
+  [TextBox 8] t=17 x=106 y=198 w=385 h=36 Sorun tanıtımı
+  [TextBox 9] t=17 x=54 y=250 w=40 h=36 03.
+  [TextBox 10] t=17 x=106 y=250 w=385 h=36 Türkiye’de organik atık ihtiyacı
+  [TextBox 11] t=17 x=54 y=302 w=40 h=36 04.
+  [TextBox 12] t=17 x=106 y=302 w=385 h=36 Proje özeti ve çözüm önerisi
+  [TextBox 13] t=17 x=54 y=354 w=40 h=36 05.
+  [TextBox 14] t=17 x=106 y=354 w=385 h=36 Çalışan ürün
+  [TextBox 15] t=17 x=54 y=405 w=40 h=36 06.
+  [TextBox 16] t=17 x=106 y=405 w=385 h=36 Yenilikçi yön
+  [TextBox 17] t=17 x=504 y=146 w=40 h=36 07.
+  [TextBox 18] t=17 x=556 y=146 w=385 h=36 Hedef kitle ve ticarileşme
+  [TextBox 19] t=17 x=504 y=198 w=40 h=36 08.
+  [TextBox 20] t=17 x=556 y=198 w=385 h=36 Uygulanabilirlik
+  [TextBox 21] t=17 x=504 y=250 w=40 h=36 09.
+  [TextBox 22] t=17 x=556 y=250 w=385 h=36 Proje planı ve faaliyetler
+  [TextBox 23] t=17 x=504 y=302 w=40 h=36 10.
+  [TextBox 24] t=17 x=556 y=302 w=385 h=36 Gelecek vizyonu
+  [TextBox 25] t=17 x=504 y=354 w=40 h=36 11.
+  [TextBox 26] t=17 x=556 y=354 w=385 h=36 Beklenen sonuçlar
+=== Slayt 3
+  [Picture 1] t=13 x=40 y=20 w=97 h=18 
+  [TextBox 2] t=17 x=148 y=17 w=216 h=23 GROWTOGETHER
+  [TextBox 3] t=17 x=612 y=17 w=306 h=23 TAKIM
+  [TextBox 4] t=17 x=42 y=61 w=871 h=65 Growtogether
+  [TextBox 5] t=17 x=43 y=132 w=864 h=32 Bir hedef, üç kişilik ekip.
+  [Rectangle 6] t=1 x=42 y=494 w=875 h=1 
+  [Rounded Rectangle 7] t=1 x=54 y=181 w=254 h=263 
+  [Rounded Rectangle 8] t=1 x=99 y=198 w=163 h=163 
+  [TextBox 9] t=17 x=100 y=256 w=162 h=47 Üye fotoğrafı
+  [TextBox 10] t=17 x=65 y=369 w=233 h=30 Adı Soyadı
+  [TextBox 11] t=17 x=65 y=405 w=233 h=26 Bölüm / görev
+  [Rounded Rectangle 12] t=1 x=353 y=181 w=254 h=263 
+  [Rounded Rectangle 13] t=1 x=398 y=198 w=163 h=163 
+  [TextBox 14] t=17 x=399 y=256 w=162 h=47 Üye fotoğrafı
+  [TextBox 15] t=17 x=364 y=369 w=233 h=30 Adı Soyadı
+  [TextBox 16] t=17 x=364 y=405 w=233 h=26 Bölüm / görev
+  [Rounded Rectangle 17] t=1 x=652 y=181 w=254 h=263 
+  [Rounded Rectangle 18] t=1 x=697 y=198 w=163 h=163 
+  [TextBox 19] t=17 x=698 y=256 w=162 h=47 Üye fotoğrafı
+  [TextBox 20] t=17 x=662 y=369 w=233 h=30 Adı Soyadı
+  [TextBox 21] t=17 x=662 y=405 w=233 h=26 Bölüm / görev
+=== Slayt 4
+  [TextBox 1] t=17 x=47 y=22 w=864 h=25 SORUN
+  [TextBox 2] t=17 x=47 y=58 w=864 h=97 Bir öğünün sonu,bir kaynağın kaybı.
+  [TextBox 3] t=17 x=48 y=153 w=864 h=35 Gıda israfını önle. Kaçınılmaz organik atığı değerlendir.
+  [Belediye yemekhanesinde israfa yer yok] t=13 x=48 y=205 w=421 h=190 
+  [Pazar atıkları organik gübreye dönüşecek] t=13 x=490 y=205 w=244 h=190 
+  [Sebze ve meyve atıklarından bir ayrıntı] t=13 x=737 y=205 w=174 h=190 
+  [TextBox 7] t=17 x=48 y=407 w=421 h=26 Yemekhanede atıkların ayrıştırılması [1]
+  [TextBox 8] t=17 x=490 y=407 w=424 h=26 Pazar atıkları [2] ve gıda atıkları [3]
+  [TextBox 9] t=17 x=48 y=500 w=250 h=17 [1] Beykoz Belediyesi
+  [TextBox 10] t=17 x=315 y=500 w=250 h=17 [2] Körfez Belediyesi
+  [TextBox 11] t=17 x=578 y=500 w=250 h=17 [3] TRT Haber / AA
+=== Slayt 5
+  [Text 1] t=1 x=648 y=18 w=270 h=22 TÜRKİYE’DE İHTİYAÇ
+  [Text 2] t=1 x=40 y=61 w=878 h=72 Atığın ölçeği görmezden gelinemeyecek kadar büyük.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Türkiye • Farklı kapsam ve veri türleri; birbirine eklenmemelidir.
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 04
+  [Text 6] t=1 x=47 y=191 w=425 h=104 32,3
+  [Text 7] t=1 x=50 y=291 w=410 h=36 milyon ton [1]
+  [Text 8] t=1 x=50 y=335 w=396 h=54 2024’te belediyelerce toplanan tüm atık
+  [Shape 9] t=9 x=479 y=187 w=0 h=266 
+  [Text 10] t=1 x=504 y=191 w=396 h=104 8,69
+  [Text 11] t=1 x=508 y=291 w=389 h=36 milyon ton / yıl [2]
+  [Text 12] t=1 x=508 y=335 w=403 h=79 UNEP 2024: hane gıda atığı tahmini | 102 kg/kişi/yıl • düşük güven düzeyi
+  [Text 13] t=1 x=42 y=501 w=824 h=13 [1] TÜİK, Atık İstatistikleri, 2024 (bülten 54134)
+  [Text 14] t=1 x=42 y=515 w=824 h=13 [2] UNEP, Food Waste Index Report 2024, s. 172 • Türkiye satırı
+  [TextBox 17] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+  [Picture 18] t=13 x=40 y=17 w=94 h=17 
+=== Slayt 6
+  [Text 1] t=1 x=648 y=18 w=270 h=22 PROJE ÖZETİ VE ÇÖZÜM
+  [Text 2] t=1 x=40 y=61 w=878 h=72 Atığı görünür kıl. Değere dönüştür.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 WASTE, organik atık tedarikini ve enerji potansiyelini tek platformda yönetir.
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 05
+  [Shape 6] t=1 x=43 y=194 w=163 h=184 
+  [Text 7] t=1 x=56 y=207 w=137 h=36 01
+  [Text 8] t=1 x=56 y=256 w=137 h=35 Ayrıştır
+  [Text 9] t=1 x=56 y=299 w=137 h=43 Hane / işletme
+  [Text 10] t=1 x=206 y=256 w=15 h=40 ›
+  [Shape 11] t=1 x=221 y=194 w=163 h=184 
+  [Text 12] t=1 x=234 y=207 w=137 h=36 02
+  [Text 13] t=1 x=234 y=256 w=137 h=35 Doğrula
+  [Text 14] t=1 x=234 y=299 w=137 h=43 Görevli + tartım
+  [Text 15] t=1 x=384 y=256 w=15 h=40 ›
+  [Shape 16] t=1 x=399 y=194 w=163 h=184 
+  [Text 17] t=1 x=412 y=207 w=137 h=36 03
+  [Text 18] t=1 x=412 y=256 w=137 h=35 Ödüllendir
+  [Text 19] t=1 x=412 y=299 w=137 h=43 Dijital puan
+  [Text 20] t=1 x=562 y=256 w=15 h=40 ›
+  [Shape 21] t=1 x=577 y=194 w=163 h=184 
+  [Text 22] t=1 x=590 y=207 w=137 h=36 04
+  [Text 23] t=1 x=590 y=256 w=137 h=35 Planla
+  [Text 24] t=1 x=590 y=299 w=137 h=43 WASTE Engine
+  [Text 25] t=1 x=739 y=256 w=15 h=40 ›
+  [Shape 26] t=1 x=755 y=194 w=163 h=184 
+  [Text 27] t=1 x=768 y=207 w=137 h=36 05
+  [Text 28] t=1 x=768 y=256 w=137 h=35 Değerlendir
+  [Text 29] t=1 x=768 y=299 w=137 h=43 Tesis ortaklığı
+  [Picture 32] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 33] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+  [Fatih’te ikili atık toplama sistemine geçildi] t=13 x=44 y=389 w=170 h=93 
+  [TextBox 35] t=17 x=232 y=399 w=660 h=26 V1: Dijital kayıt ve karar desteği
+  [TextBox 36] t=17 x=232 y=430 w=664 h=25 Gelecek: Fiziksel toplama ve tesis entegrasyonu
+  [TextBox 37] t=17 x=42 y=503 w=770 h=16 [1] Fatih Belediyesi · İkili atık toplama noktası, İstanbul
+=== Slayt 7
+  [Text 1] t=1 x=648 y=18 w=270 h=22 ÇALIŞAN ÜRÜN / V1
+  [Text 2] t=1 x=40 y=61 w=878 h=72 Vatandaşın katkısı, kayıt altına alınır.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Hackathon sonunda gerçek uygulama ekranlarıyla değiştirilecek alanlar.
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 06
+  [Shape 6] t=1 x=47 y=179 w=289 h=276 
+  [Shape 7] t=9 x=58 y=189 w=268 h=255 
+  [Shape 8] t=9 x=58 y=189 w=268 h=255 
+  [Shape 9] t=1 x=59 y=273 w=265 h=94 
+  [Text 10] t=1 x=61 y=275 w=261 h=32 01 • Ana sayfa
+  [Text 11] t=1 x=61 y=311 w=261 h=40 Atık teslim noktaları / yeni işlem
+  [Shape 12] t=1 x=350 y=179 w=279 h=276 
+  [Shape 13] t=9 x=361 y=189 w=257 h=255 
+  [Shape 14] t=9 x=361 y=189 w=257 h=255 
+  [Shape 15] t=1 x=362 y=273 w=254 h=94 
+  [Text 16] t=1 x=364 y=275 w=250 h=32 02 • Teslim kaydı
+  [Text 17] t=1 x=364 y=311 w=250 h=40 Atık türü, kg, QR / görevli onayı
+  [Shape 18] t=1 x=642 y=179 w=271 h=276 
+  [Shape 19] t=9 x=653 y=189 w=250 h=255 
+  [Shape 20] t=9 x=653 y=189 w=250 h=255 
+  [Shape 21] t=1 x=654 y=273 w=247 h=94 
+  [Text 22] t=1 x=657 y=275 w=243 h=32 03 • Profil / cüzdan
+  [Text 23] t=1 x=657 y=311 w=243 h=40 Puan, işlem geçmişi, katkı
+  [Text 24] t=1 x=47 y=463 w=864 h=22 Ürün henüz geliştirilmedi • Görselleri yarışma sonunda ekleyin.
+  [Picture 26] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 27] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+=== Slayt 8
+  [Text 1] t=1 x=648 y=18 w=270 h=22 YENİLİKÇİ YÖN / V1
+  [Text 2] t=1 x=40 y=61 w=878 h=72 WASTE Engine: yalnızca kayıt değil, karar.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Kural tabanlı önceliklendirme • açıklanabilir sonuç • yapılandırılabilir katsayılar
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 07
+  [Shape 6] t=1 x=47 y=180 w=515 h=279 
+  [Shape 7] t=9 x=58 y=191 w=493 h=258 
+  [Shape 8] t=9 x=58 y=191 w=493 h=258 
+  [Shape 9] t=1 x=59 y=275 w=490 h=95 
+  [Text 10] t=1 x=61 y=278 w=486 h=32 04 • Yönetim paneli
+  [Text 11] t=1 x=61 y=314 w=486 h=40 Gerçek ekran: kayıtlar, enerji tahmini, toplama listesi
+  [Shape 12] t=1 x=580 y=180 w=335 h=279 
+  [Text 13] t=1 x=598 y=199 w=292 h=29 GİRDİ → KARAR
+  [Text 14] t=1 x=598 y=240 w=292 h=33 Atık türü + onaylı kg
+  [Text 15] t=1 x=598 y=284 w=292 h=33 Bekleme süresi + kapasite
+  [Text 16] t=1 x=598 y=329 w=292 h=33 Tahmini enerji potansiyeli
+  [Text 17] t=1 x=598 y=374 w=292 h=33 Toplama önceliği + gerekçe
+  [Text 18] t=1 x=47 y=466 w=871 h=22 Enerji = onaylı kg × tür bazlı verim katsayısı; gerçek üretim değildir.
+  [Picture 20] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 21] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+=== Slayt 9
+  [Text 1] t=1 x=648 y=18 w=270 h=22 HEDEF KİTLE VE TİCARİLEŞME
+  [Text 2] t=1 x=40 y=61 w=878 h=72 İlk müşteri: atığı düzenli üreten kurum.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Kampüs pilotu → belediye ve atık işletmeleri → enerji tesisleri
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 08
+  [Shape 6] t=1 x=43 y=181 w=281 h=263 
+  [Text 7] t=1 x=59 y=194 w=249 h=30 KULLANICI
+  [Text 8] t=1 x=59 y=235 w=249 h=47 Öğrenci / personel
+  [Text 9] t=1 x=59 y=286 w=249 h=148 Teslim kaydı, puan, geçmiş ve katkı takibi.
+  [Shape 10] t=1 x=338 y=181 w=281 h=263 
+  [Text 11] t=1 x=354 y=194 w=249 h=30 MÜŞTERİ
+  [Text 12] t=1 x=354 y=235 w=249 h=47 Kampüs / belediye
+  [Text 13] t=1 x=354 y=286 w=249 h=148 Yazılım aboneliği, raporlama ve operasyon yönetimi.
+  [Shape 14] t=1 x=634 y=181 w=281 h=263 
+  [Text 15] t=1 x=649 y=194 w=249 h=30 İŞ ORTAĞI
+  [Text 16] t=1 x=649 y=235 w=249 h=47 Biyogaz tesisi
+  [Text 17] t=1 x=649 y=286 w=249 h=148 Atık tedarik ve kalite verisi; gelecekte entegrasyon.
+  [Text 18] t=1 x=47 y=461 w=864 h=25 Pazar payı ve ödeme isteği pilot görüşmelerle doğrulanacak; satış veya ortaklık iddiası yok.
+  [Picture 20] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 21] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+=== Slayt 10
+  [Text 1] t=1 x=648 y=18 w=270 h=22 UYGULANABİLİRLİK
+  [Text 2] t=1 x=40 y=61 w=878 h=72 Yeni tesis kurmadan başlanabilir.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Türkiye’de mevcut fiziksel altyapı var; iş modelinin doğrulanması gerekiyor.
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 09
+  [Shape 6] t=1 x=43 y=181 w=360 h=279 
+  [Text 7] t=1 x=61 y=197 w=324 h=97 130
+  [Text 8] t=1 x=65 y=291 w=317 h=39 ton / gün [1]
+  [Text 9] t=1 x=65 y=340 w=313 h=72 İBB Kemerburgaz tesisi | Gıda ve mutfak atığı işleme kapasitesi
+  [Text 10] t=1 x=428 y=186 w=472 h=25 Ödül maliyeti
+  [Text 11] t=1 x=428 y=212 w=472 h=25 Bütçe tavanı + doğrulama
+  [Text 12] t=1 x=428 y=251 w=472 h=25 Koku / hijyen
+  [Text 13] t=1 x=428 y=277 w=472 h=25 Düzenli toplama + bakım
+  [Text 14] t=1 x=428 y=315 w=472 h=25 Sahte kayıt / israf
+  [Text 15] t=1 x=428 y=342 w=472 h=25 Görevli onayı + azaltım teşviki
+  [Text 16] t=1 x=428 y=380 w=472 h=25 Metan / izinler
+  [Text 17] t=1 x=428 y=407 w=472 h=25 Yetkili tesis + uzman denetimi [2]
+  [Text 18] t=1 x=42 y=501 w=824 h=13 [1] İBB, Kemerburgaz Biyometanizasyon Tesisi (2021’de faaliyete alındı)
+  [Text 19] t=1 x=42 y=515 w=824 h=13 [2] IEA, Outlook for Biogas and Biomethane (2025)
+  [Picture 21] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 22] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+  [Kemerburgaz Biyometanizasyon Tesisi] t=13 x=677 y=190 w=237 h=156 
+  [TextBox 24] t=17 x=677 y=354 w=242 h=20 Kemerburgaz, İstanbul [3]
+  [TextBox 25] t=17 x=540 y=503 w=334 h=16 [3] İSTAÇ · Tesis fotoğrafı
+=== Slayt 11
+  [Text 1] t=1 x=648 y=18 w=270 h=22 PROJE PLANI VE FAALİYETLER
+  [Text 2] t=1 x=40 y=61 w=878 h=72 24 saat: fikirden test edilen ürüne.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Üç kişilik ekip • paralel geliştirme • kapsam kontrolü
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 10
+  [Text 6] t=1 x=47 y=180 w=216 h=25 Mimari / görev
+  [Shape 7] t=1 x=274 y=184 w=526 h=17 
+  [Shape 8] t=1 x=274 y=184 w=44 h=17 
+  [Text 9] t=1 x=814 y=180 w=94 h=25 00–02 s
+  [Text 10] t=1 x=47 y=215 w=216 h=25 API + veritabanı
+  [Shape 11] t=1 x=274 y=220 w=526 h=17 
+  [Shape 12] t=1 x=317 y=220 w=175 h=17 
+  [Text 13] t=1 x=814 y=215 w=94 h=25 02–10 s
+  [Text 14] t=1 x=47 y=251 w=216 h=25 Arayüzler
+  [Shape 15] t=1 x=274 y=255 w=526 h=17 
+  [Shape 16] t=1 x=317 y=255 w=263 h=17 
+  [Text 17] t=1 x=814 y=251 w=94 h=25 02–14 s
+  [Text 18] t=1 x=47 y=286 w=216 h=25 Karar motoru
+  [Shape 19] t=1 x=274 y=290 w=526 h=17 
+  [Shape 20] t=1 x=317 y=290 w=197 h=17 
+  [Text 21] t=1 x=814 y=286 w=94 h=25 02–11 s
+  [Text 22] t=1 x=47 y=321 w=216 h=25 Entegrasyon
+  [Shape 23] t=1 x=274 y=325 w=526 h=17 
+  [Shape 24] t=1 x=515 y=325 w=131 h=17 
+  [Text 25] t=1 x=814 y=321 w=94 h=25 11–17 s
+  [Text 26] t=1 x=47 y=356 w=216 h=25 Test / düzeltme
+  [Shape 27] t=1 x=274 y=361 w=526 h=17 
+  [Shape 28] t=1 x=646 y=361 w=88 h=17 
+  [Text 29] t=1 x=814 y=356 w=94 h=25 17–21 s
+  [Text 30] t=1 x=47 y=392 w=216 h=25 Ekranlar / prova
+  [Shape 31] t=1 x=274 y=396 w=526 h=17 
+  [Shape 32] t=1 x=734 y=396 w=66 h=17 
+  [Text 33] t=1 x=814 y=392 w=94 h=25 21–24 s
+  [Text 34] t=1 x=47 y=444 w=871 h=37 Kabul ölçütü: doğrulanmış kayıt → tek seferlik puan → kalıcı veri → enerji tahmini → panel.
+  [Picture 36] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 37] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+=== Slayt 12
+  [Text 1] t=1 x=648 y=18 w=270 h=22 GELECEK VİZYONU
+  [Text 2] t=1 x=40 y=61 w=878 h=72 Mahalleden şehre. Atıktan enerjiye.
+  [Text 3] t=1 x=42 y=137 w=871 h=32 Uzun vadeli hedefler • V1 kapsamı dışında
+  [Shape 4] t=9 x=40 y=495 w=878 h=0 
+  [Text 5] t=1 x=878 y=506 w=40 h=17 11
+  [Shape 12] t=1 x=48 y=186 w=41 h=41 
+  [Text 13] t=1 x=48 y=186 w=41 h=41 V2
+  [Text 14] t=1 x=106 y=179 w=414 h=32 Kampüs pilotu
+  [Text 15] t=1 x=106 y=212 w=414 h=38 Manuel tartım ve saha ölçümü
+  [Shape 16] t=1 x=48 y=275 w=41 h=41 
+  [Text 17] t=1 x=48 y=275 w=41 h=41 V3
+  [Text 18] t=1 x=106 y=268 w=414 h=32 Akıllı konteyner
+  [Text 19] t=1 x=106 y=302 w=414 h=38 Doluluk, sıcaklık, gaz/koku riski; hijyen
+  [Shape 20] t=1 x=48 y=364 w=41 h=41 
+  [Text 21] t=1 x=48 y=364 w=41 h=41 V4
+  [Text 22] t=1 x=106 y=357 w=414 h=32 Enerjiye entegrasyon
+  [Text 23] t=1 x=106 y=391 w=414 h=38 Arıtılmış biyometan + uygun araçlar [2]
+  [Text 24] t=1 x=47 y=462 w=864 h=25 Ön koşullar: tesis ortaklığı, güvenlik, mevzuat ve ekonomik fizibilite.
+  [Text 25] t=1 x=42 y=501 w=824 h=13 [1] Mr3641, BioGasBus.png, kamu malı (2010), Wikimedia Commons
+  [Text 26] t=1 x=42 y=515 w=824 h=13 [2] IEA, Outlook for Biogas and Biomethane (2025)
+  [Picture 40] t=13 x=40 y=17 w=94 h=17 
+  [TextBox 41] t=17 x=144 y=13 w=216 h=24 GROWTOGETHER
+  [Linköping, İsveç, 2010 · Kamu malı] t=13 x=540 y=179 w=374 h=211 
+  [TextBox 43] t=17 x=540 y=400 w=377 h=23 Biyogazlı otobüs · Linköping, İsveç [1]
+=== Slayt 13
+  [Picture 1] t=13 x=40 y=20 w=97 h=18 
+  [TextBox 2] t=17 x=148 y=17 w=216 h=23 GROWTOGETHER
+  [TextBox 3] t=17 x=612 y=17 w=306 h=23 BEKLENEN SONUÇLAR
+  [TextBox 4] t=17 x=42 y=61 w=871 h=65 Başarıyı nasıl ölçeceğiz?
+  [TextBox 5] t=17 x=43 y=132 w=864 h=32 Pilot uygulamada ölçülecek göstergeler; henüz saha sonucu yok.
+  [Rectangle 6] t=1 x=42 y=494 w=875 h=1 
+  [Rounded Rectangle 7] t=1 x=47 y=191 w=207 h=184 
+  [TextBox 8] t=17 x=58 y=216 w=186 h=61 kg
+  [TextBox 9] t=17 x=58 y=288 w=186 h=52 Doğrulanmış organik atık
+  [Rounded Rectangle 10] t=1 x=269 y=191 w=207 h=184 
+  [TextBox 11] t=17 x=279 y=216 w=186 h=61 %
+  [TextBox 12] t=17 x=279 y=288 w=186 h=52 Katılım ve tekrar kullanım
+  [Rounded Rectangle 13] t=1 x=490 y=191 w=207 h=184 
+  [TextBox 14] t=17 x=501 y=216 w=186 h=61 TL/kg
+  [TextBox 15] t=17 x=501 y=288 w=186 h=52 Toplama maliyeti
+  [Rounded Rectangle 16] t=1 x=712 y=191 w=207 h=184 
+  [TextBox 17] t=17 x=723 y=216 w=186 h=61 kWh
+  [TextBox 18] t=17 x=723 y=288 w=186 h=52 Tahmini enerji potansiyeli
+  [TextBox 19] t=17 x=50 y=401 w=857 h=45 Öncelik: israfı azaltmak, doğru ayrıştırmayı artırmak ve ekonomik değeri ölçmek.
+=== Slayt 14
+  [Picture 1] t=13 x=385 y=56 w=191 h=168 
+  [Picture 2] t=13 x=277 y=225 w=406 h=73 
+  [TextBox 3] t=17 x=43 y=320 w=871 h=49 Bugünün atıkları, yarının enerjisi.
+  [TextBox 4] t=17 x=43 y=394 w=871 h=36 Teşekkür ederiz.
+  [Rectangle 5] t=1 x=0 y=479 w=960 h=61 
+  [TextBox 6] t=17 x=43 y=488 w=871 h=32 Growtogether  |  KodRota 2026

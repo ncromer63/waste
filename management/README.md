@@ -1,8 +1,8 @@
-# waste-management
+# management
 
 Amac: WASTE (Growtogether, KodRota 2026) projesinin yonetim ve ogrenme katmani. Ekip plani, gorev dagilimi, alinan kararlar, dersler ve sprint/surum degerlendirmeleri burada tutulur.
 
-Urun mimarisi ve kurallari (`MIMARI.md`, `AGENTS.md`, `contracts/openapi.yaml`, ADR'ler) `waste` reposunda kalir; burada tekrarlanmaz, yalniz baglanti verilir.
+Urun mimarisi ve kurallari (`MIMARI.md`, `AGENTS.md`, `contracts/openapi.yaml`, ADR'ler) kok klasorde kalir; burada tekrarlanmaz, yalniz baglanti verilir.
 
 ## Klasorler
 

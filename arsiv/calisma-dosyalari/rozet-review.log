@@ -1,0 +1,41 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-034234-7500-review.md
+Önce iki not:
+- **Proje uyuşmuyor:** Diff "haci" (FastAPI + SQLCipher) değil. İçinde **WASTE API (Growtogether)** var: OpenAPI sözleşmesi ve React/TS ön yüzü (mockApi, OperatorPage). Python, FastAPI veya SQLCipher kodu yok, backend uygulaması da diff'te değil.
+- **Parça dosyaları bulunamadı:** Dizini listeleyemediğim için `diff.part-*.patch` adlarını tahmin ettim (`-1`, `-01`, `-001`, `-aa`, `-0`). Hiçbiri yok. Bu yüzden aynı içeriği taşıyan [diff.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.hWvXhGd1jX/diff.patch)'in 605 satırının hepsini okudum. Diff dışındaki kaynak dosyalar da klasörde yok.
+
+Kod değişikliği olmayan, yalnızca okunup raporlanan bir iş olduğu için plan belgesi oluşturmadım. Satır numaraları yeni dosya numaralarıdır.
+
+## Bulgular (öncelik sırasıyla)
+
+**[P2] src/services/mockApi.ts:59-111, 415 – Öncelik verisi sabit, demo'daki gerçek bekleyen kayıtlardan hesaplanmıyor**
+- **Sorun:** `createDemoCollectionPriorities()` her çağrıda aynı sayıları döndürüyor (4 kayıt / 114 kg, 2 / 18,5, 1 / 6,2). Sözleşme ise "yalnız PENDING beyan ağırlığı" diyor. OperatorPage:212/217'deki `refreshAll()` DEMO modunda bu yüzden hiçbir şey değiştirmiyor.
+- **Senaryo:** Görevli DEMO'da Yemekhane'nin bekleyen kayıtlarını onaylıyor veya reddediyor. BEKLİYOR listesi boşalıyor ama kart hâlâ "Yüksek · kap dolu · Bekleyen 4 · 114 kg" gösteriyor. Bir vatandaş yeni eklenen `cp-yurt`'a (satır 56) beyan girse de kart değişmiyor. Sunumda iki panel birbiriyle çelişiyor.
+
+**[P2] src/services/mockApi.test.ts:86 – İlk 403 beklentisi test sırasına bağlı**
+- **Sorun:** Test giriş yapmadan `collectionPriority()` çağırıp **403** bekliyor. Oturumsuz çağrı mock'ta 401 döner; satır 117'deki logout sonrası beklenti de zaten 401. Yani 403, önceki bir testten kalan vatandaş oturumuna dayanıyor.
+- **Senaryo:** Test `it.only` ile, tek başına, karışık sırada çalışırsa ya da önceki test logout ile biterse sonuç 401 olur ve test kırmızıya döner. Rolün (vatandaş) testin içinde açıkça kurulması gerekir.
+
+**[P3] src/services/mockApi.ts:70, 85 (+ screens.test.tsx fixture'ları) – `levelReason` anlamı sözleşmeyle çelişiyor olabilir**
+- **Sorun:** openapi.yaml:277'ye göre FULL ve WAIT_CAP "taban kuralı seviyeyi skorun üstüne çıkardı" demek. Mock'ta skor 86 olan nokta zaten HIGH olmasına rağmen `FULL`, skor 54 olan MEDIUM ise `WAIT_CAP` işaretli. ADR-0009'daki eşikler (örneğin HIGH ≥ 70, MEDIUM ≥ 40) böyleyse bu ikisi `SCORE` olmalı.
+- **Senaryo:** UI, kendi skoruyla zaten Yüksek olan bir nokta için yanıltıcı "kap dolu" etiketi gösteriyor. Backend doğru `SCORE` döndürdüğünde mock'a göre yazılmış testler ve demo farklı davranıyor. Eşikler ADR ile karşılaştırılarak doğrulanmalı.
+
+**[P3] src/services/mockApi.ts:410-415, mockApi.test.ts (görevli 3 nokta bekliyor) – Görevlinin kendi noktalarıyla sınırlanması modellenmemiş**
+- **Sorun:** Sözleşmeye göre (openapi.yaml:112) görevli yalnız kendi noktalarını, yönetici ise tüm aktif noktaları görür. Mock iki role de aynı 3 noktayı veriyor. Test de görevlinin yeni eklenen `cp-yurt` dahil hepsini görmesini sabitliyor.
+- **Senaryo:** Backend sözleşmeye uyup görevliye 2 nokta döndürür. Canlı modda kart farklı görünür ve testteki "3 nokta" varsayımı backend ile tutarsız kalır.
+
+**[P3] src/services/api.test.ts:90 – Yeni uç çağrılıyor ama doğrulanmıyor**
+- **Sorun:** Diff'e yalnızca çağrı eklenmiş; yol ve metodu kontrol eden bir beklenti görünmüyor.
+- **Senaryo:** Test fetch çağrılarının tam listesini karşılaştırıyorsa kırılır. Karşılaştırmıyorsa, yanlış bir yol (örneğin `/operator/collection-priorities`) yazılsa bile test geçer.
+
+**[P3] src/services/mockApi.ts:56 – Yeni `cp-yurt` noktası yan etki yaratabilir**
+- **Sorun:** `COLLECTION_POINTS` artık 3 elemanlı. `/collection-points`, vatandaş formu ve yönetici panelinde nokta bazlı veriler etkilenir.
+- **Senaryo:** Nokta sayısını 2 varsayan mevcut testler kırılır. Canlı backend seed'inde `cp-yurt` yoksa DEMO ile Canlı mod arasında nokta listesi farklı olur.
+
+**[P3] contracts/openapi.yaml:4, 6 – Sözleşme dondurma kuralı ihlal edilmiş görünüyor**
+- **Sorun:** Sürüm 0.0.0'dan 0.1.0'a çıkmış ve yeni uç eklenmiş. Açıklama ise hâlâ "v0.0'da donar; değişiklik için üç kişinin onayı gerekir" diyor.
+- **Senaryo:** Sözleşmeye bakan backend ekibi metne güvenip değişikliği atlıyor ya da onay süreci işletilmeden birleştiriliyor.
+
+## Diff'ten doğrulanamayanlar (kaynak dosyalar yok)
+- **Backend ucu:** `/operator/collection-priority` bu diff'te uygulanmamış. Canlı modda yoksa 404 gelir ve kartta her 3 saniyede hata görünür.
+- **Eski yanıtın yeniyi ezmesi:** `useResource` uçuştaki eski bir poll yanıtının `refreshAll` sonrası gelen yeni yanıtı ezmesini engelliyor mu, bilmiyorum. Aynı desen deposits için zaten vardı.
+- **Kilo biçimi:** `formatKg(114)` sonucunun testin beklediği gibi `"114 kg"` mı, yoksa `"114,0 kg"` mı olduğu.

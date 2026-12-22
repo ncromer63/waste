@@ -1,0 +1,283 @@
+
+> test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/omerncr/Desktop/WASTE/_wt/t10-test/backend[39m
+
+ [32m✓[39m tests/coefficients.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tests/engine.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m tests/health.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [31m❯[39m tests/roles.test.ts [2m([22m[2m2 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 59[2mms[22m[39m
+[31m   [31m×[31m Roller (A-02)[2m > [22mvatandas cookiesi ile verify -> 403 ve Error semasi[39m[32m 51[2mms[22m[39m
+[31m     → vatandas girisi cookie vermeli: expected undefined to be defined[39m
+[31m   [31m×[31m Roller (A-02)[2m > [22moturumsuz verify -> 401[39m[32m 7[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+ [31m❯[39m tests/auth.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m15 failed[39m[2m)[22m[32m 190[2mms[22m[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecerli kayit -> 201, User, passwordHash yok, rol CITIZEN[39m[32m 47[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mistekte role: 'ADMIN' gonderilse bile CITIZEN[39m[32m 7[2mms[22m[39m
+[31m     → expected 404 to be 201 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mayni e-posta ikinci kez -> 409 ve Error semasi[39m[32m 7[2mms[22m[39m
+[31m     → expected 404 to be 409 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (bos govde) -> 422[39m[32m 5[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (e-posta yok) -> 422[39m[32m 4[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (gecersiz e-posta) -> 422[39m[32m 3[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (kisa parola (<8)) -> 422[39m[32m 4[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (kisa ad (<2)) -> 422[39m[32m 6[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: kayit[2m > [22mgecersiz govde (parola yok) -> 422[39m[32m 4[2mms[22m[39m
+[31m     → expected 404 to be 422 // Object.is equality[39m
+[31m   [31m×[31m Auth: giris, me, cikis[2m > [22mdogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie[39m[32m 6[2mms[22m[39m
+[31m     → expected 404 to be 200 // Object.is equality[39m
+[31m   [31m×[31m Auth: giris, me, cikis[2m > [22myanlis parola ve olmayan e-posta -> 401, ayni hata kodu[39m[32m 8[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+[31m   [31m×[31m Auth: giris, me, cikis[2m > [22m/auth/me cookie ile 200, cookiesiz 401[39m[32m 7[2mms[22m[39m
+[31m     → oturum cookie: expected undefined to be defined[39m
+[31m   [31m×[31m Auth: giris, me, cikis[2m > [22mcikis -> 204, sonra ayni cookie ile /auth/me 401[39m[32m 5[2mms[22m[39m
+[31m     → oturum cookie: expected undefined to be defined[39m
+[31m   [31m×[31m Auth: giris, me, cikis[2m > [22msahte/bozuk cookie ile /auth/me 401[39m[32m 54[2mms[22m[39m
+[31m     → expected 404 to be 401 // Object.is equality[39m
+[31m   [31m×[31m Auth: A-06 giris hiz siniri[2m > [22mlimiti asan yanlis parola denemesi -> 429 ve Error semasi[39m[32m 23[2mms[22m[39m
+[31m     → expected [ 404, 404, 404 ] to deeply equal [ 401, 401, 401 ][39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 17 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecerli kayit -> 201, User, passwordHash yok, rol CITIZEN
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m32:24[22m[39m
+    [90m 30| [39m  it('gecerli kayit -> 201, User, passwordHash yok, rol CITIZEN', asyn…
+    [90m 31| [39m    [35mconst[39m { res[33m,[39m email } [33m=[39m [35mawait[39m [34mregister[39m(app)[33m;[39m
+    [90m 32| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 33| [39m    expect(res.body).toMatchObject({ email, name: 'Test Kisi', role: '…
+    [90m 34| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39mid)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mistekte role: 'ADMIN' gonderilse bile CITIZEN
+[31m[1mAssertionError[22m: expected 404 to be 201 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m43:24[22m[39m
+    [90m 41| [39m      [33m.[39m[34mpost[39m([32m`[39m[36m${[39m[33mBASE[39m[36m}[39m[32m/auth/register`[39m)
+    [90m 42| [39m      .send({ name: 'Sinsi Kisi', email: uniqueEmail(), password: PASS…
+    [90m 43| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m201[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 44| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mrole)[33m.[39m[34mtoBe[39m([32m'CITIZEN'[39m)[33m;[39m
+    [90m 45| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mayni e-posta ikinci kez -> 409 ve Error semasi
+[31m[1mAssertionError[22m: expected 404 to be 409 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 409[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m50:24[22m[39m
+    [90m 48| [39m    [35mconst[39m { email } [33m=[39m [35mawait[39m [34mregister[39m(app)[33m;[39m
+    [90m 49| [39m    const res = await request(app).post(`${BASE}/auth/register`).send(…
+    [90m 50| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m409[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 51| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+    [90m 52| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39merror[33m.[39mmessage)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (bos govde) -> 422
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (e-posta yok) -> 422
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (gecersiz e-posta) -> 422
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (kisa parola (<8)) -> 422
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (kisa ad (<2)) -> 422
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: kayit[2m > [22mgecersiz govde (parola yok) -> 422
+[31m[1mAssertionError[22m: expected 404 to be 422 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 422[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m64:24[22m[39m
+    [90m 62| [39m  ])([32m'gecersiz govde (%s) -> 422'[39m[33m,[39m [35masync[39m (_ad[33m,[39m body) [33m=>[39m {
+    [90m 63| [39m    const res = await request(app).post(`${BASE}/auth/register`).send(…
+    [90m 64| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m422[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 65| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+    [90m 66| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39merror[33m.[39mmessage)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: giris, me, cikis[2m > [22mdogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie
+[31m[1mAssertionError[22m: expected 404 to be 200 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 200[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m76:24[22m[39m
+    [90m 74| [39m    [35mconst[39m { email } [33m=[39m [35mawait[39m [34mregister[39m(app)[33m;[39m
+    [90m 75| [39m    const res = await request(app).post(`${BASE}/auth/login`).send({ e…
+    [90m 76| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m200[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 77| [39m    [34mexpect[39m(res[33m.[39mbody)[33m.[39m[34mtoMatchObject[39m({ email[33m,[39m role[33m:[39m [32m'CITIZEN'[39m })[33m;[39m
+    [90m 78| [39m    [34mexpect[39m(res[33m.[39mbody)[33m.[39mnot[33m.[39m[34mtoHaveProperty[39m([32m'passwordHash'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: giris, me, cikis[2m > [22myanlis parola ve olmayan e-posta -> 401, ayni hata kodu
+[31m[1mAssertionError[22m: expected 404 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m89:28[22m[39m
+    [90m 87| [39m    const wrongPw = await request(app).post(`${BASE}/auth/login`).send…
+    [90m 88| [39m    const noUser = await request(app).post(`${BASE}/auth/login`).send(…
+    [90m 89| [39m    [34mexpect[39m(wrongPw[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                           [31m^[39m
+    [90m 90| [39m    [34mexpect[39m(noUser[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m 91| [39m    [34mexpect[39m([35mtypeof[39m wrongPw[33m.[39mbody[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: giris, me, cikis[2m > [22m/auth/me cookie ile 200, cookiesiz 401
+[31m[1mAssertionError[22m: oturum cookie: expected undefined to be defined[39m
+[36m [2m❯[22m sessionCookie tests/auth.test.ts:[2m18:30[22m[39m
+    [90m 16| [39m[35mfunction[39m [34msessionCookie[39m(res[33m:[39m request[33m.[39m[33mResponse[39m)[33m:[39m string {
+    [90m 17| [39m  const c = cookiesOf(res).find((x) => x.startsWith(`${SESSION_COOKIE}…
+    [90m 18| [39m  [34mexpect[39m(c[33m,[39m [32m'oturum cookie'[39m)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   | [39m                             [31m^[39m
+    [90m 19| [39m  [35mreturn[39m (c [35mas[39m string)[33m.[39m[34msplit[39m([32m';'[39m)[[34m0[39m][33m;[39m
+    [90m 20| [39m}
+[90m [2m❯[22m tests/auth.test.ts:[2m99:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: giris, me, cikis[2m > [22mcikis -> 204, sonra ayni cookie ile /auth/me 401
+[31m[1mAssertionError[22m: oturum cookie: expected undefined to be defined[39m
+[36m [2m❯[22m sessionCookie tests/auth.test.ts:[2m18:30[22m[39m
+    [90m 16| [39m[35mfunction[39m [34msessionCookie[39m(res[33m:[39m request[33m.[39m[33mResponse[39m)[33m:[39m string {
+    [90m 17| [39m  const c = cookiesOf(res).find((x) => x.startsWith(`${SESSION_COOKIE}…
+    [90m 18| [39m  [34mexpect[39m(c[33m,[39m [32m'oturum cookie'[39m)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   | [39m                             [31m^[39m
+    [90m 19| [39m  [35mreturn[39m (c [35mas[39m string)[33m.[39m[34msplit[39m([32m';'[39m)[[34m0[39m][33m;[39m
+    [90m 20| [39m}
+[90m [2m❯[22m tests/auth.test.ts:[2m113:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: giris, me, cikis[2m > [22msahte/bozuk cookie ile /auth/me 401
+[31m[1mAssertionError[22m: expected 404 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m122:23[22m[39m
+    [90m120| [39m  [34mit[39m([32m'sahte/bozuk cookie ile /auth/me 401'[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m121| [39m    const me = await request(app).get(`${BASE}/auth/me`).set('Cookie',…
+    [90m122| [39m    [34mexpect[39m(me[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                      [31m^[39m
+    [90m123| [39m  })[33m;[39m
+    [90m124| [39m})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/auth.test.ts[2m > [22mAuth: A-06 giris hiz siniri[2m > [22mlimiti asan yanlis parola denemesi -> 429 ve Error semasi
+[31m[1mAssertionError[22m: expected [ 404, 404, 404 ] to deeply equal [ 401, 401, 401 ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  [[22m
+[32m-   401,[39m
+[32m-   401,[39m
+[32m-   401,[39m
+[31m+   404,[39m
+[31m+   404,[39m
+[31m+   404,[39m
+[2m  ][22m
+
+[36m [2m❯[22m tests/auth.test.ts:[2m141:34[22m[39m
+    [90m139| [39m      statuses[33m.[39m[34mpush[39m(last[33m.[39mstatus)[33m;[39m
+    [90m140| [39m    }
+    [90m141| [39m    [34mexpect[39m(statuses[33m.[39m[34mslice[39m([34m0[39m[33m,[39m [34m3[39m))[33m.[39m[34mtoEqual[39m([[34m401[39m[33m,[39m [34m401[39m[33m,[39m [34m401[39m])[33m;[39m
+    [90m   | [39m                                 [31m^[39m
+    [90m142| [39m    [34mexpect[39m(statuses)[33m.[39m[34mtoContain[39m([34m429[39m)[33m;[39m
+    [90m143| [39m    [34mexpect[39m(statuses[statuses[33m.[39mlength [33m-[39m [34m1[39m])[33m.[39m[34mtoBe[39m([34m429[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/roles.test.ts[2m > [22mRoller (A-02)[2m > [22mvatandas cookiesi ile verify -> 403 ve Error semasi
+[31m[1mAssertionError[22m: vatandas girisi cookie vermeli: expected undefined to be defined[39m
+[36m [2m❯[22m citizenCookie tests/roles.test.ts:[2m20:49[22m[39m
+    [90m 18| [39m    const list = Array.isArray(raw) ? (raw as string[]) : raw ? [Strin…
+    [90m 19| [39m    [35mconst[39m c [33m=[39m list[33m.[39m[34mfind[39m((x) [33m=>[39m x[33m.[39m[34mstartsWith[39m([32m`[39m[36m${[39m[33mSESSION_COOKIE[39m[36m}[39m[32m=`[39m))[33m;[39m
+    [90m 20| [39m    [34mexpect[39m(c[33m,[39m [32m'vatandas girisi cookie vermeli'[39m)[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   | [39m                                                [31m^[39m
+    [90m 21| [39m    [35mreturn[39m (c [35mas[39m string)[33m.[39m[34msplit[39m([32m';'[39m)[[34m0[39m][33m;[39m
+    [90m 22| [39m  }
+[90m [2m❯[22m tests/roles.test.ts:[2m25:20[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/roles.test.ts[2m > [22mRoller (A-02)[2m > [22moturumsuz verify -> 401
+[31m[1mAssertionError[22m: expected 404 to be 401 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 401[39m
+[31m+ 404[39m
+
+[36m [2m❯[22m tests/roles.test.ts:[2m37:24[22m[39m
+    [90m 35| [39m  [34mit[39m([32m'oturumsuz verify -> 401'[39m[33m,[39m [35masync[39m () [33m=>[39m {
+    [90m 36| [39m    const res = await request(app).post(`${BASE}/operator/deposits/her…
+    [90m 37| [39m    [34mexpect[39m(res[33m.[39mstatus)[33m.[39m[34mtoBe[39m([34m401[39m)[33m;[39m
+    [90m   | [39m                       [31m^[39m
+    [90m 38| [39m    [34mexpect[39m([35mtypeof[39m res[33m.[39mbody[33m.[39merror[33m.[39mcode)[33m.[39m[34mtoBe[39m([32m'string'[39m)[33m;[39m
+    [90m 39| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[31m17 failed[39m[22m[2m | [22m[1m[32m13 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 19:14:36
+[2m   Duration [22m 1.18s[2m (transform 248ms, setup 0ms, collect 1.67s, tests 296ms, environment 1ms, prepare 984ms)[22m
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path C:\Users\omerncr\Desktop\WASTE\_wt\t10-test\backend
+npm error workspace @waste/backend
+npm error location C:\Users\omerncr\Desktop\WASTE\_wt\t10-test\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run

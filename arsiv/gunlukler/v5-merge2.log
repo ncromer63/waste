@@ -1,0 +1,34 @@
+Auto-merging backend/prisma/schema.prisma
+Auto-merging backend/prisma/seed.ts
+Auto-merging backend/src/config/env.ts
+Auto-merging backend/src/modules/waste/controller.ts
+Auto-merging backend/src/modules/waste/schemas.ts
+Auto-merging backend/src/modules/waste/service.ts
+Auto-merging contracts/openapi.yaml
+Merge made by the 'ort' strategy.
+ .../migration.sql                                  |  8 +++
+ backend/prisma/schema.prisma                       |  3 +-
+ backend/prisma/seed.ts                             |  8 ++-
+ backend/scripts/partner-key.mjs                    | 11 ++++
+ backend/src/config/env.ts                          |  5 ++
+ backend/src/modules/ledger/repository.ts           |  7 ++-
+ backend/src/modules/partner/controller.ts          |  4 +-
+ backend/src/modules/partner/key.ts                 |  9 +++
+ backend/src/modules/partner/repository.ts          | 24 ++++---
+ backend/src/modules/partner/routes.ts              |  2 +-
+ backend/src/modules/partner/schemas.ts             |  6 ++
+ backend/src/modules/partner/service.ts             | 58 ++++++++++-------
+ backend/src/modules/waste/controller.ts            | 36 +++++++----
+ backend/src/modules/waste/limits.ts                |  7 ++-
+ backend/src/modules/waste/routes.ts                | 17 ++---
+ backend/src/modules/waste/schemas.ts               |  1 +
+ backend/src/modules/waste/service.ts               | 45 +++++++++----
+ backend/tests/deposit-limit.test.ts                | 20 ++++++
+ backend/tests/erase.test.ts                        | 33 ++++++++++
+ backend/tests/partner-vouchers.test.ts             | 73 ++++++++++++++++++++--
+ contracts/openapi.yaml                             |  6 +-
+ .../0010-v5-seffaf-defter-kurum-sadakat.md         |  4 ++
+ 22 files changed, 307 insertions(+), 80 deletions(-)
+ create mode 100644 backend/prisma/migrations/20261220080000_v5_partner_key_unique/migration.sql
+ create mode 100644 backend/scripts/partner-key.mjs
+ create mode 100644 backend/src/modules/partner/key.ts

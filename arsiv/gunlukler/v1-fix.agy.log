@@ -1,0 +1,13 @@
+**Degistirilen dosyalar**
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/src/modules/waste/schemas.ts)
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/src/modules/waste/repository.ts)
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/src/modules/waste/service.ts)
+- [deposits.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/tests/deposits.test.ts)
+- [operator.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/tests/operator.test.ts)
+
+**Yapilanlar**
+1. **[P1] `GET /deposits/{id}`**: `findDepositById` icinde `operatorScope` yeniden kullanildi; `OPERATOR` yalniz kendi teslimini veya `CollectionPoint.operatorId === user.id` olan teslimi gorur, baska noktadaki teslimde `404` doner (`ADMIN` ve sahip davranisi degismedi).
+2. **[P2] Agirlik alt siniri**: Ortak `weightKgSchema` (`finite().min(0.001).max(50)`) ile `declaredWeightKg` ve `verifiedWeightKg` en az `0.001 kg` (1 g) olacak sekilde kisitlandi; altinda/ustunde Turkce mesajla `422` doner.
+3. **[P2] `GET /operator/deposits` ust siniri**: `findOperatorDeposits` sorgusuna sozlesmeye parametre eklemeden `take: 200` (`OPERATOR_DEPOSITS_LIMIT`, yeniden eskiye siralama korunarak) eklendi.
+4. **[P3] `reject` gerekcesi**: `rejectInSchema.reason` once `.trim()`, sonra `.min(3).max(300)` olacak sekilde guncellendi; yalniz bosluk iceren gerekce Turkce mesajla `422` doner.
+5. **Testler**: [deposits.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/tests/deposits.test.ts) dosyasina baska noktadaki teslimde `OPERATOR` icin `404` ve `declaredWeightKg: 0.0004` icin `422` testleri, [operator.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/backend/tests/operator.test.ts) dosyasina `reason: '   '` icin `422` + `PENDING` testi eklendi (talimat geregi komut/test calistirilmadi).

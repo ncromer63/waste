@@ -1,0 +1,93 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> npm run typecheck -w backend
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 81ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+
+
+> test
+> npm test -w backend
+
+
+> test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/omerncr/Desktop/WASTE/waste-backend/backend[39m
+
+ [32m✓[39m tests/coefficients.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/engine.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/health.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/roles.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 526[2mms[22m[39m
+   [33m[2m✓[22m[39m Roller (A-02)[2m > [22mvatandas cookiesi ile verify -> 403 ve Error semasi [33m 521[2mms[22m[39m
+ [32m✓[39m tests/catalog.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 4790[2mms[22m[39m
+ [32m✓[39m tests/deposits.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 5047[2mms[22m[39m
+ [32m✓[39m tests/operator.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 5126[2mms[22m[39m
+ [32m✓[39m tests/auth.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6450[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: kayit[2m > [22mayni e-posta ikinci kez -> 409 ve Error semasi [33m 484[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mdogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie [33m 462[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22myanlis parola ve olmayan e-posta -> 401, ayni hata kodu [33m 728[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22m/auth/me cookie ile 200, cookiesiz 401 [33m 474[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mcikis -> 204, sonra ayni cookie ile /auth/me 401 [33m 480[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: A-06 giris hiz siniri[2m > [22mlimiti asan yanlis parola denemesi -> 429 ve Error semasi [33m 946[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mbasarili girisler limite sayilmaz (limit 2, 3 basarili giris -> 200) [33m 921[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mkayit limiti: AUTH_REGISTER_LIMIT=2 iken 3. kayit -> 429 RATE_LIMITED [33m 464[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mikinci giriste onceki oturum iptal edilir (eski cookie 401, yeni 200) [33m 705[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m76 passed[39m[22m[90m (76)[39m
+[2m   Start at [22m 19:36:51
+[2m   Duration [22m 11.46s[2m (transform 281ms, setup 0ms, collect 3.00s, tests 21.99s, environment 2ms, prepare 1.67s)[22m
+
+
+> build
+> npm run build -w backend
+
+
+> build
+> npm run typecheck
+
+
+> typecheck
+> prisma generate && tsc -p tsconfig.json
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.0-rc.45                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 80ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Want to turn off tips and other hints? https://pris.ly/tip-4-nohints
+

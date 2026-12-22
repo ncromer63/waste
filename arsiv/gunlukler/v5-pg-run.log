@@ -1,0 +1,48 @@
+ Container v5-postgres-1 Stopping 
+ Container v5-postgres-1 Stopped 
+ Container v5-postgres-1 Removing 
+ Container v5-postgres-1 Removed 
+ Volume v5_waste_pgdata Removing 
+ Network v5_default Removing 
+ Volume v5_waste_pgdata Removed 
+ Network v5_default Removed 
+ Network v5_default Creating 
+ Volume v5_waste_pgdata Creating 
+ Volume v5_waste_pgdata Creating 
+ Network v5_default Creating 
+ Volume v5_waste_pgdata Created 
+ Volume v5_waste_pgdata Created 
+ Network v5_default Created 
+ Network v5_default Created 
+ Container v5-postgres-1 Creating 
+ Container v5-postgres-1 Created 
+ Container v5-postgres-1 Starting 
+ Container v5-postgres-1 Started 
+ Container v5-postgres-1 Waiting 
+ Container v5-postgres-1 Healthy 
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from ..\..\..\..\..\AppData\Local\Temp\claude\s\129069330922\scratchpad\pg\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\..\..\..\..\..\node_modules\@prisma\client in 187ms
+
+Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+
+Tip: Interested in query caching in just a few lines of code? Try Accelerate today! https://pris.ly/tip-3-accelerate
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from ..\..\..\..\..\AppData\Local\Temp\claude\s\129069330922\scratchpad\pg\schema.prisma
+Datasource "db": PostgreSQL database "waste", schema "public" at "localhost:5433"
+
+Your database is now in sync with your Prisma schema. Done in 399ms
+
+Seed tamam. Demo hesaplar: vatandas@demo.waste, gorevli@demo.waste, yonetici@demo.waste / parola: README (yazdirilmadi)
+Demo ozet: 10 VERIFIED, 3 PENDING, 10 EARN, 3 RewardOffer, 1 Organization, toplam puan: 377
+SEED OK
+SMOKE EXIT 0
+LOAD 1000 EXIT 0
+LOAD 10000 EXIT 0
+DONE

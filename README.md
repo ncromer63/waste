@@ -23,7 +23,7 @@ Geliştirme (iki terminal):
 
 ```powershell
 npm run dev:backend    # http://127.0.0.1:3000/api/v1/health
-# Frontend: ../waste-frontend klasöründe npm run dev  (http://127.0.0.1:5173, /api istekleri buraya proxy)
+npm run dev:frontend   # (http://127.0.0.1:5173, /api istekleri buraya proxy)
 ```
 
 Kalite kapısı (birleştirmeden önce zorunlu):
@@ -52,9 +52,15 @@ Kurulum `npm ci` ile `package-lock.json`'daki sürümleri kurar. Temiz klonda `s
 | `backend/` | Express + Prisma (SQLite) | A |
 | `backend/src/engine/`, `config/` | Puan, CO₂e, enerji motoru ve katsayılar | C |
 | `contracts/` | API sözleşmesi | A |
-| `waste-frontend` (ayrı repo) | React + Vite + Tailwind | B |
+| `frontend/` | React + Vite + Tailwind | B |
 | `device/` | ESP32 + HX711 tartı (P1) | C |
-| `docs/` | Görevler, sunum | Ortak / C |
+| `docs/` | Görevler, kararlar, sprintler, araştırma, raporlar, yarışma belgeleri | Ortak / C |
+| `management/` | Ekip planı ve yönetim notları | Ortak |
+| `sunum/` | Son sunum (`son/`), eski sürümler, görseller | C |
+| `assets/branding/` | Logolar, fotoğraf kaynakçası | Ortak |
+| `arsiv/` | İlk taslak, çalışma günlükleri, eski PR kayıtları | Ortak |
+
+Bu repo, eski `waste-backend`, `waste-frontend` ve `waste-management` depolarının birleşimidir (ADR-0011). Neyin nereden geldiği: `docs/BIRLESTIRME.md`.
 
 ## İklim hesabı
 

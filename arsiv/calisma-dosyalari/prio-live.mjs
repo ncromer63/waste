@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const pw = /DEMO_PASSWORD = '([^']+)'/.exec(readFileSync(process.argv[2], 'utf8'))[1];
+const base = 'http://127.0.0.1:3001/api/v1';
+const J = { 'content-type': 'application/json' };
+const login = async (e) => (await fetch(`${base}/auth/login`, { method: 'POST', headers: J, body: JSON.stringify({ email: e, password: pw }) })).headers.get('set-cookie').split(';')[0];
+const cit = await login('vatandas@demo.waste'), op = await login('gorevli@demo.waste');
+const types = await (await fetch(`${base}/waste-types`, { headers: { cookie: cit } })).json();
+const points = await (await fetch(`${base}/collection-points`, { headers: { cookie: cit } })).json();
+const prio0 = await (await fetch(`${base}/operator/collection-priority`, { headers: { cookie: op } })).json();
+const target = points.find((p) => prio0.some((r) => r.pointId === p.id));
+const dep = await (await fetch(`${base}/deposits`, { method: 'POST', headers: { ...J, cookie: cit }, body: JSON.stringify({ wasteTypeId: types[0].id, collectionPointId: target.id, declaredWeightKg: 30 }) })).json();
+const rows = await (await fetch(`${base}/operator/collection-priority`, { headers: { cookie: op } })).json();
+const row = rows.find((r) => r.pointId === target.id);
+console.log('nokta', target.name, 'kapasite', target.capacityKg, '->', JSON.stringify({ score: row.score, level: row.level, reason: row.levelReason, components: row.components, pendingCount: row.pendingCount, kg: row.pendingDeclaredKg }));
+console.log('sira ilk:', rows[0].name, rows[0].score);
+const rej = await fetch(`${base}/operator/deposits/${dep.id}/reject`, { method: 'POST', headers: { ...J, cookie: op }, body: JSON.stringify({ reason: 'e2e deneme temizligi' }) });
+console.log('temizlik reject', rej.status);

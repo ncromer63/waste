@@ -1,0 +1,33 @@
+Auto-merging backend/prisma/schema.prisma
+Auto-merging backend/prisma/seed.ts
+Auto-merging backend/src/modules/ledger/repository.ts
+Auto-merging contracts/openapi.yaml
+Auto-merging docs/decisions/0010-v5-seffaf-defter-kurum-sadakat.md
+Merge made by the 'ort' strategy.
+ .../migration.sql                                  |  34 +++
+ backend/prisma/schema.prisma                       |  59 ++++-
+ backend/prisma/seed.ts                             |  52 +++-
+ backend/src/app.ts                                 |  10 +
+ backend/src/modules/ledger/repository.ts           |   2 +-
+ backend/src/modules/partner/controller.ts          |  11 +
+ backend/src/modules/partner/repository.ts          |  55 ++++
+ backend/src/modules/partner/routes.ts              |  48 ++++
+ backend/src/modules/partner/schemas.ts             |  21 ++
+ backend/src/modules/partner/service.ts             |  59 +++++
+ backend/src/modules/rewards/repository.ts          |   6 +
+ backend/src/modules/rewards/schemas.ts             |  17 ++
+ backend/src/modules/rewards/service.ts             |  69 ++++-
+ backend/src/modules/rewards/subscriber.ts          |  24 ++
+ backend/tests/partner-vouchers.test.ts             | 283 +++++++++++++++++++++
+ backend/tests/redeem.test.ts                       |  46 ++--
+ contracts/openapi.yaml                             |  45 +++-
+ .../0010-v5-seffaf-defter-kurum-sadakat.md         |   8 +-
+ 18 files changed, 795 insertions(+), 54 deletions(-)
+ create mode 100644 backend/prisma/migrations/20261220070100_v5_partner_vouchers/migration.sql
+ create mode 100644 backend/src/modules/partner/controller.ts
+ create mode 100644 backend/src/modules/partner/repository.ts
+ create mode 100644 backend/src/modules/partner/routes.ts
+ create mode 100644 backend/src/modules/partner/schemas.ts
+ create mode 100644 backend/src/modules/partner/service.ts
+ create mode 100644 backend/src/modules/rewards/subscriber.ts
+ create mode 100644 backend/tests/partner-vouchers.test.ts

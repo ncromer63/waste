@@ -1,0 +1,13 @@
+
+> dev:backend
+> npm run dev -w backend
+
+
+> dev
+> tsx watch --env-file=.env src/server.ts
+
+WASTE API http://127.0.0.1:3000/api/v1/health (katsayi 2026-12-19.1)
+23:26:58 [tsx] unlink in ./..\node_modules\.prisma\client\default.js Rerunning...
+WASTE API http://127.0.0.1:3000/api/v1/health (katsayi 2026-12-19.1)
+23:38:34 [tsx] unlink in ./..\node_modules\.prisma\client\default.js Restarting...
+WASTE API http://127.0.0.1:3000/api/v1/health (katsayi 2026-12-19.1)

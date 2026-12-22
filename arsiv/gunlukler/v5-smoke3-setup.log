@@ -1,0 +1,43 @@
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "v5-smoke3.db" at "file:./v5-smoke3.db"
+
+SQLite database v5-smoke3.db created at file:./v5-smoke3.db
+
+8 migrations found in prisma/migrations
+
+Applying migration `20261219150442_init`
+Applying migration `20261219220000_scale_reading`
+Applying migration `20261220050000_v5_ledger_orgs_rewards`
+Applying migration `20261220060000_v5_ledger_security`
+Applying migration `20261220070000_v5_limits`
+Applying migration `20261220070100_v5_partner_vouchers`
+Applying migration `20261220080000_v5_partner_key_unique`
+Applying migration `20261220081000_v5_perf_indexes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261219150442_init/
+    └─ migration.sql
+  └─ 20261219220000_scale_reading/
+    └─ migration.sql
+  └─ 20261220050000_v5_ledger_orgs_rewards/
+    └─ migration.sql
+  └─ 20261220060000_v5_ledger_security/
+    └─ migration.sql
+  └─ 20261220070000_v5_limits/
+    └─ migration.sql
+  └─ 20261220070100_v5_partner_vouchers/
+    └─ migration.sql
+  └─ 20261220080000_v5_partner_key_unique/
+    └─ migration.sql
+  └─ 20261220081000_v5_perf_indexes/
+    └─ migration.sql
+      
+All migrations have been successfully applied.
+PARTNER_DEMO_KEY bos: partner anahtari uretilmedi, /partner/vouchers/redeem 503 doner.
+Seed tamam. Demo hesaplar: vatandas@demo.waste, gorevli@demo.waste, yonetici@demo.waste / parola: README (yazdirilmadi)
+Demo ozet: 10 VERIFIED, 3 PENDING, 10 EARN, 3 RewardOffer, 1 Organization, toplam puan: 377

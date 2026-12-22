@@ -1,0 +1,107 @@
+{
+  "tool": "waste-load-test T-118",
+  "startedAt": "2026-12-20T04:06:45.327Z",
+  "base": "http://127.0.0.1:3005/api/v1",
+  "tier": "100",
+  "virtualUsers": 100,
+  "concurrency": 20,
+  "durationSec": 15,
+  "note": null,
+  "sessions": 3,
+  "elapsedSec": 15.27,
+  "requests": 13865,
+  "rps": 907.84,
+  "latencyMs": {
+    "p50": 3.43,
+    "p95": 95.86,
+    "p99": 300.04
+  },
+  "errorRate": 0,
+  "rateLimitedRate": 0.502,
+  "statusCounts": {
+    "200": 6905,
+    "429": 6960
+  },
+  "byEndpoint": {
+    "POST /auth/login": {
+      "count": 3,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 81.5,
+      "p95": 93.31,
+      "p99": 93.31,
+      "statusCounts": {
+        "200": 3
+      }
+    },
+    "GET /transparency/stats": {
+      "count": 2357,
+      "errors": 0,
+      "rateLimited": 2319,
+      "p50": 2.22,
+      "p95": 15.28,
+      "p99": 16.93,
+      "statusCounts": {
+        "200": 38,
+        "429": 2319
+      }
+    },
+    "GET /transparency/days": {
+      "count": 2367,
+      "errors": 0,
+      "rateLimited": 2327,
+      "p50": 2.24,
+      "p95": 15.47,
+      "p99": 17.53,
+      "statusCounts": {
+        "200": 40,
+        "429": 2327
+      }
+    },
+    "GET /transparency/summary": {
+      "count": 2355,
+      "errors": 0,
+      "rateLimited": 2314,
+      "p50": 2.2,
+      "p95": 15.69,
+      "p99": 23.97,
+      "statusCounts": {
+        "200": 41,
+        "429": 2314
+      }
+    },
+    "GET /rewards/offers": {
+      "count": 2263,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 4.14,
+      "p95": 94.55,
+      "p99": 171.37,
+      "statusCounts": {
+        "200": 2263
+      }
+    },
+    "GET /me/loyalty": {
+      "count": 2269,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 14.36,
+      "p95": 349,
+      "p99": 1012.08,
+      "statusCounts": {
+        "200": 2269
+      }
+    },
+    "GET /me/receipts": {
+      "count": 2251,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 3.86,
+      "p95": 90.27,
+      "p99": 149.02,
+      "statusCounts": {
+        "200": 2251
+      }
+    }
+  }
+}

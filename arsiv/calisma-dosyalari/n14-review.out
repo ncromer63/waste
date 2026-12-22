@@ -1,0 +1,31 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-013837-2913-review.md
+Diff'i baştan sona okudum. Not: `diff.part-*.patch` parçalarını dizini listelemeden bulamadım (`part-01/1/001/aa` adlarının hiçbiri yok). Bu yüzden içeriğin tamamı olan `diff.patch` dosyasını (254 satır) doğrudan okudum. Bir de şunu belirteyim: diff FastAPI/SQLCipher/React değil, **Express + Prisma (TypeScript) + SQLite (testler)** kodu içeriyor. Bulgular yalnızca bu diff'e dayanıyor.
+
+## Bulgular
+
+**[P1] backend/src/modules/auth/routes.ts:77-84 (rate-limit.ts:8-17 ile birlikte)** - Hesap limiti hiçbir zaman devreye girmiyor.
+- **Sorun:** `ipLimiter(window, limit, loginMessage, true, loginAccountKey, true)` çağrısında 4. argüman `skipSuccessfulRequests=true`, 6. argüman `skipFailedRequests=true` oluyor. express-rate-limit, istek başarılıysa da başarısızsa da sayacı geri azaltıyor, yani net sayaç hep 0. Yorumda istenen davranış "yalnız başarılı girişler sayılır". Bunun için 4. argümanın `false` olması gerekirdi.
+- **Senaryo:** `createApp({ authLoginAccountLimit: 3 })` ile aynı hesaba 4 başarılı giriş yapılıyor. 4. istek 429 yerine 200 dönüyor. Test `auth-session-limit.test.ts:45` (`expect(blocked.status).toBe(429)`) kırılır ve CI kırmızıya düşer. Üretimde `AUTH_LOGIN_ACCOUNT_LIMIT=30` hiç uygulanmaz, hesap başına sınırsız oturum yenilemesi mümkün kalır.
+
+**[P2] backend/tests/auth-session-limit.test.ts:51-59** - Test, P1'deki hatayı yakalayamıyor.
+- **Sorun:** "Yanlış denemeler kilitlemez" testi yalnızca `skipFailedRequests`'in doğru olduğunu kanıtlıyor. Limiter tamamen etkisiz olduğunda da geçiyor. Hatayı yakalayan tek test 1. test.
+- **Senaryo:** Biri ileride 1. testi "flaky" sayıp atlarsa (skip), etkisiz limiter fark edilmeden kalır.
+
+**[P3] backend/src/modules/auth/repository.ts:45-73** - Oturum tavanı eşzamanlı girişlerde atomik değil.
+- **Sorun:** Önce `findMany(skip: 9)` ile okuyor, sonra siliyor, sonra ekliyor. Satır kilidi yok, serializable izolasyon da yok.
+- **Senaryo:** Postgres/MySQL (READ COMMITTED) üzerinde 9 aktif oturumu olan kullanıcı aynı anda 2 kez giriş yapıyor. İki işlem de 9 oturum görüyor, hiçbiri silmiyor, ikisi de ekliyor ve 11 oturum oluşuyor (sonraki girişte 10'a iner). SQLite'ta yazmalar sıraya girdiği için taşma olası değil, ama interaktif işlem kilidi birkaç tur boyunca tutuyor. Yük altında Prisma'nın varsayılan `maxWait` 2 s / `timeout` 5 s süreleri aşılabilir (P2028 veya "database is locked"). Bu da farklı kullanıcıların girişlerinde bile 500 hatası demek. Eski toplu `$transaction([...])` yapısında bu kilit süresi yoktu.
+
+**[P3] backend/src/modules/auth/routes.ts:49-54 ve 77-84** - Hesap anahtarı yalnızca e-posta. Bu yüzden eşzamanlı yanlış denemeler geçici kilitleme yaratabiliyor.
+- **Sorun:** Sayaç her istekte önce artıyor, yanlış denemeler ancak yanıt bittiğinde geri düşülüyor (P1 düzeltildikten sonraki hâl).
+- **Senaryo:** Dağıtık IP'lerden (IP ve IP+e-posta limitlerinin altında kalarak) kurbanın e-postasına aynı anda 30 yanlış parola isteği gönderiliyor. Parola hash'leme sürdükçe sayaç dolu kalıyor ve kurbanın doğru girişi 429 alıyor. Yorumdaki "başkası hesabı kilitleyemez" garantisi eşzamanlılık altında tutmuyor.
+
+**[P3] backend/src/modules/auth/repository.ts:46-53** - İptal edilmiş oturumlar ne siliniyor ne de tavana sayılıyor.
+- **Sorun:** Yalnızca süresi dolanlar siliniyor. `revokedAt` dolu satırlar süreleri bitene kadar tabloda kalıyor.
+- **Senaryo:** İstemci her girişte eski cookie'yi gönderiyor ve her seferinde bir iptal satırı daha oluşuyor. Hesap limiti çalışmadığı sürece (P1) kullanıcı başına tablo büyümesinin üst sınırı yok.
+
+## Diff dışında doğrulayamadıklarım (testler bunlara dayanıyor)
+- `Session` modelinde `createdAt` alanı olup olmadığı (`repository.ts:62` bu alanla sıralıyor).
+- `controller.login`'in e-postayı limiter ile aynı biçimde (trim + küçük harf) normalize edip etmediği (`test:41-45`).
+- Mevcut `loginLimiter`'ın (`AUTH_LOGIN_LIMIT=10`) başarılı istekleri sayıp saymadığı. Sayıyorsa `test:68` aynı IP ve e-posta ile 12 giriş yaptığı için 11. denemede 429 alır.
+
+Hiçbir dosyayı değiştirmedim ve kabuk komutu çalıştırmadım.

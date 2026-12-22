@@ -1,0 +1,11 @@
+Oluşturulan test dosyası: [verify-transaction.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t40-test/backend/tests/verify-transaction.test.ts)
+
+### Senaryo listesi
+1. **Olumlu doğrulama (E-01) ve veritabanı tutarlılığı:** `FRUIT_VEG` (`point_factor: 10`), `5 kg`, `quality: 'good'` (`1.2`) ile doğrulama → `200`, `VERIFIED`, `points = 60` (`> 0`), `co2eAvoidedKg` (~`2.976 kg`) ve `energyKwh` (~`4.237 kWh`) `config/coefficients.json` formülüyle uyumlu, `coefficientVersion = "2026-12-19.1"`; veritabanında `Deposit` alanları (`co2eAvoidedG`, `methaneL`, `energyWh`, `points`, `coefficientVersion`, `verifiedById`, `verifiedAt`), tam 1 `PointTransaction` (`type: 'EARN'`, `amount: 60`, `idempotencyKey: 'deposit:<id>:earn'`, `userId = teslim sahibi`) ve en az 1 `AuditLog` kaydı.
+2. **Olumlu doğrulama — E-03 / E-04 ölçeği ve farklı tür/kalite:** `50 kg` `FRUIT_VEG` (`normal`, `SCALE`) için yarı ölçekli CO₂e (~`29.76 kg`) ve enerji (~`42.37 kWh`) ile `points = 500`, ayrıca `4 kg` `COFFEE` (`low`, `MANUAL`) için `points = 24` ve her biri için tek `PointTransaction` doğrulaması.
+3. **A-07 (eşzamanlı doğrulama yarışı):** Aynı `PENDING` teslime `Promise.all` ile iki eşzamanlı `verify` → biri `200`, diğeri `409` (`DEPOSIT_ALREADY_VERIFIED`); veritabanında `PointTransaction` tam 1 kayıt (`EARN`, `idempotencyKey: 'deposit:<id>:earn'`).
+4. **Ardışık ikinci doğrulama (`409`):** Doğrulanmış teslime tekrar `verify` → `409` (`DEPOSIT_ALREADY_VERIFIED`); `PointTransaction` sayısı hâlâ 1, ilk ağırlık ve puan değişmez.
+5. **A-08 (ret akışı):** `reject` → `200`, `REJECTED`, `points` `null` veya `0`, `co2eAvoidedKg` ve `energyKwh` `null`, `PointTransaction` 0 kayıt; reddedilmiş teslime sonradan `verify` → `409` (`DEPOSIT_ALREADY_REJECTED`) ve `PointTransaction` hâlâ 0.
+6. **Geçersiz ağırlık (`422`):** `verifiedWeightKg` için `0`, `-2`, `50.01` → `422`; durum `PENDING` kalır, hesap alanları `null`, `PointTransaction` 0 ve `AuditLog` 0 kayıt.
+
+Not: Talimat gereği hiçbir terminal komutu çalıştırılmadı ve `backend/src/modules` okunmadı; testlerin çalıştırılması ve doğrulaması dışarıda yapılacaktır.

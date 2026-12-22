@@ -1,0 +1,3 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+backend/src/modules/rewards/repository.ts: EVET, degistir. backend/package.json: HAYIR; check betigi worktree kokunde var: kokten `npm run check` (typecheck + test + build). Prisma icin `cd backend && npx prisma generate`. Ayni ilk istemdeki tum bulgulari (1,2,3,4,5,6,9,10) simdi uygula, testleri ekle, kokten npm run check yesil olsun. orgs/ klasorune yine dokunma. Sonunda bulgu bazli yapildi/atlandi listesi ve test sayisi.

@@ -1,0 +1,81 @@
+v22.23.2
+10.9.8
+git version 2.55.0.windows.5
+backend\.env olusturuldu (AUTH_SECRET rastgele).
+
+added 184 packages, and audited 187 packages in 15s
+
+54 packages are looking for funding
+  run `npm fund` for details
+
+1 high severity vulnerability
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+
+> db:migrate
+> prisma migrate dev --name init
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "dev.db" at "file:./dev.db"
+
+SQLite database dev.db created at file:./dev.db
+
+Applying migration `20261219150442_init`
+Applying migration `20261219220000_scale_reading`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261219150442_init/
+    └─ migration.sql
+  └─ 20261219220000_scale_reading/
+    └─ migration.sql
+
+Your database is now in sync with your schema.
+
+Running generate... (Use --skip-generate to skip the generators)
+[2K[1A[2K[GRunning generate... - Prisma Client
+[2K[1A[2K[G✔ Generated Prisma Client (v6.19.3) to .\..\node_modules\@prisma\client in 82ms
+
+
+Running seed command `tsx prisma/seed.ts` ...
+Seed tamam. Demo hesaplar: vatandas@demo.waste, gorevli@demo.waste, yonetici@demo.waste / parola: README (yazdirilmadi)
+Demo ozet: 10 VERIFIED, 3 PENDING, 10 EARN, toplam puan: 377
+
+The seed command has been executed.
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.0-rc.45                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
+
+> db:seed
+> npm run db:seed -w backend
+
+
+> db:seed
+> prisma db seed
+
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Environment variables loaded from .env
+Running seed command `tsx prisma/seed.ts` ...
+Seed tamam. Demo hesaplar: vatandas@demo.waste, gorevli@demo.waste, yonetici@demo.waste / parola: README (yazdirilmadi)
+Demo ozet: 10 VERIFIED, 3 PENDING, 10 EARN, toplam puan: 377
+
+The seed command has been executed.
+Kurulum tamam. Backend: npm run dev:backend  Frontend: ../waste-frontend klasorunde npm run dev

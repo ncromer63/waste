@@ -1,0 +1,16 @@
+
+> check
+> npm run typecheck && npm test && npm run build
+
+
+> typecheck
+> tsc -p tsconfig.json
+
+src/features/orgs/OrgPage.tsx(111,23): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'number'.
+  Type 'null' is not assignable to type 'number'.
+src/features/orgs/OrgPage.tsx(117,25): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'number'.
+  Type 'null' is not assignable to type 'number'.
+src/features/orgs/OrgPage.tsx(123,24): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'number'.
+  Type 'null' is not assignable to type 'number'.
+src/features/orgs/OrgPage.tsx(129,27): error TS2345: Argument of type 'number | null' is not assignable to parameter of type 'number'.
+  Type 'null' is not assignable to type 'number'.

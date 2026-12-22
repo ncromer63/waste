@@ -1,0 +1,7 @@
+KOMUT CALISTIRMA. Yalnizca dosya duzenle, commit yapma. Bu worktree'deki son commit (oncelik karti) icin inceleme duzeltmeleri:
+1) src/services/mockApi.ts: createDemoCollectionPriorities sabit sayi dondurmesin. Her cagrida mock'taki PENDING teslimlerden nokta bazinda pendingCount, pendingDeclaredKg (beyan kg toplami) ve oldestPendingAt (en eski createdAt) uret. Demo icin basit sahte skor: score = min(100, round(pendingDeclaredKg / kapasiteKg * 100)) (kapasite her mock nokta icin sabit, ornegin 100 kg), level score>=75 HIGH, >=45 MEDIUM, aksi LOW, levelReason 'SCORE'; bekleyeni olmayan nokta LOW, score 0. Bu yalniz DEMO modu sahte sunucusu; yorumla belirt. Boylece dogrulama/ret sonrasi kart degisir.
+2) src/services/mockApi.ts:56 civari eklenen yeni 'cp-yurt' noktasini kaldir; nokta listesi eskisi gibi kalsin.
+3) src/services/mockApi.test.ts: oncelik testinde 403 beklentisi icin vatandas oturumunu testin icinde acikca ac (test sirasina bagli olmasin); oturumsuz 401 ayri assertion. Gorevli/yonetici beklentisini yeni nokta sayisina gore guncelle; dogrulama sonrasi pendingCount'un azaldigini test et.
+4) src/services/api.test.ts: collectionPriority cagrisinin yolunu ve metodunu ('GET /operator/collection-priority') dogrulayan beklenti ekle (dosyadaki diger uclarin desenine uy).
+5) src/app/screens.test.tsx fixture'lari sozlesmeye uygun kalsin (FULL/WAIT_CAP yalniz taban kurali skoru asinca; ornegin skor 60 + FULL ile HIGH).
+Bitince degisen dosyalari yaz.

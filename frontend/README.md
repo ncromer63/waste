@@ -43,7 +43,7 @@ Arayüz http://127.0.0.1:5173 adresinde açılır. Backend çalışmıyorsa uygu
 
 ### Canlı backend ile
 
-`waste-backend` deposunu kendi yönergesiyle `http://127.0.0.1:3000` adresinde başlatın ve sayfayı yenileyin. Vite, `/api` isteklerini oraya iletir.
+Kökteki backend'i `npm run dev:backend` ile `http://127.0.0.1:3000` adresinde başlatın ve sayfayı yenileyin. Vite, `/api` isteklerini oraya iletir.
 
 ### DEMO modu
 

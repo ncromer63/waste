@@ -1,0 +1,4 @@
+Odak: WASTE backend auth (T-10) ve sahiplik (T-11) guvenlik denetimi. Kapsam: backend/src/modules/auth/, backend/src/middleware/auth.ts, backend/src/app.ts.
+Standart (bulgu siniflandirmasi): error = istismar edilebilir acik, kimlik/oturum hatasi, sir sizintisi, yetki atlatma; warning = sertlestirme onerisi.
+Bak: oturum sabitleme, token entropisi ve saklama (SHA-256 ozet), cookie bayraklari (HttpOnly, SameSite, Secure prod), cikista oturum iptali, kullanici numaralandirma (401 mesaj ve zamanlama farki), bcrypt maliyeti, rate limit atlatma (X-Forwarded-For / trust proxy), kayitta rol yukseltme (mass assignment), e-posta normalizasyonu, hata yanitlarinda veya logda parola/token sizintisi, sahiplik yardimcisinin 404 davranisi, suresi dolmus/iptal oturumun yok sayilmasi.
+Cikti: bulgu listesi; her biri: siddet (error/warning), dosya:satir, istismar senaryosu, onerilen duzeltme. Bulgu yoksa "error yok" yaz.

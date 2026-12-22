@@ -1,5 +1,5 @@
 {
-  "name": "waste-backend",
+  "name": "waste",
   "private": true,
   "description": "WASTE - Growtogether, KodRota 2026",
   "workspaces": [
@@ -9,6 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm run dev -w backend",
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed": "npm run db:seed -w backend",
@@ -16,7 +17,9 @@
     "typecheck": "npm run typecheck -w backend",
     "test": "npm test -w backend",
     "build": "npm run build -w backend",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "check:frontend": "npm --prefix frontend run check",
+    "check:all": "npm run check && npm run check:frontend"
   },
   "overrides": {
     "deepmerge-ts": "^8.0.2",

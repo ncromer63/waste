@@ -1,0 +1,12 @@
+[demo-smoke.mjs](file:///C:/Users/omerncr/Desktop/WASTE/_wt/n13/backend/scripts/demo-smoke.mjs) dosyasında inceleme raporundaki tüm P2 ve P3 bulguları düzeltildi (yalnız bu dosya değiştirildi, komut çalıştırılmadı):
+
+- **P2 — Adım 8 (`/rewards/transactions`):** `verified !== null` ve `depositId !== null` zorunlu kılındı; ilk kaydın `depositId === depositId` ve `amount === verified.points` olduğu doğrulandı (boş dizi/nesne dışı değerlere karşı güvenli).
+- **P2 — Adım 5 ve Adım 9 (ağırlık doğrulaması):** 5. adımda `d.verifiedWeightKg` değerinin gönderilen `VERIFIED_WEIGHT_KG` (`2.8`) ile eşleştiği kontrol edildi; 9. adımda `/admin/dashboard` kg farkı sunucu çıktısı yerine doğrudan `VERIFIED_WEIGHT_KG` sabitine göre karşılaştırıldı.
+- **P2 — Adım 11 (`PENDING` tavanı):** İstek `/deposits/me?status=PENDING&limit=100` olarak güncellendi; `200` + dizi yanıtı zorunlu tutuldu, `summaryAfter.pendingCount` yalnızca geçerli dizi yanıtı varsa yardımcı (üst sınır) olarak kullanıldı.
+- **P2 — Tartı `/scale/latest`:** `weightKg` değerinin gönderilen `VERIFIED_WEIGHT_KG` ile eşleştiği ve `receivedAt` alanının boş olmayan metin olduğu doğrulandı.
+- **P3 — Çerez ayrıştırma (`extractSessionCookie`):** Yalnızca tam `waste_session` adlı ve boş olmayan (boşluk içermeyen) çerez kabul ediliyor; ilgisiz ilk `Set-Cookie` satırına düşen fallback kaldırıldı.
+- **P3 — İstek zaman aşımı:** `request()` içindeki `fetch()` çağrısına `signal: AbortSignal.timeout(10000)` eklendi.
+- **P3 — `BASE_URL`:** Boş veya yalnızca boşluk karakterlerinden oluştuğunda varsayılan `http://127.0.0.1:3000/api/v1` adresine düşüyor.
+- **P3 — Adım 4 (görevli oturumu yokken):** `operatorCookie` yoksa `POST /deposits` çağrılmayıp `ATLANDI` yazdırılıyor, sahipsiz `PENDING` birikimi önleniyor.
+
+Parola, çerez ve `SCALE_DEVICE_KEY` hiçbir çıktıya yazdırılmıyor. Talimat gereği komut çalıştırılmadığı için betik çalışma zamanında denenmedi.

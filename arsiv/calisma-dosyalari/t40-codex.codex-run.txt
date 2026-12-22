@@ -1,0 +1,14 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+Gorev: WASTE backend T-40 - dogrulama transaction'i. Calisma klasoru bu git worktree'si (dal a/T-40-transaction). Commit ETME. Test yazma; backend/tests altina dokunma.
+
+Oku: AGENTS.md (puan/CO2e/enerji yalniz engine'de; katsayilar config/coefficients.json'dan; her sonuca coefficientVersion; yalniz VERIFIED puana girer; bir teslim iki kez dogrulanamaz), contracts/openapi.yaml (/operator/deposits/{id}/verify ve reject, Deposit: points, co2eAvoidedKg, energyKwh, coefficientVersion), tasks/ (T-40 yoksa docs/TASKS.md T-40 satiri), docs/TASKS.md test listesi (A-07, A-08), backend/src/engine/index.ts (estimateDeposit), backend/src/config/coefficients.ts, backend/src/modules/waste/{service,repository,schemas}.ts (mevcut verify/reject akisi ve kosullu guncelleme), backend/src/shared/units.ts, backend/prisma/schema.prisma (Deposit.points, co2eAvoidedG, methaneL, energyWh, coefficientVersion; PointTransaction.idempotencyKey unique).
+
+Yapilacak:
+- verify: mevcut tek prisma.$transaction icinde, kosullu guncelleme (updateMany where status PENDING) korunarak: estimateDeposit(coefficients, wasteType.code, verifiedWeightKg, quality) ile puan, co2eAvoidedKg, methaneM3, energyKwh, coefficientVersion hesapla; Deposit'e tamsayi birimlerle yaz (co2eAvoidedG, methaneL, energyWh; shared/units.ts yardimcilari, yoksa acik yuvarlama kurali ile); PointTransaction EARN olustur, idempotencyKey = `deposit:<id>:earn`, userId = teslim sahibi, amount = points; AuditLog mevcut haliyle. Hepsi ayni transaction'da; biri basarisizsa hicbiri yazilmaz.
+- Hesap transaction'a girmeden once yapilabilir (saf fonksiyon), ama yazimlar tek transaction'da. Engine hatasi (EngineError) 422 ya da uygun AppError'a cevrilir, sessiz varsayilan yok.
+- reject: puan 0 (ya da null; sozlesmeye uy), PointTransaction OLUSTURULMAZ, hesap alanlari null.
+- Deposit cikti semasi: VERIFIED teslimde points, co2eAvoidedKg, energyKwh, coefficientVersion dolu doner (kg/kWh, sozlesmedeki birimlerle).
+- Katsayilar bir kez yuklenip dogrulanir (config/coefficients.ts'teki yukleyici); gecersizse uygulama baslamaz.
+Sinir: engine/, config/ (C'nin klasoru), contracts/, prisma/schema.prisma DEGISMEZ. Yeni bagimlilik yok. TypeScript strict.
+Bitirme: repo kokunde `npm run check` calistirmayi dene; korumali ortamda calismazsa (ENOMEM) yalniz `npx tsc -p backend/tsconfig.json --noEmit` sonucunu yaz. Cikti: degisen dosyalar, akisin adimlari, sozlesme uyusmazliklari, denenmeyenler.

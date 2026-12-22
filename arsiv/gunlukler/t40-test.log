@@ -1,0 +1,103 @@
+
+> test
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mC:/Users/omerncr/Desktop/WASTE/_wt/t40/backend[39m
+
+ [32m✓[39m tests/coefficients.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m tests/engine.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m tests/health.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m tests/roles.test.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 561[2mms[22m[39m
+   [33m[2m✓[22m[39m Roller (A-02)[2m > [22mvatandas cookiesi ile verify -> 403 ve Error semasi [33m 556[2mms[22m[39m
+ [32m✓[39m tests/catalog.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 5053[2mms[22m[39m
+ [32m✓[39m tests/verify-transaction.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 5127[2mms[22m[39m
+ [32m✓[39m tests/deposits.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 5291[2mms[22m[39m
+ [31m❯[39m tests/operator.test.ts [2m([22m[2m21 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 5372[2mms[22m[39m
+   [32m✓[39m GET /operator/deposits[2m > [22mgorevli kendi noktasindaki PENDING teslimi gorur, baska noktadakini gormez[32m 39[2mms[22m[39m
+   [32m✓[39m GET /operator/deposits[2m > [22m?status=PENDING filtresi yalniz PENDING dondurur[32m 15[2mms[22m[39m
+   [32m✓[39m GET /operator/deposits[2m > [22m?status=XYZ -> 422[32m 6[2mms[22m[39m
+   [32m✓[39m GET /operator/deposits[2m > [22mvatandas -> 403; oturumsuz -> 401[32m 7[2mms[22m[39m
+   [32m✓[39m GET /operator/deposits[2m > [22mADMIN tum noktalardaki teslimleri gorur[32m 16[2mms[22m[39m
+[31m   [31m×[31m POST /operator/deposits/{id}/verify[2m > [22molumlu: 200, VERIFIED, V1 hesabi null[39m[32m 35[2mms[22m[39m
+[31m     → expected 115 to be null[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22mADMIN baska noktadaki teslimi dogrulayabilir[32m 16[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22mgecersiz govde -> 422, durum PENDING kalir[32m 25[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22mA-02: vatandas -> 403, oturumsuz -> 401, durum degismez[32m 12[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22mgorevli baska noktadaki teslimi dogrulayamaz -> 404, durum degismez[32m 11[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22molmayan id -> 404[32m 6[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/verify[2m > [22mAuditLog: dogrulama sonrasi teslim icin en az bir kayit[32m 20[2mms[22m[39m
+   [32m✓[39m T-15: yalniz PENDING degisir[2m > [22mikinci verify -> 409 DEPOSIT_ALREADY_VERIFIED[32m 22[2mms[22m[39m
+   [32m✓[39m T-15: yalniz PENDING degisir[2m > [22mdogrulanmis teslimi reject -> 409[32m 23[2mms[22m[39m
+   [32m✓[39m T-15: yalniz PENDING degisir[2m > [22mreddedilmis teslimi verify -> 409 DEPOSIT_ALREADY_REJECTED[32m 20[2mms[22m[39m
+   [32m✓[39m T-15: yalniz PENDING degisir[2m > [22myaris: ayni anda iki verify -> biri 200, digeri 409[32m 22[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/reject[2m > [22mA-04: govdesiz / bos / kisa gerekce -> 422, durum PENDING kalir[32m 14[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/reject[2m > [22mreason '   ' -> 422, durum PENDING[32m 8[2mms[22m[39m
+[31m   [31m×[31m POST /operator/deposits/{id}/reject[2m > [22mgecerli gerekce -> 200 REJECTED, rejectReason ayni[39m[32m 14[2mms[22m[39m
+[31m     → expected +0 to be null[39m
+   [32m✓[39m POST /operator/deposits/{id}/reject[2m > [22mvatandas -> 403, oturumsuz -> 401[32m 12[2mms[22m[39m
+   [32m✓[39m POST /operator/deposits/{id}/reject[2m > [22mbaska noktadaki teslim -> 404; olmayan id -> 404[32m 17[2mms[22m[39m
+ [32m✓[39m tests/auth.test.ts [2m([22m[2m19 tests[22m[2m)[22m[33m 6557[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: kayit[2m > [22mayni e-posta ikinci kez -> 409 ve Error semasi [33m 497[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mdogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie [33m 472[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22myanlis parola ve olmayan e-posta -> 401, ayni hata kodu [33m 741[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22m/auth/me cookie ile 200, cookiesiz 401 [33m 476[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: giris, me, cikis[2m > [22mcikis -> 204, sonra ayni cookie ile /auth/me 401 [33m 490[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: A-06 giris hiz siniri[2m > [22mlimiti asan yanlis parola denemesi -> 429 ve Error semasi [33m 967[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mbasarili girisler limite sayilmaz (limit 2, 3 basarili giris -> 200) [33m 924[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mkayit limiti: AUTH_REGISTER_LIMIT=2 iken 3. kayit -> 429 RATE_LIMITED [33m 448[2mms[22m[39m
+   [33m[2m✓[22m[39m Auth: sertlestirme[2m > [22mikinci giriste onceki oturum iptal edilir (eski cookie 401, yeni 200) [33m 705[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/operator.test.ts[2m > [22mPOST /operator/deposits/{id}/verify[2m > [22molumlu: 200, VERIFIED, V1 hesabi null
+[31m[1mAssertionError[22m: expected 115 to be null[39m
+
+[32m- Expected:[39m 
+null
+
+[31m+ Received:[39m 
+115
+
+[36m [2m❯[22m tests/operator.test.ts:[2m165:37[22m[39m
+    [90m163| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mquality)[33m.[39m[34mtoBe[39m([32m'normal'[39m)[33m;[39m
+    [90m164| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mweightSource)[33m.[39m[34mtoBe[39m([32m'SCALE'[39m)[33m;[39m
+    [90m165| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mpoints [33m??[39m [35mnull[39m)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   | [39m                                    [31m^[39m
+    [90m166| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mco2eAvoidedKg [33m??[39m [35mnull[39m)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m167| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39menergyKwh [33m??[39m [35mnull[39m)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m tests/operator.test.ts[2m > [22mPOST /operator/deposits/{id}/reject[2m > [22mgecerli gerekce -> 200 REJECTED, rejectReason ayni
+[31m[1mAssertionError[22m: expected +0 to be null[39m
+
+[32m- Expected:[39m 
+null
+
+[31m+ Received:[39m 
+0
+
+[36m [2m❯[22m tests/operator.test.ts:[2m289:37[22m[39m
+    [90m287| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mstatus)[33m.[39m[34mtoBe[39m([32m'REJECTED'[39m)[33m;[39m
+    [90m288| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mrejectReason)[33m.[39m[34mtoBe[39m([32m'Atik uygun degil'[39m)[33m;[39m
+    [90m289| [39m    [34mexpect[39m(res[33m.[39mbody[33m.[39mpoints [33m??[39m [35mnull[39m)[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   | [39m                                    [31m^[39m
+    [90m290| [39m    [34mexpect[39m([35mawait[39m [34mstatusOf[39m(id))[33m.[39m[34mtoBe[39m([32m'REJECTED'[39m)[33m;[39m
+    [90m291| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m8 passed[39m[22m[90m (9)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m80 passed[39m[22m[90m (82)[39m
+[2m   Start at [22m 20:31:34
+[2m   Duration [22m 12.55s[2m (transform 396ms, setup 0ms, collect 3.99s, tests 28.01s, environment 2ms, prepare 1.96s)[22m
+
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path C:\Users\omerncr\Desktop\WASTE\_wt\t40\backend
+npm error workspace @waste/backend
+npm error location C:\Users\omerncr\Desktop\WASTE\_wt\t40\backend
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c vitest run

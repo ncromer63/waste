@@ -10,11 +10,9 @@
 
 ```powershell
 mkdir C:\Users\<kullanici>\Desktop\WASTE; cd C:\Users\<kullanici>\Desktop\WASTE
-git clone https://github.com/ncromer63/waste-backend.git      # A ve C
-git clone https://github.com/ncromer63/waste-frontend.git     # B
-git clone https://github.com/ncromer63/waste-management.git   # herkes
-cd waste-backend                # B: cd waste-frontend
-git switch a/backend          # A: a/backend · C: c/engine (waste-backend) · B: b/frontend (waste-frontend)
+git clone https://github.com/ncromer63/waste.git      # A ve C
+cd waste
+git switch a/backend          # A: a/backend · C: c/engine · B: b/frontend
 git merge main                # kişi dalını main ile güncelle
 powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 claude                        # Claude Code'u repo kökünde başlat
@@ -64,4 +62,4 @@ surum-baslat V1 → (görevler) → kalite-kapisi → guvenlik-denetci → surum
 - T-01 ve T-02 tamam: `npm install`, `package-lock.json`, ilk migration; `npm run check` yeşil (backend 13, frontend 3 test, build).
 - `npm audit` 8 bulgu gösteriyor (5 high, 2 critical). Düzeltme kırıcı yükseltme istiyor (zod 4 vb.); A karar verir.
 - Yarışma kuralı ön hazırlığa izin vermiyorsa (ADR-0006) kod klasörleri S0'da yeniden yazılır; belgeler ve `.claude/` yapısı kalır.
-- Üç repo (ADR-0008): waste-backend, waste-frontend, waste-management. Sprint ve görev dosyaları waste-backend içindedir; B buradan okur.
+- Tek repo (ADR-0011): waste. Arayüz frontend/ içindedir; sprint ve görev dosyaları kökteki docs/sprints ve tasks klasörlerindedir.

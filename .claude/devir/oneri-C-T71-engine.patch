@@ -1,0 +1,563 @@
+From 7232754599701f7976288cbc4c5026428b9bfd9f Mon Sep 17 00:00:00 2001
+From: ncromer63 <98023618+ncromer63@users.noreply.github.com>
+Date: Sun, 20 Dec 2026 00:47:46 +0300
+Subject: [PATCH] ONERI (C icin, push edilmez): T-71 PR-1 + PR-2 katsayi ve
+ engine (ADR-0009)
+
+Yazan agy; C kendi dalina alir. K-01, K-02, E-06..E-11.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ backend/src/config/coefficients.ts    |  21 ++-
+ backend/src/engine/index.ts           |   7 +
+ backend/src/engine/priority.engine.ts | 165 +++++++++++++++++++++
+ backend/src/engine/types.ts           |  11 ++
+ backend/tests/coefficients.test.ts    |  39 +++++
+ backend/tests/engine.test.ts          | 197 ++++++++++++++++++++++++++
+ config/coefficients.json              |   4 +-
+ 7 files changed, 441 insertions(+), 3 deletions(-)
+ create mode 100644 backend/src/engine/priority.engine.ts
+
+diff --git a/backend/src/config/coefficients.ts b/backend/src/config/coefficients.ts
+index 15bd7ec..4d24bde 100644
+--- a/backend/src/config/coefficients.ts
++++ b/backend/src/config/coefficients.ts
+@@ -3,7 +3,25 @@ import { fileURLToPath } from 'node:url';
+ import { z } from 'zod';
+ import type { Coefficients } from '../engine/index.ts';
+ 
+-const positive = z.number().positive();
++const positive = z.number().finite().positive();
++const nonNegative = z.number().finite().min(0);
++
++const CollectionPrioritySchema = z
++  .object({
++    w_fill: nonNegative,
++    w_wait: nonNegative,
++    w_energy: nonNegative,
++    high: positive.max(100),
++    medium: positive.max(100),
++    wait_cap_hours: positive,
++    energy_cap_kwh: positive,
++  })
++  .refine((p) => Math.abs(p.w_fill + p.w_wait + p.w_energy - 1) <= 1e-9, {
++    message: 'collection_priority agirliklari toplami 1 olmali',
++  })
++  .refine((p) => p.medium < p.high, {
++    message: 'collection_priority.medium, high degerinden kucuk olmali',
++  });
+ 
+ const CoefficientsSchema = z.object({
+   version: z.string().min(1),
+@@ -30,6 +48,7 @@ const CoefficientsSchema = z.object({
+     )
+     .min(1),
+   limits: z.object({ max_weight_kg: positive }),
++  collection_priority: CollectionPrioritySchema,
+ });
+ 
+ const DEFAULT_PATH = fileURLToPath(new URL('../../../config/coefficients.json', import.meta.url));
+diff --git a/backend/src/engine/index.ts b/backend/src/engine/index.ts
+index f0b3cee..96cd5f7 100644
+--- a/backend/src/engine/index.ts
++++ b/backend/src/engine/index.ts
+@@ -7,6 +7,13 @@ import type { Coefficients, DepositEstimate, Quality } from './types.ts';
+ 
+ export * from './types.ts';
+ export { calculatePoints, calculateAvoidedCo2eKg, calculateMethaneM3, calculateEnergyKwh };
++export { calculateCollectionPriority, priorityLevel } from './priority.engine.ts';
++export type {
++  PendingTypeLoad,
++  PriorityLevel,
++  PriorityLevelReason,
++  PriorityResult,
++} from './priority.engine.ts';
+ 
+ /** Dogrulanmis bir teslim icin tum hesaplari tek yerde yapar. */
+ export function estimateDeposit(
+diff --git a/backend/src/engine/priority.engine.ts b/backend/src/engine/priority.engine.ts
+new file mode 100644
+index 0000000..1ddf93b
+--- /dev/null
++++ b/backend/src/engine/priority.engine.ts
+@@ -0,0 +1,165 @@
++import { calculateEnergyKwh, calculateMethaneM3 } from './energy.engine.ts';
++import { assertCoefficient } from './guards.ts';
++import { EngineError } from './types.ts';
++import type { Coefficients, CollectionPriorityCoefficients } from './types.ts';
++
++export type PriorityLevel = 'HIGH' | 'MEDIUM' | 'LOW';
++export type PriorityLevelReason = 'SCORE' | 'FULL' | 'WAIT_CAP';
++
++export interface PendingTypeLoad {
++  wasteTypeCode: string;
++  declaredWeightG: number;
++  oldestCreatedAt: Date;
++}
++
++export interface PriorityResult {
++  score: number;
++  level: PriorityLevel;
++  levelReason: PriorityLevelReason;
++  components: { fill: number; wait: number; energy: number };
++  coefficientVersion: string;
++}
++
++const MS_PER_HOUR = 3_600_000;
++
++function clamp(value: number): number {
++  return Math.min(100, Math.max(0, value));
++}
++
++function round1(value: number): number {
++  return Math.round(value * 10) / 10;
++}
++
++function assertDate(value: Date, name: string): number {
++  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
++    throw new EngineError('INVALID_DATE', `Gecersiz tarih: ${name}`);
++  }
++  return value.getTime();
++}
++
++function assertPositiveCap(value: number | undefined, name: string): number {
++  const checked = assertCoefficient(value, name);
++  if (checked <= 0) {
++    throw new EngineError('MISSING_COEFFICIENT', `Katsayi eksik veya gecersiz: ${name}`);
++  }
++  return checked;
++}
++
++function assertPriorityCoefficients(
++  cp: CollectionPriorityCoefficients | undefined,
++): CollectionPriorityCoefficients {
++  if (!cp) {
++    throw new EngineError('MISSING_COEFFICIENT', 'Katsayi eksik veya gecersiz: collection_priority');
++  }
++  return {
++    w_fill: assertCoefficient(cp.w_fill, 'collection_priority.w_fill'),
++    w_wait: assertCoefficient(cp.w_wait, 'collection_priority.w_wait'),
++    w_energy: assertCoefficient(cp.w_energy, 'collection_priority.w_energy'),
++    high: assertCoefficient(cp.high, 'collection_priority.high'),
++    medium: assertCoefficient(cp.medium, 'collection_priority.medium'),
++    wait_cap_hours: assertPositiveCap(cp.wait_cap_hours, 'collection_priority.wait_cap_hours'),
++    energy_cap_kwh: assertPositiveCap(cp.energy_cap_kwh, 'collection_priority.energy_cap_kwh'),
++  };
++}
++
++/** Yuvarlama ve taban kurali tek yerde; E-09 bunu dogrudan sinar. */
++export function priorityLevel(
++  rawScore: number,
++  fill: number,
++  wait: number,
++  t: { high: number; medium: number },
++): { score: number; level: PriorityLevel; levelReason: PriorityLevelReason } {
++  const score = Math.round(clamp(rawScore));
++  const scoreLevel: PriorityLevel =
++    score >= t.high ? 'HIGH' : score >= t.medium ? 'MEDIUM' : 'LOW';
++
++  if (fill >= 100 && scoreLevel !== 'HIGH') {
++    return { score, level: 'HIGH', levelReason: 'FULL' };
++  }
++  if (wait >= 100 && scoreLevel === 'LOW') {
++    return { score, level: 'MEDIUM', levelReason: 'WAIT_CAP' };
++  }
++  return { score, level: scoreLevel, levelReason: 'SCORE' };
++}
++
++/**
++ * Bir toplama noktasindaki bekleyen (PENDING) beyan yukune gore oncelik skorunu hesaplar.
++ * S = w_fill * F + w_wait * T + w_energy * E (0-100); taban kurali skoru degistirmez, seviyeyi yukseltir.
++ */
++export function calculateCollectionPriority(
++  coefficients: Coefficients,
++  capacityKg: number,
++  loads: PendingTypeLoad[],
++  now: Date,
++): PriorityResult {
++  const cp = assertPriorityCoefficients(
++    coefficients.collection_priority as CollectionPriorityCoefficients | undefined,
++  );
++  if (!Number.isFinite(capacityKg) || capacityKg <= 0) {
++    throw new EngineError('INVALID_CAPACITY', "Kapasite 0'dan buyuk sonlu bir sayi olmali.");
++  }
++  const nowMs = assertDate(now, 'now');
++
++  if (loads.length === 0) {
++    return {
++      score: 0,
++      level: 'LOW',
++      levelReason: 'SCORE',
++      components: { fill: 0, wait: 0, energy: 0 },
++      coefficientVersion: coefficients.version,
++    };
++  }
++
++  let totalWeightG = 0;
++  let totalEnergyKwh = 0;
++  let oldestMs = Number.POSITIVE_INFINITY;
++
++  for (const load of loads) {
++    if (!Number.isSafeInteger(load.declaredWeightG) || load.declaredWeightG <= 0) {
++      throw new EngineError(
++        'INVALID_WEIGHT',
++        "Beyan agirligi 0'dan buyuk guvenli bir tamsayi (gram) olmali.",
++      );
++    }
++    const createdMs = assertDate(load.oldestCreatedAt, 'oldestCreatedAt');
++    const wasteType = coefficients.waste_types.find((t) => t.code === load.wasteTypeCode);
++    if (!wasteType) {
++      throw new EngineError('UNKNOWN_WASTE_TYPE', `Bilinmeyen atik turu: ${load.wasteTypeCode}`);
++    }
++
++    totalWeightG += load.declaredWeightG;
++    if (createdMs < oldestMs) oldestMs = createdMs;
++
++    const methaneM3 = calculateMethaneM3(
++      load.declaredWeightG / 1000,
++      wasteType.ts,
++      wasteType.vs,
++      wasteType.bmp,
++    );
++    totalEnergyKwh += calculateEnergyKwh(methaneM3, coefficients.energy.methane_lhv_kwh_per_m3);
++  }
++
++  const pendingKg = totalWeightG / 1000;
++  const fill = clamp((100 * pendingKg) / capacityKg);
++  const waitHours = (nowMs - oldestMs) / MS_PER_HOUR;
++  const wait = clamp((100 * waitHours) / cp.wait_cap_hours);
++  const energy = clamp((100 * totalEnergyKwh) / cp.energy_cap_kwh);
++
++  const rawScore = cp.w_fill * fill + cp.w_wait * wait + cp.w_energy * energy;
++  const { score, level, levelReason } = priorityLevel(rawScore, fill, wait, {
++    high: cp.high,
++    medium: cp.medium,
++  });
++
++  return {
++    score,
++    level,
++    levelReason,
++    components: {
++      fill: round1(fill),
++      wait: round1(wait),
++      energy: round1(energy),
++    },
++    coefficientVersion: coefficients.version,
++  };
++}
+diff --git a/backend/src/engine/types.ts b/backend/src/engine/types.ts
+index 25c21fa..860c858 100644
+--- a/backend/src/engine/types.ts
++++ b/backend/src/engine/types.ts
+@@ -17,6 +17,16 @@ export interface WasteTypeCoefficients {
+   climate_factor_key: string;
+ }
+ 
++export interface CollectionPriorityCoefficients {
++  w_fill: number;
++  w_wait: number;
++  w_energy: number;
++  high: number;
++  medium: number;
++  wait_cap_hours: number;
++  energy_cap_kwh: number;
++}
++
+ export interface Coefficients {
+   version: string;
+   climate: {
+@@ -30,6 +40,7 @@ export interface Coefficients {
+   quality_multipliers: Record<Quality, number>;
+   waste_types: WasteTypeCoefficients[];
+   limits: { max_weight_kg: number };
++  collection_priority: CollectionPriorityCoefficients;
+ }
+ 
+ export interface DepositEstimate {
+diff --git a/backend/tests/coefficients.test.ts b/backend/tests/coefficients.test.ts
+index ea1f488..7b4a90b 100644
+--- a/backend/tests/coefficients.test.ts
++++ b/backend/tests/coefficients.test.ts
+@@ -19,4 +19,43 @@ describe('katsayi dosyasi', () => {
+     writeFileSync(file, JSON.stringify(broken));
+     expect(() => loadCoefficients(file)).toThrow(/iklim faktoru yok/);
+   });
++
++  it('K-01: gercek loadCoefficients collection_priority 7 alanini yukler', () => {
++    const c = loadCoefficients();
++    expect(c.collection_priority).toEqual({
++      w_fill: 0.45,
++      w_wait: 0.35,
++      w_energy: 0.2,
++      high: 75,
++      medium: 45,
++      wait_cap_hours: 48,
++      energy_cap_kwh: 100,
++    });
++  });
++
++  it('K-02: hatali collection_priority JSON dosyalari yuklenmez', () => {
++    const c = loadCoefficients();
++    const writeTemp = (payload: unknown): string => {
++      const dir = mkdtempSync(join(tmpdir(), 'waste-'));
++      const file = join(dir, 'c.json');
++      writeFileSync(file, JSON.stringify(payload));
++      return file;
++    };
++
++    const withoutPriority: Record<string, unknown> = { ...c };
++    delete withoutPriority.collection_priority;
++    expect(() => loadCoefficients(writeTemp(withoutPriority))).toThrow();
++
++    const badWeightSum = {
++      ...c,
++      collection_priority: { ...c.collection_priority, w_fill: 0.5 },
++    };
++    expect(() => loadCoefficients(writeTemp(badWeightSum))).toThrow();
++
++    const zeroWaitCap = {
++      ...c,
++      collection_priority: { ...c.collection_priority, wait_cap_hours: 0 },
++    };
++    expect(() => loadCoefficients(writeTemp(zeroWaitCap))).toThrow();
++  });
+ });
+diff --git a/backend/tests/engine.test.ts b/backend/tests/engine.test.ts
+index fff12b7..2e9a3d2 100644
+--- a/backend/tests/engine.test.ts
++++ b/backend/tests/engine.test.ts
+@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
+ import { loadCoefficients } from '../src/config/coefficients.ts';
+ import {
+   calculateAvoidedCo2eKg,
++  calculateCollectionPriority,
+   calculateEnergyKwh,
+   calculateMethaneM3,
+   calculatePoints,
+   estimateDeposit,
+   EngineError,
++  priorityLevel,
+ } from '../src/engine/index.ts';
+ 
+ const c = loadCoefficients();
+@@ -57,3 +59,198 @@ describe('estimateDeposit', () => {
+     expect(() => estimateDeposit(c, 'PLASTIC', 1, 'good')).toThrow(EngineError);
+   });
+ });
++
++const HOURS_MS = 3_600_000;
++
++function expectEngineErrorCode(fn: () => unknown, code: string): void {
++  let caught: unknown;
++  try {
++    fn();
++  } catch (err) {
++    caught = err;
++  }
++  expect(caught).toBeInstanceOf(EngineError);
++  expect((caught as EngineError).code).toBe(code);
++}
++
++describe('toplama onceligi motoru', () => {
++  const now = new Date('2026-12-19T12:00:00.000Z');
++  const hoursAgo = (hours: number): Date => new Date(now.getTime() - hours * HOURS_MS);
++
++  it('E-06: 100 kg kapasite, 60 kg FRUIT_VEG, 12 sa -> 46 MEDIUM SCORE', () => {
++    const r = calculateCollectionPriority(
++      c,
++      100,
++      [{ wasteTypeCode: 'FRUIT_VEG', declaredWeightG: 60_000, oldestCreatedAt: hoursAgo(12) }],
++      now,
++    );
++    expect(r.components).toEqual({ fill: 60, wait: 25, energy: 50.8 });
++    expect(r.score).toBe(46);
++    expect(r.level).toBe('MEDIUM');
++    expect(r.levelReason).toBe('SCORE');
++    expect(r.coefficientVersion).toBe(c.version);
++  });
++
++  it('E-07: bekleyen teslim yok -> 0 LOW SCORE', () => {
++    const r = calculateCollectionPriority(c, 100, [], now);
++    expect(r).toEqual({
++      score: 0,
++      level: 'LOW',
++      levelReason: 'SCORE',
++      components: { fill: 0, wait: 0, energy: 0 },
++      coefficientVersion: c.version,
++    });
++  });
++
++  it('E-08: 80 kg kapasite, 50 kg FRUIT_VEG (60 sa) + 40 kg COFFEE (10 sa) -> 95 HIGH SCORE', () => {
++    const r = calculateCollectionPriority(
++      c,
++      80,
++      [
++        { wasteTypeCode: 'FRUIT_VEG', declaredWeightG: 50_000, oldestCreatedAt: hoursAgo(60) },
++        { wasteTypeCode: 'COFFEE', declaredWeightG: 40_000, oldestCreatedAt: hoursAgo(10) },
++      ],
++      now,
++    );
++    expect(r.components).toEqual({ fill: 100, wait: 100, energy: 76.3 });
++    expect(r.score).toBe(95);
++    expect(r.level).toBe('HIGH');
++    expect(r.levelReason).toBe('SCORE');
++    expect(r.coefficientVersion).toBe(c.version);
++  });
++
++  it('E-09: priorityLevel yuvarlama sinirlari (F ve T < 100)', () => {
++    const thresholds = { high: c.collection_priority.high, medium: c.collection_priority.medium };
++    expect(priorityLevel(74.6, 50, 50, thresholds)).toEqual({
++      score: 75,
++      level: 'HIGH',
++      levelReason: 'SCORE',
++    });
++    expect(priorityLevel(74.4, 50, 50, thresholds)).toEqual({
++      score: 74,
++      level: 'MEDIUM',
++      levelReason: 'SCORE',
++    });
++    expect(priorityLevel(44.6, 50, 50, thresholds)).toEqual({
++      score: 45,
++      level: 'MEDIUM',
++      levelReason: 'SCORE',
++    });
++    expect(priorityLevel(44.4, 50, 50, thresholds)).toEqual({
++      score: 44,
++      level: 'LOW',
++      levelReason: 'SCORE',
++    });
++  });
++
++  it('E-10: hatali girdiler dogru EngineError kodu verir; gelecek tarih T = 0 olur', () => {
++    const validLoad = {
++      wasteTypeCode: 'FRUIT_VEG',
++      declaredWeightG: 1000,
++      oldestCreatedAt: hoursAgo(1),
++    };
++
++    expectEngineErrorCode(
++      () => calculateCollectionPriority(c, 0, [validLoad], now),
++      'INVALID_CAPACITY',
++    );
++    expectEngineErrorCode(
++      () => calculateCollectionPriority(c, Number.NaN, [validLoad], now),
++      'INVALID_CAPACITY',
++    );
++
++    for (const badWeight of [-1, 0, Number.NaN, 1.5]) {
++      expectEngineErrorCode(
++        () =>
++          calculateCollectionPriority(
++            c,
++            100,
++            [{ wasteTypeCode: 'FRUIT_VEG', declaredWeightG: badWeight, oldestCreatedAt: hoursAgo(1) }],
++            now,
++          ),
++        'INVALID_WEIGHT',
++      );
++    }
++
++    expectEngineErrorCode(
++      () => calculateCollectionPriority(c, 100, [validLoad], new Date('invalid')),
++      'INVALID_DATE',
++    );
++    expectEngineErrorCode(
++      () =>
++        calculateCollectionPriority(
++          c,
++          100,
++          [{ wasteTypeCode: 'FRUIT_VEG', declaredWeightG: 1000, oldestCreatedAt: new Date('invalid') }],
++          now,
++        ),
++      'INVALID_DATE',
++    );
++
++    expectEngineErrorCode(
++      () =>
++        calculateCollectionPriority(
++          c,
++          100,
++          [{ wasteTypeCode: 'PLASTIC', declaredWeightG: 1000, oldestCreatedAt: hoursAgo(1) }],
++          now,
++        ),
++      'UNKNOWN_WASTE_TYPE',
++    );
++
++    const missingCp = {
++      ...c,
++      collection_priority: undefined as unknown as (typeof c)['collection_priority'],
++    };
++    expectEngineErrorCode(
++      () => calculateCollectionPriority(missingCp, 100, [validLoad], now),
++      'MISSING_COEFFICIENT',
++    );
++
++    const zeroEnergyCap = {
++      ...c,
++      collection_priority: { ...c.collection_priority, energy_cap_kwh: 0 },
++    };
++    expectEngineErrorCode(
++      () => calculateCollectionPriority(zeroEnergyCap, 100, [validLoad], now),
++      'MISSING_COEFFICIENT',
++    );
++
++    const futureLoad = {
++      wasteTypeCode: 'FRUIT_VEG',
++      declaredWeightG: 10_000,
++      oldestCreatedAt: new Date(now.getTime() + 5 * HOURS_MS),
++    };
++    const r = calculateCollectionPriority(c, 100, [futureLoad], now);
++    expect(r.components.wait).toBe(0);
++  });
++
++  it('E-11: taban kurallari WAIT_CAP ve FULL seviyeyi yukseltir', () => {
++    const waitCap = calculateCollectionPriority(
++      c,
++      200,
++      [{ wasteTypeCode: 'FRUIT_VEG', declaredWeightG: 3_000, oldestCreatedAt: hoursAgo(48) }],
++      now,
++    );
++    expect(waitCap.score).toBe(36);
++    expect(waitCap.level).toBe('MEDIUM');
++    expect(waitCap.levelReason).toBe('WAIT_CAP');
++    expect(waitCap.coefficientVersion).toBe(c.version);
++
++    const full = calculateCollectionPriority(
++      c,
++      80,
++      [
++        { wasteTypeCode: 'FRUIT_VEG', declaredWeightG: 50_000, oldestCreatedAt: now },
++        { wasteTypeCode: 'COFFEE', declaredWeightG: 30_000, oldestCreatedAt: now },
++      ],
++      now,
++    );
++    expect(full.components.fill).toBe(100);
++    expect(full.components.energy).toBe(67.8);
++    expect(full.score).toBe(59);
++    expect(full.level).toBe('HIGH');
++    expect(full.levelReason).toBe('FULL');
++    expect(full.coefficientVersion).toBe(c.version);
++  });
++});
+diff --git a/config/coefficients.json b/config/coefficients.json
+index 12baa80..a6ef7ef 100644
+--- a/config/coefficients.json
++++ b/config/coefficients.json
+@@ -1,5 +1,5 @@
+ {
+-  "version": "2026-12-19.1",
++  "version": "2026-12-19.2",
+   "climate": {
+     "method": "Landfill baseline vs dry anaerobic digestion with curing",
+     "unit": "MTCO2E per US short ton",
+@@ -22,5 +22,5 @@
+     { "code": "FOOD", "name": "Uygun yemek atığı", "point_factor": 15, "ts": 0.25, "vs": 0.85, "bmp": 0.40, "climate_factor_key": "food_waste_mixed" }
+   ],
+   "limits": { "max_weight_kg": 50 },
+-  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45 }
++  "collection_priority": { "w_fill": 0.45, "w_wait": 0.35, "w_energy": 0.20, "high": 75, "medium": 45, "wait_cap_hours": 48, "energy_cap_kwh": 100 }
+ }
+-- 
+2.55.0.windows.5
+

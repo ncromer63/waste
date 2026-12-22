@@ -1,0 +1,4 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-014315-3139-review.md
+BULGU YOK
+
+[diff.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.UbSwkO3ZmJ/diff.patch) ([diff.part-00.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.UbSwkO3ZmJ/diff.part-00.patch)) içindeki `backend/scripts/demo-smoke.mjs` değişiklikleri incelendi; gerçek bir hata, güvenlik açığı, yarış durumu, eksik hata yolu veya sözleşme/test uyumsuzluğu tespit edilmedi.

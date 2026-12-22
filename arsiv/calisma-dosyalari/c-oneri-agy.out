@@ -1,0 +1,12 @@
+ADR-0009 kapsamındaki PR-1 ve PR-2 değişiklikleri ile K-01, K-02 ve E-06..E-11 testleri uygulandı (talimat gereği komut/test çalıştırılmadı).
+
+### Değişen ve eklenen dosyalar
+- [coefficients.json](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/config/coefficients.json) — `version` `"2026-12-19.2"` yapıldı; `collection_priority` altına `wait_cap_hours: 48` ve `energy_cap_kwh: 100` eklendi.
+- [types.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/src/engine/types.ts) — `CollectionPriorityCoefficients` arayüzü ve zorunlu `Coefficients.collection_priority` alanı eklendi.
+- [coefficients.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/src/config/coefficients.ts) — `CollectionPrioritySchema` (7 zorunlu alan, ağırlıklar `>= 0` ve toplam `1 ± 1e-9`, `0 < medium < high <= 100`, tavanlar `> 0`) `CoefficientsSchema` içine eklendi.
+- [priority.engine.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/src/engine/priority.engine.ts) — yeni dosya; `calculateCollectionPriority` ve `priorityLevel` (`calculateMethaneM3`, `calculateEnergyKwh`, `assertCoefficient` ve `EngineError` kodları ile) eklendi.
+- [index.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/src/engine/index.ts) — `calculateCollectionPriority`, `priorityLevel` ve ilgili tipler dışa açıldı.
+- [engine.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/tests/engine.test.ts) — E-06..E-11 testleri (`c.version` kullanarak) eklendi.
+- [coefficients.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/c-oneri/backend/tests/coefficients.test.ts) — K-01 ve K-02 testleri eklendi.
+
+> Not: `KOMUT CALISTIRMA` kuralı nedeniyle `typecheck` ve `vitest` çalıştırılmadı.

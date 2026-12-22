@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(process.argv[2], 'utf8');
+const pw = src.match(/const DEMO_PASSWORD = '([^']+)'/)[1];
+const base = 'http://127.0.0.1:3001/api/v1';
+const r = await fetch(base + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'gorevli@demo.waste', password: pw }) });
+const j = await r.json();
+const ck = r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+const p = await fetch(base + '/operator/collection-priority', { headers: { cookie: ck } });
+const body = await p.json();
+console.log('login', r.status, 'prio', p.status);
+const items = Array.isArray(body) ? body : (body.items ?? body.points ?? body.data ?? []);
+for (const it of items) console.log(JSON.stringify({ id: it.pointId ?? it.id, name: it.pointName ?? it.name, level: it.level, reasons: it.reasons, score: it.score, kg: it.pendingDeclaredKg }));
+if (!items.length) console.log(JSON.stringify(body).slice(0, 600));

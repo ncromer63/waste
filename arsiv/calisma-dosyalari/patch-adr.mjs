@@ -1,0 +1,25 @@
+import fs from 'node:fs';
+const [adrP, sprP] = process.argv.slice(2);
+let s = fs.readFileSync(adrP, 'utf8');
+const rep = (a, b) => { if (!s.includes(a)) throw new Error('yok: ' + a.slice(0, 70)); s = s.replace(a, b); };
+rep("`canonical` alan sırası sabit JSON (olay kimliği, tür, gram, puan, katsayı sürümü, zaman ISO).",
+"`canonical` anahtar sırası sabit JSON `{v, eventId, type, grams, points, coefficientVersion, day, nonce}`; kesin zaman yerine UTC günü, 16 baytlık rastgele `nonce` eklenir.");
+rep("`hash = SHA-256(prev_hash ‖ seq ‖ type ‖ commitment)`. Kullanıcı kimliği bu tabloda tutulmaz; bağ yalnız `deposit`/`point_transaction` üzerinden (zincir dışı).",
+"`hash = hex(SHA-256(utf8(prevHash + '|' + seq + '|' + type + '|' + commitment)))`, ilk olayda `prevHash` 64 adet `0`. Kullanıcı kimliği bu tabloda tutulmaz; bağ yalnız `point_transaction.ledgerSeq` üzerinden (zincir dışı). Merkle ayrıntısı (sıra, tek sayıda düğüm, tek yaprak) sözleşmedeki `Receipt.proof` tanımıyla aynıdır ve test vektörüyle sabitlenir.");
+rep("- Şeffaflık sayfası girişsiz: günlük toplamlar (kg, CO₂e, kWh, puan, olay sayısı) + kökler + hash zinciri ucu.",
+"- Şeffaflık sayfası girişsiz: günlük toplamlar (kg, CO₂e, kWh, puan, olay sayısı) + kökler + hash zinciri ucu. Yalnız kapanmış geçmiş günler yayımlanır. **Gizlilik eşiği:** bir günde 5'ten az farklı katılımcı varsa toplamlar ve olay sayısı gizlenir (`suppressed`), kök yine yayımlanır.\n- Makbuz, sahibine ait kişisel veri içeren belgedir (işlem ayrıntısı); yalnız sahibine sunulur, arayüz paylaşım uyarısı gösterir.");
+rep("- `POST /me/erase`: kişisel veri silinir/anonimleştirilir **ve** `user_key` silinir. Defterdeki taahhütler kalır, kimseye bağlanamaz. Toplamlar anonim kalır.\n- Hukuki teyit (avukat): anahtar silmenin \"anonim hâle getirme/yok etme\" sayılması.",
+"- `POST /me/erase`: tek transaction'da hesap verisi anonimleştirilir (ad, e-posta, parola özeti), `user_key` silinir, `point_transaction.ledgerSeq` bağları kesilir, kurum üyelikleri silinir, oturumlar kapatılır. Defterdeki taahhütler kalır; anahtar olmadan yeniden hesaplanamaz. Toplamlar değişmez.\n- Bu tasarım hedefi \"anonim hâle getirme\" ölçütünü (başka verilerle eşleştirilse bile ilişkilendirilememe) karşılamaktır; **uygunluk iddiası avukat görüşü gelene kadar yapılmaz.**\n- Başvuru en geç 30 gün içinde sonuçlandırılır (uygulamada anında). Yasal saklama yükümlülüğü olan kayıt (ör. vergi/kampanya) varsa o kısım süresi dolana kadar kısıtlı erişimle saklanır. İmha işlemi kişisiz olarak `AuditLog`'a yazılır ve en az 3 yıl saklanır (KVKK Silme, Yok Etme veya Anonim Hâle Getirme Yönetmeliği).");
+rep("- Kurum puanı = üyelerinin kurum adına yaptığı doğrulanmış teslimlerin toplamı (ayrı defter alanı `organizationId`). Kurum panelinde yalnız toplu ve üye takma adlı sıralama.",
+"- Kurum toplamı (Faz 1) = **güncel** üyelerin, kuruma katılma anından sonra doğrulanmış teslimlerinin toplamı. Teslimde kurum seçimi yoktur; birden çok kuruma üye kişinin teslimi her kurumun panelinde görünür (kurumlar arası toplam alınmaz). Üye ayrılırsa ya da silinirse katkısı panelden düşer. Teslim bazlı kurum ataması Faz 2. Kurum panelinde yalnız toplu ve üye takma adlı sıralama.");
+rep("- Harcama (`Redemption`): tek transaction'da bakiye kontrolü + `REDEEM` defter olayı + tek kullanımlık kod. Çift harcama koşullu güncellemeyle engellenir (T-15 deseni).",
+"- Harcama (`Redemption`): tek transaction'da bakiye kontrolü + koşullu stok azaltımı (`stock > 0`, etkilenen satır 0 ise 409) + harcama kaydı (`point_transaction` SPEND) + tek kullanımlık kod + `REDEEM` defter olayı. `(userId, idempotencyKey)` benzersiz: aynı anahtar + aynı teklif önceki sonucu döndürür, farklı teklif 409. SQLite'ta yazımlar sıralıdır; PostgreSQL'de transaction `Serializable` yalıtımla koşar.\n- Seviye eşikleri (doğrulanmış kg): Fidan 0, Filiz 25, Ağaç 100, Orman 500 (`config/coefficients.json` `loyalty`; ürün kararı).");
+rep("2. Puanın e-para / ödeme aracı sayılma riski (6493), son kullanma ve devredilemezlik yeterli mi.",
+"2. Puanın e-para / ödeme aracı sayılma riski (6493): yalnız nakde dönüşme/devir değil, **fon karşılığı ihraç** ve **ihraççı dışındaki kişilerce (partner) kabul** unsurları da değerlendirilecek. Faz 1 modelinde kullanıcıdan fon alınmaz; partner indirimi partnerin kendi kampanyasıdır ve WASTE partnere para ödemez (varsayım; sözleşmeyle teyit edilecek).");
+fs.writeFileSync(adrP, s);
+let t = fs.readFileSync(sprP, 'utf8');
+const a = "| R-02 | Eşzamanlı iki harcama | Biri başarılı, tek REDEEM |";
+if (!t.includes(a)) throw new Error('R-02 yok');
+t = t.replace(a, "| R-02a | Aynı idempotencyKey ile iki istek | Tek harcama, ikincisi önceki sonucu (200) döndürür |\n| R-02b | Bakiye/stok yalnız birine yeter, iki farklı anahtar | Biri 201, diğeri 409; tek REDEEM |\n| R-02c | Bakiye ve stok ikisine de yeter | İkisi 201, iki REDEEM |\n| T-01 | Gün içinde 5'ten az katılımcı | `/transparency/days` o gün `suppressed: true`, toplamlar null |");
+fs.writeFileSync(sprP, t);
+console.log('ok');

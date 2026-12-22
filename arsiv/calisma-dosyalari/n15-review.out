@@ -1,0 +1,4 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-013433-2770-review.md
+BULGU YOK
+
+İncelenen dosya: [diff.part-00.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.T0NKBA5BKl/diff.part-00.patch) / [diff.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.T0NKBA5BKl/diff.patch) (yalnızca `backend/src/server.ts` içinde sunucu `listen` öncesinde `getMethodology()` çağrısı ekleyen 3 satırlık değişiklik içeriyor; bu değişiklikte doğrulanabilir bir hata, güvenlik açığı, yarış durumu veya eksik hata yolu bulunmadı).

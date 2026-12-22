@@ -1,0 +1,22 @@
+warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
+For more information, see: https://pris.ly/prisma-config
+
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "demo-live.db" at "file:C:/Users/omerncr/AppData/Local/Temp/claude/s/129069330922/scratchpad/demo-live.db"
+
+SQLite database demo-live.db created at file:C:/Users/omerncr/AppData/Local/Temp/claude/s/129069330922/scratchpad/demo-live.db
+
+2 migrations found in prisma/migrations
+
+Applying migration `20261219150442_init`
+Applying migration `20261219220000_scale_reading`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261219150442_init/
+    └─ migration.sql
+  └─ 20261219220000_scale_reading/
+    └─ migration.sql
+      
+All migrations have been successfully applied.

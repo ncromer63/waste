@@ -1,0 +1,4 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-003323-1827-review.md
+BULGU YOK
+
+[diff.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.JjQhLw7soH/diff.patch) ([diff.part-00.patch](file:///C:/Users/omerncr/AppData/Local/Temp/tmp.JjQhLw7soH/diff.part-00.patch)) içindeki tüm değişiklikler incelendi: `OutputContractError` / `parseOutput` uygulaması, tüm servislerdeki çıkış şeması çağrılarının taşınması ve `output-contract.test.ts` doğrulamaları tutarlı; gerçek bir hata, güvenlik açığı, yarış durumu, eksik hata yolu veya sözleşme/test uyumsuzluğu saptanmadı.

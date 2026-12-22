@@ -1,0 +1,10 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+Gorev N-14 (WASTE backend, Express 5 + Prisma SQLite + Zod 3, TypeScript strict). Calisma klasoru bu git worktree. Yalniz backend/src/modules/auth/* ve backend/tests/ altina yaz. engine/, config/, prisma/ (schema dahil), contracts/ DOKUNMA. Paket ekleme ve migration yok.
+
+Sorun (V2 kapi denetimi): POST /auth/login limitleri basarili istekleri saymiyor (backend/src/modules/auth/routes.ts loginLimiter skipSuccessfulRequests). Kendi hesabini bilen biri sinirsiz basarili giris yapip her seferinde bcrypt + yeni Session kaydi uretebilir (CPU ve DB buyumesi).
+Istenen:
+1) Hesap basina basarili girisler de dahil ek limit: 15 dk'da 30 giris (anahtar: normalize e-posta, routes.ts'teki loginKey/EMAIL_KEY_MAX desenine uy), asilirsa 429 RATE_LIMITED. Mevcut basarisiz-deneme limitleri (AUTH_LOGIN_LIMIT, AUTH_LOGIN_IP_LIMIT) aynen kalir. Test icin AuthRouterOptions'a authLoginAccountLimit eklenir (varsayilan AUTH_LOGIN_ACCOUNT_LIMIT = 30 disa aktarilir).
+2) Kullanici basina en fazla 10 aktif oturum: yeni oturum olusturulurken (backend/src/modules/auth/repository.ts session.create civari) ayni transaction icinde kullanicinin suresi gecmemis oturumlari 10'u asacaksa en eskileri silinir; suresi gecmis oturumlar da silinir. Sabit MAX_SESSIONS_PER_USER = 10.
+3) Testler backend/tests/auth-session-limit.test.ts (backend/tests/auth-limit.test.ts gecici DB desenini kopyala): (a) authLoginAccountLimit:3 ile ayni hesapla 3 basarili giris 200, 4. 429; farkli hesap etkilenmez; (b) 12 basarili giris sonrasi kullanicinin Session sayisi 10, en eski iki oturumun cerezi /auth/me'de 401, son oturum 200; (c) suresi gecmis oturum yeni giriste silinir; (d) mevcut auth testleri yesil.
+Bitince: kokte npm run check calistirmayi DENE; kosamazsan soyle. Degisen dosyalar ve test sayisi. Commit yapma.

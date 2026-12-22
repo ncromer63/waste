@@ -1,0 +1,4 @@
+KOD DEGISTIRME, yalniz incele. Depo: git worktree, son commit HEAD (git show HEAD).
+Degisiklik: backend/src/modules/scale/controller.ts parseInput (400) kaldirildi, schema.parse ile ZodError firlatiliyor; backend/src/middleware/error.ts ZodError -> 422.
+Kontrol et: (1) 422 yanitinda istemciye cihaz girdisinden deger ya da sir (x-device-key) sizar mi (error.ts mesaj bicimi: issue path + message); (2) requireDeviceKey ve readingLimiter sirasi bozuldu mu (backend/src/modules/scale/routes.ts); (3) scale.test.ts'te 400->422 donusumu yanlis bir beklentiyi degistirdi mi; (4) GET latest sorgu dogrulamasi yetki kontrolunden once mi, bilgi sizdirir mi.
+Cikti: bulgu listesi, her biri error|warning, dosya:satir, tek cumle. Bulgu yoksa "temiz".

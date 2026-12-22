@@ -1,0 +1,24 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-014234-3066-review.md
+Bu yalnızca okuma gerektiren bir denetim olduğu için plan dokümanı hazırlamadım, doğrudan raporu yazdım. Sadece `diff.part-00.patch` var (42 satır); `diff.patch` ile içeriği aynı. Yalnızca diff'i görebildim, kaynak dosyaların tamamını göremedim. Bu yüzden bazı bulgular, diff'teki parametre konumlarından ve yorumlardan çıkardığım varsayımlara dayanıyor; bunları her bulguda belirttim.
+
+> Not: Proje "FastAPI + SQLCipher + React" diye tanımlanmış, ama diff'teki kod TypeScript/Express + Prisma backend'i (`backend/src/modules/auth/*.ts`). Doğru diff'in incelendiğinden emin olun.
+
+## Bulgular
+
+**[P2] backend/src/modules/auth/routes.ts:81 - Rate limiter artık gerçekten çalışıyor, ama "yanlış denemeler sayılmaz" garantisi eşzamanlı isteklerde bozuluyor**
+- **Sorun:** `true → false` değişikliğinden sonra hesap bazlı limiter devrede (testteki "Limiter etkin" yorumu da bunu söylüyor). Bu tür limiter'lar başarısız istekleri saymamayı genelde şöyle yapar: sayacı istek gelince artırır, yanıt ≥400 ise yanıt bittikten sonra geri düşürür. Bunun `express-rate-limit` tarzı `skipFailedRequests` olduğunu varsayıyorum. Bu durumda yanlış parolalı istekler, parola doğrulaması (bcrypt/argon2) sürdüğü boyunca sayaçta yer kaplar.
+- **Senaryo:** Saldırgan kurbanın e-postasıyla, yanlış parolayla, sürekli N ≥ limit eşzamanlı istek gönderir. Bunlar işlenirken sayaç limitin üstünde kalır. Kurban doğru parolayla girmeye çalışınca 429 alır. İstekler farklı IP'lerden gelirse IP limiter'ı bunu engellemez. Sonuç: kodun 82-83. satırlardaki yorumunun ("başkasının e-postasıyla yanlış deneme hesabı kilitleyemez") tam tersi gerçekleşir. Testteki yanlış denemeler sırayla yapıldığı için bu durum yakalanmıyor.
+
+**[P2] backend/src/modules/auth/repository.ts:48 - İptal edilmiş oturumlar silininca token tekrar kullanım tespiti ve iz kayıtları kayboluyor**
+- **Sorun:** `revokedAt: { not: null }` koşulu, kullanıcının iptal edilmiş tüm oturumlarını sonraki her rotasyonda siliyor. Bu silme işlemi, herhangi bir cihazdan yapılan rotasyonda da gerçekleşiyor.
+- **Senaryo:** A cihazının refresh/oturum token'ı çalınır. Meşru istemci token'ı yeniler ve eski token iptal edilir (`previousTokenHash` → `revokedAt`). Kullanıcının herhangi bir cihazı bir sonraki rotasyonu yaptığında bu iptal kaydı silinir. Saldırgan çaldığı eski token'ı kullandığında sistem "iptal edilmiş token tekrar kullanıldı, tüm oturumları kapat" yolu yerine "kayıt bulunamadı → 401" yoluna düşer ve diğer oturumlar kapatılmaz. Eşzamanlı yenileme için kısa bir tolerans süresi varsa, aynı kullanıcının başka bir cihazdaki rotasyonu o kaydı silip meşru isteği de 401'e düşürebilir. Bu bulgu, sistemde tekrar kullanım tespiti veya tolerans süresi olduğu varsayımına dayanıyor; o zaman bu değişiklik onu sessizce bozar.
+
+**[P2] backend/tests/auth-session-limit.test.ts:59-60 ve aynı dosyadaki `'12 giris sonrasi 10 oturum kalir…'` testi - Testler birbiriyle çelişiyor gibi görünüyor**
+- **Sorun:** Yeni assert'e göre bu test yapılandırmasında hesap limiti 3 başarılı giriş. Değişiklikten önce limiter fiilen hiçbir şey saymıyordu; bu yüzden aynı hesapla 12 kez giriş yapan test geçebiliyordu.
+- **Senaryo:** Aynı `describe` içindeki 12 girişlik test, aynı limiter seçenekleriyle (limit 3, aynı pencere) çalışıyorsa 4. girişte 429 alır. Bu durumda "10 oturum kalır, en eski iki cookie 401" kontrolüne hiç ulaşamaz ve test kırılır. O testin app'i daha yüksek bir `authLoginAccountLimit` ile kurulmuyorsa test paketi kırmızıya döner.
+
+**[P3] backend/src/modules/auth/routes.ts:81 - Üretim davranışı değişiyor: meşru kullanıcılar başarılı girişlerden sonra kilitleniyor**
+- **Sorun:** Değişiklik yalnız testleri değil üretimi de etkiliyor. Artık her pencerede `AUTH_LOGIN_ACCOUNT_LIMIT` kadar başarılı girişten sonra hesap 429 alıyor. Diff'te bu sabit için bir ayar, migration notu veya changelog yok.
+- **Senaryo:** Kısa sürede birden fazla cihaz veya tarayıcıdan giriş yapan, ya da oturumu düşüp tekrar giriş yapan bir kullanıcı pencere bitene kadar giriş yapamaz. Şifre deneme saldırısına karşı ise bu limiter hiç koruma sağlamıyor, çünkü başarısız denemeleri saymıyor. Hesap bazlı koruma tamamen IP limiter'ına kalıyor.
+
+**Doğrulama için:** Bu bulguları kesinleştirmek isterseniz şu dosyaları okumam yeterli: limiter fabrikasının imzası (81. ve 84. satırdaki boolean parametreler ne anlama geliyor), oturum doğrulama veya yenileme kodu (iptal edilmiş token nasıl ele alınıyor) ve test dosyasının tamamı.

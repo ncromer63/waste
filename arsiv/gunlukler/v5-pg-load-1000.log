@@ -1,0 +1,107 @@
+{
+  "tool": "waste-load-test T-118",
+  "startedAt": "2026-12-20T04:30:00.344Z",
+  "base": "http://127.0.0.1:3006/api/v1",
+  "tier": "1k",
+  "virtualUsers": 1000,
+  "concurrency": 100,
+  "durationSec": 15,
+  "note": null,
+  "sessions": 3,
+  "elapsedSec": 15.08,
+  "requests": 8995,
+  "rps": 596.47,
+  "latencyMs": {
+    "p50": 166.41,
+    "p95": 280.97,
+    "p99": 385.16
+  },
+  "errorRate": 0,
+  "rateLimitedRate": 0.4737,
+  "statusCounts": {
+    "200": 4734,
+    "429": 4261
+  },
+  "byEndpoint": {
+    "POST /auth/login": {
+      "count": 3,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 159.16,
+      "p95": 216.72,
+      "p99": 216.72,
+      "statusCounts": {
+        "200": 3
+      }
+    },
+    "GET /transparency/stats": {
+      "count": 1454,
+      "errors": 0,
+      "rateLimited": 1426,
+      "p50": 111.97,
+      "p95": 179.43,
+      "p99": 260.36,
+      "statusCounts": {
+        "200": 28,
+        "429": 1426
+      }
+    },
+    "GET /transparency/summary": {
+      "count": 1418,
+      "errors": 0,
+      "rateLimited": 1376,
+      "p50": 112.33,
+      "p95": 207.16,
+      "p99": 374.37,
+      "statusCounts": {
+        "200": 42,
+        "429": 1376
+      }
+    },
+    "GET /transparency/days": {
+      "count": 1506,
+      "errors": 0,
+      "rateLimited": 1459,
+      "p50": 112.45,
+      "p95": 249.1,
+      "p99": 353.14,
+      "statusCounts": {
+        "200": 47,
+        "429": 1459
+      }
+    },
+    "GET /rewards/offers": {
+      "count": 1538,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 201.64,
+      "p95": 326.61,
+      "p99": 436.27,
+      "statusCounts": {
+        "200": 1538
+      }
+    },
+    "GET /me/receipts": {
+      "count": 1494,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 200.48,
+      "p95": 316.29,
+      "p99": 438.89,
+      "statusCounts": {
+        "200": 1494
+      }
+    },
+    "GET /me/loyalty": {
+      "count": 1582,
+      "errors": 0,
+      "rateLimited": 0,
+      "p50": 203.64,
+      "p95": 329.99,
+      "p99": 445.74,
+      "statusCounts": {
+        "200": 1582
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+[2026-12-19-ekip-plani.md](file:///C:/Users/omerncr/Desktop/WASTE/waste-management/plan/2026-12-19-ekip-plani.md) oluşturuldu; başka dosyaya dokunulmadı ve komut çalıştırılmadı.
+
+İçerik özeti:
+1. **Saat Çizelgesi:** `Saat | Sürüm | A | B | C | Birleştirme/Kapı` tablosu (S0–S24, dinlenme ve kapı/etiket bilgileriyle).
+2. **Kişi Başına Görev Listesi:** A, B ve C için onay kutulu görevler (V1'de A'nın `T-10..T-15` görevleri `[x]` işaretli — backend tamamlandı, 76 test yeşil).
+3. **Birleştirme Saatlerinde Kontrol Listesi:** S2, S7, S12, S17, S20 için check, yazandan farklı inceleme, sürüm etiketi, `main` ile dal güncelleme ve CI günde 1 izinsiz koşu kuralları.
+4. **Açık Riskler:** G0 açıkken V1 istisnası, CI koşu sınırı, tek kişiye bağlı alanlar/dinlenme saatleri ve P1 kapsam baskısı.

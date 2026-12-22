@@ -22,7 +22,7 @@ Bir kararı değiştirmek istiyorsan önce `docs/decisions/` altına ADR yaz, `M
 | Klasör | Sahip |
 |---|---|
 | `backend/` (engine hariç), `contracts/` | A |
-| `waste-frontend` reposu (ayrı repo) | B |
+| `frontend/` | B |
 | `backend/src/engine/`, `config/`, `backend/prisma/seed.ts`, `device/`, `docs/SUNUM.md` | C |
 | `MIMARI.md`, `docs/decisions/` | `mimari` ajanı, ekip onayıyla |
 | `uat/` | C (`uat-ajani`) |
@@ -48,7 +48,7 @@ Bir AI aracı **sadece sahibinin klasöründe** yazar. Başka bir klasöre dokun
 
 ## Dal ve birleştirme
 
-- Repolar (ADR-0008): `waste-backend` (A, C), `waste-frontend` (B), `waste-management` (ortak). Dallar: `waste-backend` içinde `a/backend` ve `c/engine`, `waste-frontend` içinde `b/frontend`; bunlar kişinin ana dalıdır. Her görev kartı kendi kısa dalında yapılır: kişi dalından `a/T-11-verify` gibi açılır, PR ile kişi dalına döner ve silinir. PR hedefi en fazla 400 satır (test ve lockfile hariç), tavan 1000.
+- Tek repo (ADR-0011): `waste`; `backend/` (A, C), `frontend/` (B), `management/` (ortak). Dallar: `a/backend`, `c/engine`, `b/frontend`; bunlar kişinin ana dalıdır. Her görev kartı kendi kısa dalında yapılır: kişi dalından `a/T-11-verify` gibi açılır, PR ile kişi dalına döner ve silinir. PR hedefi en fazla 400 satır (test ve lockfile hariç), tavan 1000.
 - Sürüm dosyalarını (`VERSION`, `CHANGELOG.md`, `docs/sprints/*.md` durum satırı) yalnızca `main` üzerinde ve sürüm başında/sonunda tek kişi günceller: `surum-baslat` ve `surum-kapisi` skill'lerini A çalıştırır. B ve C bu dosyaları kendi dallarında değiştirmez; `main`'i çeker.
 - Kişi dalı her sürüm birleştirmesinden sonra `main` ile güncellenir (`git merge main`); force-push yapılmaz.
 - `main`'e birleştirme sürüm sonlarında (2., 7., 12., 17., 20. saat) birlikte yapılır. Birleştirmeden önce `npm run check` yeşil olmalı.

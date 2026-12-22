@@ -1,0 +1,18 @@
+[2m03:42:40[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m Re-optimizing dependencies because vite config has changed
+
+  [32m[1mVITE[22m v6.4.6[39m  [2mready in [0m[1m961[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m5173[22m/[39m
+[2m03:42:40[22m [31m[1m[vite][22m[39m [31mhttp proxy error: /api/v1/health[39m
+Error: connect ECONNREFUSED 127.0.0.1:3000
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1638:16)
+[2m03:47:06[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/styles.css, /src/layouts/AppLayout.tsx, /src/features/auth/AuthPage.tsx, /src/app/AuthContext.tsx, /src/features/status/StatusPage.tsx, /src/features/admin/AdminDashboardPage.tsx, /src/features/citizen/CitizenDashboardPage.tsx, /src/features/deposits/DepositPage.tsx, /src/features/operator/OperatorPage.tsx[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/services/mockApi.test.ts[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/app/screens.test.tsx[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mpage reload [39m[2msrc/services/api.test.ts[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/app/AuthContext.tsx[22m Could not Fast Refresh ("AuthContext" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/app/styles.css, /src/app/RequireRole.tsx, /src/layouts/AppLayout.tsx, /src/features/status/StatusPage.tsx, /src/features/auth/AuthPage.tsx, /src/features/citizen/CitizenDashboardPage.tsx[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/features/citizen/CitizenDashboardPage.tsx[22m Could not Fast Refresh ("loadDashboard" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/app/styles.css[22m
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/features/operator/OperatorPage.tsx[22m Could not Fast Refresh ("verifiedMessage" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+[2m03:47:07[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/app/App.tsx, /src/app/styles.css[22m

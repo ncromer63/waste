@@ -1,0 +1,7 @@
+1 teslim: 201 PENDING
+2 dogrulama: 200 VERIFIED puan 40 co2e 1.667 kWh 2.373 surum 2026-12-19.1
+2b ikinci dogrulama: 409
+3 ozet: 200 puan 40 -> 80 | kg 5.6 -> 8.4 | co2e 1.667 -> 3.334
+4 defter: 200 ilk kayit {"id":"cmxuvaeol0009vte8b6jaha75","depositId":"cmxuvaeo50007vte8aermme5g","amount":40,"type":"EARN","createdAt":"2026-12-19T20:26:06.165Z"}
+6 dashboard: 200 kg 5.6 -> 8.4 | co2e 1.667 -> 3.334
+TUTARLILIK: GECTI

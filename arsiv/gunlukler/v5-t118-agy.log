@@ -1,0 +1,15 @@
+İki dosyayı yazdım. İstediğin gibi komut çalıştırmadım; bu yüzden betik ne derlendi (typecheck) ne de çalıştırıldı.
+
+**Yazılan dosyalar:**
+- [load-test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/scripts/load/load-test.ts)
+- [olcek.md](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/docs/olcek.md)
+
+**Bilmen gerekenler:**
+- **Kamu istatistikleri yolu:** Sözleşmede `/public/stats` diye bir yol yok. Onun yerine sözleşmedeki `GET /transparency/stats` kullanılıyor.
+- **Girişler:** Demo e-postaları her çalıştırmada `seed.ts` içindeki `users` dizisinden okunuyor. Giriş sınırına takılmamak için her demo hesap bir kez giriş yapıyor ve oturumlar sanal kullanıcılar arasında paylaşılıyor. Yani gerçekte 3 oturum var. Parola ve cookie loga yazılmıyor.
+- **Ölçek kademeleri:** `--users` değerine göre en az eşzamanlı bağlantı sayısı şöyle: 1k için 100, 10k için 200, 100k için 500. 100k her zaman 10 saniyelik kısa bir duman testi olarak koşuyor; raporda ve çıktıdaki `note` alanında "yerelde temsili" yazıyor (10k da öyle işaretli).
+- **Hata sayımı:** 429 yanıtları hata oranına katılmıyor, `rateLimitedRate` olarak ayrı sayılıyor. Ağ hatası ve zaman aşımı `network` olarak sayılıyor. Varsayılan zaman aşımı 10 saniye, `--timeout` ile değiştirilebilir.
+- **`DEMO_PASSWORD` yoksa:** Betik bir uyarı veriyor ve yalnız girişsiz senaryoyu koşuyor.
+
+**Sırada:** `npm run check` ile tip denetimi, sonra 100 kademesiyle ilk koşu ve sonuç tablosunun doldurulması.
+AGY EXIT 0

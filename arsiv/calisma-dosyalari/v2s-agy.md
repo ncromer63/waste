@@ -1,0 +1,9 @@
+KOMUT CALISTIRMA. Yalniz dosya oku/yaz; npm/test/git komutu calistirma.
+
+Worktree: C:\Users\omerncr\Desktop\WASTE\_wt\v2s (dal a/V2-sertlestirme). Sozlesme (contracts/), engine/, config/, prisma/ DEGISMEZ. Mevcut test dosyalari DEGISMEZ.
+
+Gorev 1 (W5, ozet tutarliligi): GET /me/summary su an uc okumayi (VERIFIED toplamlari, PENDING sayisi, puan bakiyesi) ayri sorgularla, transaction disinda yapiyor (backend/src/modules/rewards/service.ts getCitizenSummary; backend/src/modules/waste/repository.ts summarizeUserDeposits; backend/src/modules/rewards/repository.ts sumPointsByUser; waste/service.ts getUserDepositSummary). Bunlari tek tutarli anlik goruntuye al: backend/src/modules/admin/repository.ts'deki gibi tek `prisma.$transaction([...])` dizi bicimi tercih edilir. Modul siniri: rewards modulu waste repository'sini dogrudan import etmesin; ya waste/service uzerinden bir istemci (tx) parametresi alan fonksiyon acilir ya da ozet okumasi tek bir repository fonksiyonunda toplanir - en sade, tekrarsiz olani sec ve bir satir yorumla gerekcelendir. Davranis ve cikti aynen kalir.
+
+Gorev 2 (units yuvarlama): backend/src/shared/units.ts'de kgToG, m3ToL, kwhToWh `Math.round(x * 1000)` kullaniyor; 0.5005 gibi degerlerde float64 gosterimi (500.49999999999994) yuzunden yarim birim asagi yuvarlaniyor, oysa yorum "yarim birimler yukari" diyor. Tek bir yardimci (ornegin roundThousandths) ile duzelt: `Math.round(x * 1000 * (1 + Number.EPSILON))` ya da esdegeri; negatif deger beklenmiyor ama bozulmasin. Yeni test dosyasi backend/tests/units.test.ts yaz (vitest, mevcut testlerin import bicimi): 0.5005 -> 501 (uc fonksiyon icin), 1.2344 -> 1234, 1.2345 -> 1235, 0 -> 0, 50 -> 50000, gToKg/whToKwh geri donus.
+
+Kurallar: TypeScript strict + noUncheckedIndexedAccess, kisa Turkce ASCII yorum, tekrar yok. Bitince degisen dosyalari ve 3 satir ozet yaz.

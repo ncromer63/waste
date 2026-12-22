@@ -1,0 +1,12 @@
+`t71-spec.md` ve `adr0009.md` ("Uc (A)") ile birebir uyumlu olacak sekilde T-71 toplama onceligi modulu (`route -> controller -> service -> repository`) uygulandi. Komut calistirilmadi; `backend/src/engine/`, `config/`, `contracts/`, `backend/prisma/` ve `backend/tests/` dosyalarina dokunulmadi.
+
+### Olusturulan ve degistirilen dosyalar
+- [types.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/types.ts) — `PriorityLevel`, `PriorityLevelReason`, `PendingTypeLoad`, `PriorityResult`, `CollectionPriorityCalculator` tipleri.
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/schemas.ts) — 13 alanlik `CollectionPriority` cikis Zod semasi (`collectionPriorityOutSchema`).
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/repository.ts) — Tek `prisma.$transaction` icinde aktif nokta, `PENDING` `deposit.groupBy` (`pointId` x `wasteTypeId`, `orderBy` ile), demo `deposit.groupBy` ve `wasteType` kodu okumasi.
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/service.ts) — `operatorIdFor` kapsam denetimi, `gToKg` ile tam gram toplami, 1 ondalik bilesen yuvarlamasi, `EngineError` yalitimi (`UNKNOWN`, `loadCoefficients().version`, `console.error` ile yalniz `pointId` ve `code`), diger hatalarin yukari iletilmesi ve `score` azalan (null sonda) -> `oldestPendingAt` artan (null sonda) -> `name` artan siralamasi.
+- [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/controller.ts) — `createGetCollectionPriority` istek isleyicisi.
+- [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/modules/priority/routes.ts) — `createPriorityRouter` (`calculate` yoksa bos `Router`, varsa `GET /operator/collection-priority` + `requireRole('OPERATOR', 'ADMIN')`).
+- [app.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t71uc/backend/src/app.ts) — `AppOptions` icine `collectionPriorityCalculator` ve `clock` eklendi; `createPriorityRouter` `/api/v1` altina baglandi.
+
+> Not: Isteginiz geregi hicbir komut (`typecheck`/`test`) calistirilmadi; derleme ve test dogrulamasi disaridan yapilmalidir.

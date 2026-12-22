@@ -1,0 +1,27 @@
+// Canli V2 demo akisi: teslim -> dogrulama -> ozet/puan -> dashboard. Parola seed'den, yazdirilmaz.
+import { readFileSync } from 'node:fs';
+const pw = /DEMO_PASSWORD = '([^']+)'/.exec(readFileSync(process.argv[2], 'utf8'))[1];
+const base = 'http://127.0.0.1:3000/api/v1';
+const J = { 'content-type': 'application/json' };
+const login = async (e) => (await fetch(`${base}/auth/login`, { method: 'POST', headers: J, body: JSON.stringify({ email: e, password: pw }) })).headers.get('set-cookie')?.split(';')[0];
+const call = async (m, p, c, b) => { const r = await fetch(base + p, { method: m, headers: { ...J, cookie: c }, body: b && JSON.stringify(b) }); return [r.status, await r.json()]; };
+const cit = await login('vatandas@demo.waste'), op = await login('gorevli@demo.waste'), adm = await login('yonetici@demo.waste');
+const [, before] = await call('GET', '/me/summary', cit);
+const [, dashBefore] = await call('GET', '/admin/dashboard', adm);
+const [, types] = await call('GET', '/waste-types', cit);
+const [, points] = await call('GET', '/collection-points', cit);
+const coffee = types.find((t) => t.code === 'COFFEE') ?? types[0];
+const [s1, dep] = await call('POST', '/deposits', cit, { wasteTypeId: coffee.id, collectionPointId: points[0].id, declaredWeightKg: 3 });
+console.log('1 teslim:', s1, dep.status);
+const [s2, ver] = await call('POST', `/operator/deposits/${dep.id}/verify`, op, { verifiedWeightKg: 2.8, quality: 'good', weightSource: 'MANUAL' });
+console.log('2 dogrulama:', s2, ver.status, 'puan', ver.points, 'co2e', ver.co2eAvoidedKg, 'kWh', ver.energyKwh, 'surum', ver.coefficientVersion);
+const [s2b] = await call('POST', `/operator/deposits/${dep.id}/verify`, op, { verifiedWeightKg: 2.8, quality: 'good', weightSource: 'MANUAL' });
+console.log('2b ikinci dogrulama:', s2b);
+const [s3, after] = await call('GET', '/me/summary', cit);
+console.log('3 ozet:', s3, 'puan', before.pointsBalance, '->', after.pointsBalance, '| kg', before.verifiedKg, '->', after.verifiedKg, '| co2e', before.co2eAvoidedKg, '->', after.co2eAvoidedKg);
+const [s4, tx] = await call('GET', '/rewards/transactions', cit);
+console.log('4 defter:', s4, 'ilk kayit', JSON.stringify(tx[0]));
+const [s6, dash] = await call('GET', '/admin/dashboard', adm);
+console.log('6 dashboard:', s6, 'kg', dashBefore.verifiedKg, '->', dash.verifiedKg, '| co2e', dashBefore.co2eAvoidedKg, '->', dash.co2eAvoidedKg);
+const ok = after.pointsBalance - before.pointsBalance === ver.points && Math.abs(after.verifiedKg - before.verifiedKg - 2.8) < 1e-9 && Math.abs(dash.verifiedKg - dashBefore.verifiedKg - 2.8) < 1e-9;
+console.log('TUTARLILIK:', ok ? 'GECTI' : 'KALDI');

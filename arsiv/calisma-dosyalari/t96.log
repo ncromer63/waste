@@ -1,0 +1,389 @@
+
+ RUN  v5.1.0 C:/Users/omerncr/Desktop/WASTE/waste-backend/backend
+
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kgToG: yarim birim 0.5005 yukari yuvarlanir -> 501 3ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > m3ToL: yarim birim 0.5005 yukari yuvarlanir -> 501 1ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kwhToWh: yarim birim 0.5005 yukari yuvarlanir -> 501 0ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kgToG: standart ve sinir degerler 1ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > m3ToL: standart ve sinir degerler 1ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kwhToWh: standart ve sinir degerler 0ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kgToG: negatif degerler bozulmaz 0ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > m3ToL: negatif degerler bozulmaz 0ms
+ ✓ tests/units.test.ts > units binde bir yuvarlama > kwhToWh: negatif degerler bozulmaz 1ms
+ ✓ tests/units.test.ts > units geri donus > gToKg gramdan kilograma doner 1ms
+ ✓ tests/units.test.ts > units geri donus > whToKwh Wh degerinden kWh degerine doner 0ms
+ ✓ tests/coefficients.test.ts > katsayi dosyasi > repo dosyasi gecerli ve kaynakli 9ms
+ ✓ tests/coefficients.test.ts > katsayi dosyasi > iklim faktoru eksik tur varsa baslamaz 10ms
+ ✓ tests/coefficients.test.ts > katsayi dosyasi > K-01: gercek loadCoefficients collection_priority 7 alanini yukler 2ms
+ ✓ tests/coefficients.test.ts > katsayi dosyasi > K-02: hatali collection_priority JSON dosyalari yuklenmez 14ms
+ ✓ tests/engine.test.ts > puan motoru > E-01: 5 kg x 10 x iyi(1,2) = 60 4ms
+ ✓ tests/engine.test.ts > puan motoru > E-02: ret = 0 1ms
+ ✓ tests/engine.test.ts > puan motoru > kayan nokta: 2,8 kg x 10 x 1,2 = 33 (33,6 asagi yuvarlanir) 0ms
+ ✓ tests/engine.test.ts > iklim motoru > E-03: 100 kg karma gida atigi -> ~59,5 kg CO2e 1ms
+ ✓ tests/engine.test.ts > iklim motoru > E-05: faktor yoksa hata, sessiz varsayilan yok 1ms
+ ✓ tests/engine.test.ts > enerji motoru > E-04: 100 kg x 0,25 x 0,85 x 0,40 = 8,5 m3 -> 84,75 kWh 1ms
+ ✓ tests/engine.test.ts > estimateDeposit > tum hesaplari ve katsayi surumunu dondurur 1ms
+ ✓ tests/engine.test.ts > estimateDeposit > A-01: 0 veya 50 kg ustu reddedilir 0ms
+ ✓ tests/engine.test.ts > estimateDeposit > bilinmeyen tur reddedilir 1ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-06: 100 kg kapasite, 60 kg FRUIT_VEG, 12 sa -> 46 MEDIUM SCORE 2ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-07: bekleyen teslim yok -> 0 LOW SCORE 1ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-08: 80 kg kapasite, 50 kg FRUIT_VEG (60 sa) + 40 kg COFFEE (10 sa) -> 95 HIGH SCORE 1ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-09: priorityLevel yuvarlama sinirlari (F ve T < 100) 1ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-10: hatali girdiler dogru EngineError kodu verir; gelecek tarih T = 0 olur 2ms
+ ✓ tests/engine.test.ts > toplama onceligi motoru > E-11: taban kurallari WAIT_CAP ve FULL seviyeyi yukseltir 1ms
+ ✓ tests/output-contract.test.ts > parseOutput > gecerli deger: ayni veriyi doner 6ms
+ ✓ tests/output-contract.test.ts > parseOutput > gecersiz deger: ZodError degil OutputContractError; mesajda yalniz alan yolu var 3ms
+ ✓ tests/output-contract.test.ts > parseOutput > hata isleyicide 500 INTERNAL_ERROR (422 VALIDATION_ERROR degil), deger loga gitmez 63ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > IP+e-posta basina limit: 3 yanlis sonrasi 4. istek 429; baska e-posta etkilenmez
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/health.test.ts > API iskeleti > GET /api/v1/health -> 200 ok 59ms
+ ✓ tests/health.test.ts > API iskeleti > bilinmeyen uc -> tek tip 404 hatasi 13ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > 150 KB gecerli JSON govdesi -> 413 PAYLOAD_TOO_LARGE ve console.error cagrilmaz 71ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > desteklenmeyen charset (latin1) -> 415 UNSUPPORTED_MEDIA_TYPE ve console.error cagrilmaz 11ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > bozuk JSON -> hala 400 VALIDATION_ERROR ve console.error cagrilmaz 29ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > expose=true diger 4xx (statusCode) -> BAD_REQUEST doner, hata mesajini yansitmaz ve loglamaz 10ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > expose=false 4xx hatasi -> 500 INTERNAL_ERROR doner ve console.error ile loglanir 9ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > 5xx (status=500, expose=false) -> 500 INTERNAL_ERROR ve loglanir 8ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > 5xx (status=503, expose=false) -> 500 INTERNAL_ERROR ve loglanir 9ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > 5xx (status=500, expose=true) -> 500 INTERNAL_ERROR ve loglanir 6ms
+ ✓ tests/error-handler.test.ts > Hata isleyici: istemci HTTP hatalari > 5xx (status=503, expose=true) -> 500 INTERNAL_ERROR ve loglanir 10ms
+ ✓ tests/collection-priority-engine.test.ts > T-71 gercek engine ile uc > ADR E-06 vakasi uctan: 46 MEDIUM SCORE, bilesenler 60 / 25 / 50.8 69ms
+ ✓ tests/collection-priority-engine.test.ts > T-71 gercek engine ile uc > bozuk veri (negatif gram toplami) listeyi dusurmez: o nokta UNKNOWN INVALID_WEIGHT 18ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecerli kayit -> 201, User, passwordHash yok, rol CITIZEN 500ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > IP+e-posta basina limit: 3 yanlis sonrasi 4. istek 429; baska e-posta etkilenmez
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth.test.ts > Auth: kayit > istekte role: 'ADMIN' gonderilse bile CITIZEN 398ms
+ ✓ tests/roles.test.ts > Roller (A-02) > vatandas cookiesi ile verify -> 403 ve Error semasi 919ms
+ ✓ tests/roles.test.ts > Roller (A-02) > oturumsuz verify -> 401 9ms
+ ✓ tests/auth.test.ts > Auth: kayit > ayni e-posta ikinci kez -> 409 ve Error semasi 817ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (bos govde) -> 422 11ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (e-posta yok) -> 422 5ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (gecersiz e-posta) -> 422 8ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (kisa parola (<8)) -> 422 6ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (kisa ad (<2)) -> 422 10ms
+ ✓ tests/auth.test.ts > Auth: kayit > gecersiz govde (parola yok) -> 422 9ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > IP+e-posta basina limit: 3 yanlis sonrasi 4. istek 429; baska e-posta etkilenmez 2542ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > e-posta normalize edilir: bosluk ve buyuk harf ayni sayaci paylasir
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth-session-limit.test.ts > Auth: hesap ve aktif oturum sinirlari > 3 basarili giris sonrasi 429; normalize hesap ayni, farkli hesap etkilenmez 2640ms
+ ✓ tests/auth.test.ts > Auth: giris, me, cikis > dogru bilgi -> 200 + User + HttpOnly SameSite=Lax cookie 913ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > e-posta normalize edilir: bosluk ve buyuk harf ayni sayaci paylasir 834ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > uydurulmus X-Forwarded-For yeni sayac acmaz (trust proxy kapali)
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > uydurulmus X-Forwarded-For yeni sayac acmaz (trust proxy kapali)
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth.test.ts > Auth: giris, me, cikis > yanlis parola ve olmayan e-posta -> 401, ayni hata kodu 1217ms
+ ✓ tests/auth.test.ts > Auth: giris, me, cikis > /auth/me cookie ile 200, cookiesiz 401 903ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > uydurulmus X-Forwarded-For yeni sayac acmaz (trust proxy kapali) 1759ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > 254 karakterden uzun e-posta ayri sayac acmaz, IP sayacina duser
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth.test.ts > Auth: giris, me, cikis > cikis -> 204, sonra ayni cookie ile /auth/me 401 806ms
+ ✓ tests/auth.test.ts > Auth: giris, me, cikis > sahte/bozuk cookie ile /auth/me 401 7ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > 254 karakterden uzun e-posta ayri sayac acmaz, IP sayacina duser 781ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > IP ust limiti: ayni IP den 5 farkli e-posta sonrasi 6. istek 429
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth-session-limit.test.ts > Auth: hesap ve aktif oturum sinirlari > hesap limiti yalniz basarili girisleri sayar: yanlis denemeler hesabi kilitlemez 3756ms
+ ✓ tests/auth.test.ts > Auth: A-06 giris hiz siniri > limiti asan yanlis parola denemesi -> 429 ve Error semasi 1686ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > IP ust limiti: ayni IP den 5 farkli e-posta sonrasi 6. istek 429 2179ms
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > basarili giris limite sayilmaz
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+stderr | tests/auth-limit.test.ts > Auth: giris hiz siniri > basarili giris limite sayilmaz
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/operator.test.ts > GET /operator/deposits > gorevli kendi noktasindaki PENDING teslimi gorur, baska noktadakini gormez 63ms
+ ✓ tests/operator.test.ts > GET /operator/deposits > ?status=PENDING filtresi yalniz PENDING dondurur 27ms
+ ✓ tests/operator.test.ts > GET /operator/deposits > ?status=XYZ -> 422 9ms
+ ✓ tests/operator.test.ts > GET /operator/deposits > vatandas -> 403; oturumsuz -> 401 13ms
+ ✓ tests/operator.test.ts > GET /operator/deposits > ADMIN tum noktalardaki teslimleri gorur 26ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > olumlu: 200, VERIFIED, V2 hesabi dolu (T-40) 50ms
+ ✓ tests/admin-dashboard.test.ts > GET /admin/dashboard yetki > oturumsuz -> 401 46ms
+ ✓ tests/admin-dashboard.test.ts > GET /admin/dashboard yetki > CITIZEN -> 403 16ms
+ ✓ tests/admin-dashboard.test.ts > GET /admin/dashboard yetki > OPERATOR -> 403 11ms
+ ✓ tests/admin-dashboard.test.ts > GET /admin/dashboard yetki > ADMIN -> 200 20ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > ADMIN baska noktadaki teslimi dogrulayabilir 26ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > gecersiz govde -> 422, durum PENDING kalir 40ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > A-02: vatandas -> 403, oturumsuz -> 401, durum degismez 22ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > gorevli baska noktadaki teslimi dogrulayamaz -> 404, durum degismez 24ms
+ ✓ tests/admin-dashboard.test.ts > GET /admin/dashboard sema > zorunlu alanlar, tipler, fazla/hassas alan yok 16ms
+ ✓ tests/admin-dashboard.test.ts > A-09: toplam = VERIFIED kayit toplami > uc, prisma VERIFIED toplamlariyla ayni (gram->kg, Wh->kWh) 26ms
+ ✓ tests/admin-dashboard.test.ts > A-09: toplam = VERIFIED kayit toplami > yeni VERIFIED teslim toplami tam kendi degeri kadar artirir 29ms
+ ✓ tests/catalog.test.ts > katalog uclari > oturumsuz -> 401 63ms
+ ✓ tests/catalog.test.ts > katalog uclari > GET /waste-types -> 3 aktif tur, yalniz sozlesme alanlari 15ms
+ ✓ tests/catalog.test.ts > katalog uclari > GET /collection-points -> 2 aktif nokta, kg biriminde 11ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > verify olumlu (E-01): VERIFIED, points=60, CO2e/enerji/version ve veritabani kayitlari 118ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > verify olumlu (E-03/E-04 olcegi ve farkli tur/kalite): 50 kg FRUIT_VEG normal ve 4 kg COFFEE low 71ms
+ ✓ tests/catalog.test.ts > katalog uclari > pasif kayitlar donmez 28ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > olmayan id -> 404 10ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/verify > AuditLog: dogrulama sonrasi teslim icin en az bir kayit 35ms
+ ✓ tests/operator.test.ts > T-15: yalniz PENDING degisir > ikinci verify -> 409 DEPOSIT_ALREADY_VERIFIED 42ms
+ ✓ tests/operator.test.ts > T-15: yalniz PENDING degisir > dogrulanmis teslimi reject -> 409 42ms
+ ✓ tests/deposits.test.ts > POST /deposits > vatandas gecerli govde -> 201 PENDING, sozlesme sekli 98ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > dogru anahtar 201 ve yanit alanlari 89ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > baslik yok 401 10ms
+ ✓ tests/admin-dashboard.test.ts > A-09: toplam = VERIFIED kayit toplami > PENDING pendingCount +1; REJECTED toplamlari degistirmez, pendingCount -1 101ms
+ ✓ tests/admin-dashboard.test.ts > A-09: toplam = VERIFIED kayit toplami > dogrudan eklenen REJECTED kaydi (buyuk degerli) toplama girmez 26ms
+ ✓ tests/admin-dashboard.test.ts > byWasteType > her eleman o turun VERIFIED toplami; toplam verifiedKg; >0; azalan 28ms
+ ✓ tests/summary.test.ts > GET /me/summary > oturumsuz -> 401 51ms
+ ✓ tests/summary.test.ts > GET /me/summary > bos kullanici: sifirlar, methodology dolu 19ms
+ ✓ tests/summary.test.ts > GET /me/summary > A-08: toplamlar yalniz 2 VERIFIED teslimden; REJECTED/PENDING girmez 11ms
+ ✓ tests/summary.test.ts > GET /me/summary > pointsBalance kendi EARN toplami; baska vatandasin verisi girmez 11ms
+ ✓ tests/summary.test.ts > GET /rewards/transactions > oturumsuz -> 401 7ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > A-07: ayni PENDING teslime eszamanli iki verify (Promise.all) -> biri 200 digeri 409, PointTransaction 1 49ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > ikinci kez verify (409) sonrasi PointTransaction hala 1 ve ilk puan korunur 42ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > A-08: reject -> points null veya 0, co2eAvoidedKg null, PointTransaction 0 kayit 43ms
+ ✓ tests/operator.test.ts > T-15: yalniz PENDING degisir > reddedilmis teslimi verify -> 409 DEPOSIT_ALREADY_REJECTED 38ms
+ ✓ tests/operator.test.ts > T-15: yalniz PENDING degisir > yaris: ayni anda iki verify -> biri 200, digeri 409 40ms
+ ✓ tests/summary.test.ts > GET /rewards/transactions > bos kullanici -> bos dizi 9ms
+ ✓ tests/summary.test.ts > GET /rewards/transactions > yalniz kendi kayitlari, yeniden eskiye, sozlesme alanlari 11ms
+ ✓ tests/verify-transaction.test.ts > T-40: Dogrulama transaction ve puan/iklim/enerji hesabi > gecersiz agirlik (422) sonrasi PointTransaction 0 ve durum PENDING kalir 32ms
+ ✓ tests/deposits.test.ts > POST /deposits > A-01: gecersiz agirlik -> 422 ve kayit olusmaz 52ms
+ ✓ tests/deposits.test.ts > POST /deposits > declaredWeightKg 0.0004 -> 422 ve kayit olusmaz 9ms
+ ✓ tests/deposits.test.ts > POST /deposits > A-01: eksik alan -> 422 ve kayit olusmaz 28ms
+ ✓ tests/deposits.test.ts > POST /deposits > sinir degerler: 50 ve 0.01 kabul edilir 35ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > yanlis anahtar 401 8ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > ayni uzunlukta yanlis anahtar 401 7ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > yetkisiz istek kayit olusturmaz 10ms
+ ✓ tests/scale.test.ts > POST /scale/readings kimlik (cihaz anahtari) > sunucu anahtari bos: dogru gorunen baslikla bile 401 (kapali basarisizlik) 18ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg 0 -> 422 VALIDATION_ERROR 9ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg negatif -> 422 VALIDATION_ERROR 6ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg 50.001 -> 422 VALIDATION_ERROR 6ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg string -> 422 VALIDATION_ERROR 4ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg sayi-string -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg null -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > fazla alan -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > eventId bos -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > eventId 101 karakter -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > pointId bos -> 422 VALIDATION_ERROR 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > pointId 65 karakter -> 422 VALIDATION_ERROR 4ms
+ ✓ tests/collection-priority.test.ts > A-10 yetki ve etkin degil durum > oturumsuz istek 401 63ms
+ ✓ tests/collection-priority.test.ts > A-10 yetki ve etkin degil durum > CITIZEN 403 14ms
+ ✓ tests/auth.test.ts > Auth: sertlestirme > basarili girisler limite sayilmaz (limit 2, 3 basarili giris -> 200) 1681ms
+stderr | tests/collection-priority.test.ts > A-11 kapsam > OPERATOR yalniz kendi aktif noktalarini gorur
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/reject > A-04: govdesiz / bos / kisa gerekce -> 422, durum PENDING kalir 30ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/reject > reason '   ' -> 422, durum PENDING 14ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/reject > gecerli gerekce -> 200 REJECTED, rejectReason ayni 25ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/reject > vatandas -> 403, oturumsuz -> 401 17ms
+ ✓ tests/operator.test.ts > POST /operator/deposits/{id}/reject > baska noktadaki teslim -> 404; olmayan id -> 404 24ms
+ ✓ tests/admin-dashboard.test.ts > byWasteType > VERIFIED kaydi olmayan tur listede yok 34ms
+ ✓ tests/admin-dashboard.test.ts > userCount > CITIZEN sayisi (prisma ile ayni); OPERATOR/ADMIN sayilmaz 10ms
+stderr | tests/collection-priority.test.ts > A-11 kapsam > ADMIN tum aktif noktalari gorur, pasifleri gormez
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > uc istek kabul edilir, dorduncu 429 RATE_LIMITED olur 159ms
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > ayni IP adresindeki baska vatandasin limiti bagimsizdir 85ms
+stderr | tests/collection-priority.test.ts > A-12 yalniz PENDING girer, yan etki yok > VERIFIED ve REJECTED teslimler loads ve toplamlara girmez
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg NaN/Infinity (JSON null olarak gider) -> 422 8ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > eventId eksik -> 422 4ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > pointId eksik -> 422 4ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > bos govde -> 422 5ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > weightKg 50 (sinir) -> 201 13ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > bilinmeyen pointId -> 422 VALIDATION_ERROR 7ms
+ ✓ tests/scale.test.ts > POST /scale/readings govde dogrulama > aktif olmayan nokta -> 422 6ms
+ ✓ tests/scale.test.ts > POST /scale/readings idempotentlik ve gram > ayni eventId ikinci kez 201, tek kayit, agirlik ilk degerde kalir 20ms
+ ✓ tests/deposits.test.ts > POST /deposits > gecersiz wasteTypeId / collectionPointId -> 422, kayit yok 18ms
+ ✓ tests/deposits.test.ts > POST /deposits > govdedeki userId/status yok sayilir 19ms
+ ✓ tests/deposits.test.ts > POST /deposits > OPERATOR -> 403 7ms
+ ✓ tests/deposits.test.ts > POST /deposits > oturumsuz -> 401 6ms
+ ✓ tests/deposits.test.ts > GET /deposits/me > oturumsuz -> 401 5ms
+ ✓ tests/deposits.test.ts > GET /deposits/me > kendi teslimleri yeniden eskiye; baskasininki yok 73ms
+ ✓ tests/collection-priority.test.ts > A-10 yetki ve etkin degil durum > calculate verilmezse uc yok: oturumsuz, gorevli ve yonetici icin 404 26ms
+ ✓ tests/collection-priority.test.ts > A-11 kapsam > OPERATOR yalniz kendi aktif noktalarini gorur 20ms
+ ✓ tests/collection-priority.test.ts > A-11 kapsam > baska gorevli yalniz kendi noktasini gorur 12ms
+ ✓ tests/collection-priority.test.ts > A-11 kapsam > ADMIN tum aktif noktalari gorur, pasifleri gormez 16ms
+ ✓ tests/collection-priority.test.ts > A-11 kapsam > noktasi olmayan gorevli 200 ve bos dizi 13ms
+ ✓ tests/collection-priority.test.ts > A-12 yalniz PENDING girer, yan etki yok > VERIFIED ve REJECTED teslimler loads ve toplamlara girmez 14ms
+stderr | tests/collection-priority.test.ts > A-12 yalniz PENDING girer, yan etki yok > uc cagrisi /admin/dashboard ve /me/summary yanitlarini degistirmez
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+stderr | tests/collection-priority.test.ts > A-12 yalniz PENDING girer, yan etki yok > uc cagrisi /admin/dashboard ve /me/summary yanitlarini degistirmez
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > her oge tam alan kumesine sahip, basis sabit
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > iki PENDING tavani, REJECTED sonrasi tekrar teslim 76ms
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > ornek nokta: alanlar ve degerler
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > loads nokta x tur basina toplanir: ayni tur tek kayit, gram toplami, en eski createdAt
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/scale.test.ts > POST /scale/readings idempotentlik ve gram > eszamanli ayni eventId (5 istek) hepsi 201, tek kayit 60ms
+ ✓ tests/scale.test.ts > POST /scale/readings idempotentlik ve gram > 1.2345 kg -> 1235 g saklanir, yanit 1.235 13ms
+ ✓ tests/scale.test.ts > GET /scale/latest > oturumsuz 401 5ms
+ ✓ tests/scale.test.ts > GET /scale/latest > CITIZEN 403, ADMIN 403 11ms
+ ✓ tests/scale.test.ts > GET /scale/latest > pointId yok veya bos -> 422 VALIDATION_ERROR 10ms
+ ✓ tests/scale.test.ts > GET /scale/latest > gorevli kendi noktasinda en yeni okumayi gorur, baska alan yok 25ms
+ ✓ tests/scale.test.ts > GET /scale/latest > POST ile gelen okuma latest ile okunur (uctan uca) 18ms
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > PENDING teslimi olmayan nokta bos loads ile hesaplanir, oldestPendingAt null
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/deposits.test.ts > GET /deposits/me > limit sinirlari: 1 ve 100 kabul, 0 ve 101 -> 422 36ms
+ ✓ tests/deposits.test.ts > GET /deposits/{id} > sahibi -> 200, ayni teslim 22ms
+ ✓ tests/deposits.test.ts > GET /deposits/{id} > A-03: baskasinin teslimi -> 404 (sozlesme) 23ms
+ ✓ tests/deposits.test.ts > GET /deposits/{id} > OPERATOR baskasinin teslimini gorur -> 200 23ms
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > 0.1 + 0.2 kg teslim pendingDeclaredKg tam 0.3
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/collection-priority.test.ts > A-12 yalniz PENDING girer, yan etki yok > uc cagrisi /admin/dashboard ve /me/summary yanitlarini degistirmez 59ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > her oge tam alan kumesine sahip, basis sabit 12ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > ornek nokta: alanlar ve degerler 11ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > loads nokta x tur basina toplanir: ayni tur tek kayit, gram toplami, en eski createdAt 26ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > PENDING teslimi olmayan nokta bos loads ile hesaplanir, oldestPendingAt null 13ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > 0.1 + 0.2 kg teslim pendingDeclaredKg tam 0.3 11ms
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > demo PENDING teslim includesDemoData true, digerleri false
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > now olarak clock degeri gecer ve her nokta icin bir kez hesaplanir
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > sira: score azalan, esitlikte oldestPendingAt artan (null sonda), sonra name; UNKNOWN en sonda
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/deposits.test.ts > GET /deposits/{id} > gorevli baska noktadaki teslimi GET /deposits/{id} -> 404 26ms
+ ✓ tests/deposits.test.ts > GET /deposits/{id} > olmayan id -> 404; oturumsuz -> 401 11ms
+stderr | tests/collection-priority.test.ts > A-13 yanit sozlesmesi > esit skor ve esit oldestPendingAt: name artan (Beta, Zeta)
+collection-priority error: pointId=cmxv41qm3000qvt68210vbox7 code=INVALID_CAPACITY
+
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > demo PENDING teslim includesDemoData true, digerleri false 10ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > now olarak clock degeri gecer ve her nokta icin bir kez hesaplanir 10ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > sira: score azalan, esitlikte oldestPendingAt artan (null sonda), sonra name; UNKNOWN en sonda 13ms
+ ✓ tests/collection-priority.test.ts > A-13 yanit sozlesmesi > esit skor ve esit oldestPendingAt: name artan (Beta, Zeta) 13ms
+ ✓ tests/collection-priority.test.ts > A-14 hata yalitimi > capacityKg 0: 200, o nokta UNKNOWN + INVALID_CAPACITY, digerleri normal 13ms
+ ✓ tests/collection-priority.test.ts > A-14 hata yalitimi > hesap gecersiz sonuc donerse (score 150) 500, 422 degil 15ms
+ ✓ tests/collection-priority.test.ts > A-14 hata yalitimi > EngineError disi hata yutulmaz: 500 12ms
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > iki PENDING tavani, VERIFIED sonrasi tekrar teslim 72ms
+ ✓ tests/scale.test.ts > GET /scale/latest > okuma yoksa 404 NOT_FOUND 14ms
+ ✓ tests/scale.test.ts > GET /scale/latest > baska gorevlinin noktasi 404 (okuma olsa bile) 12ms
+ ✓ tests/scale.test.ts > GET /scale/latest > bilinmeyen nokta 404, baska noktayla ayni govde (sizdirmaz) 13ms
+ ✓ tests/scale.test.ts > denetim sonrasi sertlestirme (T-72 security-auditor) > ayni eventId farkli noktada ayri kayit olur (nokta basina tekil) 24ms
+ ✓ tests/scale.test.ts > denetim sonrasi sertlestirme (T-72 security-auditor) > 0.0004 kg (0 grama yuvarlanir) -> 422 4ms
+ ✓ tests/scale.test.ts > denetim sonrasi sertlestirme (T-72 security-auditor) > secenek ve env anahtari yoksa (uretim yolu) 401 7ms
+ ✓ tests/scale.test.ts > denetim sonrasi sertlestirme (T-72 security-auditor) > dizi pointId sorgusu -> 422 5ms
+ ✓ tests/scale.test.ts > denetim sonrasi sertlestirme (T-72 security-auditor) > env: kisa anahtar reddedilir, bos anahtar tanimsiz sayilir, bosluk kirpilir 13ms
+ ✓ tests/scale.test.ts > POST /scale/readings hiz limiti (N-3) > limit anahtar kontrolunden once: yanlis anahtarlar sayilir, sonra dogru anahtar da 429 19ms
+ ✓ tests/admin-dashboard.test.ts > userCount > yeni vatandas kaydi userCount +1 408ms
+ ✓ tests/scale.test.ts > POST /scale/readings hiz limiti (N-3) > sayac uygulama ornegine ozel: dolan ornek digerini etkilemez 36ms
+ ✓ tests/admin-dashboard.test.ts > includesDemoData > demo vatandas ya da demo VERIFIED/PENDING teslim varsa true (prisma ile hesaplanan beklenti) 10ms
+ ✓ tests/admin-dashboard.test.ts > includesDemoData > demo kullanicinin VERIFIED teslimi eklenince true 14ms
+ ✓ tests/admin-dashboard.test.ts > includesDemoData > seed demo vatandasi userCount icinde sayildigi icin bayrak true 7ms
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > eszamanli istekler PENDING tavanini asmaz 178ms
+ ✓ tests/deposit-limit.test.ts > Teslim sinirlari > gecersiz istekler sayilir, yetkisiz istekler role gore reddedilir 29ms
+ ✓ tests/auth.test.ts > Auth: sertlestirme > kayit limiti: AUTH_REGISTER_LIMIT=2 iken 3. kayit -> 429 RATE_LIMITED 786ms
+ ✓ tests/auth.test.ts > Auth: sertlestirme > 73 baytlik parola ile kayit -> 422 419ms
+ ✓ tests/auth-limit.test.ts > Auth: giris hiz siniri > basarili giris limite sayilmaz 2405ms
+stderr | tests/auth-limit.test.ts > Auth: kayit hiz siniri > authRegisterLimit=2 -> 3. kayit 429
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:157:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:369:22)
+    at Object.keyGenerator (file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:630:20)
+    at file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:682:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async file:///C:/Users/omerncr/Desktop/WASTE/waste-backend/node_modules/express-rate-limit/dist/index.mjs:663:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}
+
+ ✓ tests/auth-limit.test.ts > Auth: kayit hiz siniri > authRegisterLimit=2 -> 3. kayit 429 833ms
+ ✓ tests/auth.test.ts > Auth: sertlestirme > ikinci giriste onceki oturum iptal edilir (eski cookie 401, yeni 200) 1229ms
+ ✓ tests/auth-session-limit.test.ts > Auth: hesap ve aktif oturum sinirlari > 12 giris sonrasi 10 oturum kalir; en eski iki cookie 401, kalanlar 200 6215ms
+ ✓ tests/auth-session-limit.test.ts > Auth: hesap ve aktif oturum sinirlari > suresi gecmis oturum yeni giriste silinir, yeni oturum gecerlidir 1296ms
+
+ Test Files  20 passed (20)
+      Tests  218 passed (218)
+   Start at  03:30:59
+   Duration  23.52s (tests 88%, import 9%, transform 3%)
+

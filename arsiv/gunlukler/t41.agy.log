@@ -1,0 +1,18 @@
+T-41 tamamlandı (talimat gereği hiçbir terminal komutu veya test çalıştırılmadı).
+
+### Değiştirilen ve oluşturulan dosyalar
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/rewards/schemas.ts) — `PointTransaction`, `Methodology` ve `CitizenSummary` Zod çıktı şemaları eklendi.
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/rewards/repository.ts) — `PointTransaction` tablosundan kullanıcı bazlı işaretli puan toplamı ve yeniden eskiye işlem listesi sorguları eklendi.
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/rewards/service.ts) — `waste` servisinden teslim özetini, `rewards` deposundan puan bakiyesini ve `coefficients.ts` üzerinden metodoloji bilgilerini birleştiren servis yazıldı.
+- [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/rewards/controller.ts) — `/me/summary` ve `/rewards/transactions` HTTP denetleyicileri eklendi.
+- [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/rewards/routes.ts) — `rewardsRouter` tanımlanıp iki uç `requireAuth` ile bağlandı.
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/waste/repository.ts) — Kullanıcı bazlı `VERIFIED` toplamları (`verifiedWeightG`, `co2eAvoidedG`, `energyWh`) ve `PENDING` sayısını okuyan `summarizeUserDeposits` eklendi.
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/modules/waste/service.ts) — `rewards` modülünün `Deposit` tablosuna doğrudan sorgu atmaması için `getUserDepositSummary` okuma fonksiyonu dışa aktarıldı.
+- [units.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/shared/units.ts) — Wh → kWh dönüşümü için `whToKwh` eklendi.
+- [app.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/t41/backend/src/app.ts) — `rewardsRouter` mevcut router satırlarının sonrasına bağlandı.
+
+### Uçlar
+- `GET /api/v1/me/summary` (`requireAuth`): Oturumdaki kullanıcının yalnız `VERIFIED` teslimlerinden toplanan `verifiedKg`, `co2eAvoidedKg`, `energyKwh`, işaretli `PointTransaction` toplamı `pointsBalance`, `PENDING` sayısı `pendingCount` ve `coefficients.json` kaynaklı `methodology` nesnesini döner (kayıt yoksa sıfırlar).
+- `GET /api/v1/rewards/transactions` (`requireAuth`): Oturumdaki kullanıcının kendi puan işlemlerini yeniden eskiye (`id`, `depositId`, `amount`, `type`, ISO `createdAt`) döner.
+
+Not: Kural gereği typecheck/test çalıştırılmadı; doğrulama sonraki adımda çalıştırılacaktır.

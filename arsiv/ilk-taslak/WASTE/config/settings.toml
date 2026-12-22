@@ -1,0 +1,35 @@
+# WASTE ayarlari. Davranis koddan degil bu dosyadan gelir.
+
+[emissions]
+# kg CO2e / kg organik atik: duzenli depolama yerine kompost.
+# EPA WARM v16 (Aralik 2023), Exhibit 1-1, Food Waste: landfill +0.50, compost -0.15 MTCO2E/short ton
+# fark 0.65 MTCO2E/short ton / 0.907185 = 0.7165
+factor = 0.72
+source = "US EPA WARM v16 (2023), Food Waste: landfill vs compost"
+source_url = "https://www.epa.gov/system/files/documents/2024-01/warm_management_practices_v16_dec.pdf"
+
+[rules]
+pickup_threshold_percent = 80
+
+[[bins]]
+id = "ev-1"
+name = "Ev"
+type = "ev"
+capacity_kg = 5.0
+
+[[bins]]
+id = "restoran-1"
+name = "Restoran"
+type = "restoran"
+capacity_kg = 25.0
+
+[[bins]]
+id = "yemekhane-1"
+name = "Yemekhane"
+type = "yemekhane"
+capacity_kg = 40.0
+
+[server]
+host = "0.0.0.0"
+port = 8000
+database = "waste.db"

@@ -1,10 +1,10 @@
-# CLAUDE.md — waste-management
+# CLAUDE.md — management
 
-Bu repo WASTE ekibinin yönetim katmanıdır (`README.md`). Kod ve ürün kuralları burada değil: `../waste-backend/AGENTS.md` (tümü), `../waste-frontend/AGENTS.md` (arayüz).
+Bu klasör WASTE ekibinin yönetim katmanıdır (`README.md`). Kod ve ürün kuralları burada değil: `../AGENTS.md` (tümü), `../frontend/AGENTS.md` (arayüz).
 
 ## Repo ayrımı (ADR-0008)
 
-| Konu | waste-backend | waste-frontend | waste-management |
+| Konu | backend (kök) | frontend | management |
 |---|---|---|---|
 | Ajanlar | mimari, backend, engine, test, güvenlik, tutarlılık, uat | frontend, test (sahte API), tutarlılık | — (genel skill'ler) |
 | Skill'ler | surum-baslat, surum-kapisi, gorev-karti, kalite-kapisi, sozlesme-degisikligi, katsayi-inceleme, demo-prova, devir | surum-etiketi, sozlesme-guncelle, gorev-karti, kalite-kapisi, devir | faz-degerlendirme, ozet-uret (genel) |

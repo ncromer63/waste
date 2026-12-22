@@ -108,7 +108,7 @@ ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında
 
 | Konu | Karar | Gerekçe |
 |---|---|---|
-| Repo | Üç repo (ADR-0008): `waste-backend` (backend, engine, sözleşme, belgeler), `waste-frontend`, `waste-management` | Her kişi kendi reposunda; sözleşme backend'de tek kaynak, frontend etiketli kopyayı kullanır |
+| Repo | Tek repo `waste` (ADR-0011). Önceki düzen: üç repo (ADR-0008): `waste-backend` (backend, engine, sözleşme, belgeler), `waste-frontend`, `waste-management` | Her kişi kendi reposunda; sözleşme backend'de tek kaynak, frontend etiketli kopyayı kullanır |
 | Backend | Node.js + Express + TypeScript + Zod | Ekip raporundaki seçim |
 | Veri | **Prisma + SQLite** | Rapor PostgreSQL diyordu; 24 saatte kurulum riskini sıfırlar. Prisma ile sonradan PostgreSQL'e geçiş tek satır (K-04) |
 | Frontend | React + TypeScript + Vite + Tailwind, React Router | Ekip raporundaki seçim; tek web uygulaması, mobil öncelikli |
@@ -129,8 +129,8 @@ ESP32 tartı (P1) ──POST /api/v1/scale/readings──▶ görevli ekranında
 ```
 Desktop\WASTE\
 ├── waste-backend\   → bu repo (aşağıda)
-├── waste-frontend\  → React + Vite + Tailwind; contracts/openapi.yaml etiketli kopya
-└── waste-management\ → plan, kararlar, dersler, değerlendirmeler
+├── frontend\  → React + Vite + Tailwind; contracts/openapi.yaml etiketli kopya
+└── management\ → plan, kararlar, dersler, değerlendirmeler
 
 waste-backend/
 ├── AGENTS.md  CLAUDE.md  README.md  MIMARI.md  WASTE.md  VERSION  CHANGELOG.md
@@ -303,7 +303,7 @@ Kodu yazandan farklı biri gözden geçirir: A'yı C, B'yi A, C'yi B.
 | K-03 | V1'de ağırlık görevli tartımıyla (MANUAL) girilir. ESP32 tartı P1; 12. saatte çalışmıyorsa bırakılır | Ekip raporu ile uyumlu |
 | K-04 | PostgreSQL yerine SQLite (Prisma) | Raporla fark; gerekçe kurulum riski |
 | K-05 | Yeni özellik 17. saatte kapanır, kod dondurma 20. saat (raporda 21) | V0–V4 düzeni; son 7 saat stabilizasyon ve prova |
-| K-08 | Tek repo yerine üç repo: `waste-backend`, `waste-frontend`, `waste-management` (K-01'in repo kısmının yerine geçer) | ADR-0008 |
+| K-08 | Tek repo yerine üç repo: `waste-backend`, `waste-frontend`, `waste-management` (K-01'in repo kısmının yerine geçer) | ADR-0008; ADR-0011 ile kaldırıldı |
 | K-07 | WASTE yazılım ve kayıt platformudur; taşıma ve işleme lisanslı belediye/tesislerde kalır. CO₂e karbon kredisi olarak sunulmaz (7552 sayılı İklim Kanunu) | `docs/UYGULANABILIRLIK.md` |
 | K-06 | V0 altyapısı (repo, iskelet, engine, CI) yarışma öncesi hazırlandı | Yarışma kuralı ön hazırlığa izin vermiyorsa bu karar geri alınır (bkz. §15) |
 | K-09 | Toplama önceliği (P1, T-71): skor engine'de, yalnız PENDING beyan ağırlığından (tür bazında DB toplamı); operasyonel sıralama, toplamlara ve iklim hesabına girmez. Seviye tabanı: dolu kap HIGH, `wait_cap_hours` aşımı en az MEDIUM. Hesaplanamayan nokta listeden düşmez, UNKNOWN işaretlenir. Uç `GET /operator/collection-priority`, sözleşme 0.1.0 | Kabul edildi 2026-12-20 (ADR-0009) |

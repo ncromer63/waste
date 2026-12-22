@@ -1,0 +1,12 @@
+Degisen / eklenen dosyalar:
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/src/modules/rewards/repository.ts)
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/src/modules/rewards/service.ts)
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/src/modules/waste/service.ts)
+- [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/src/modules/waste/repository.ts)
+- [units.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/src/shared/units.ts)
+- [units.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v2s/backend/tests/units.test.ts) (yeni)
+
+Ozet:
+1. `GET /me/summary` uc okumasini `rewards/repository.ts` icinde tek `prisma.$transaction([...])` dizisine (`readCitizenSummarySnapshot`) alarak anlik goruntu tutarliligi saglandi; `waste` tarafindaki artik kullanilmayan `summarizeUserDeposits` ve `getUserDepositSummary` kaldirildi.
+2. `shared/units.ts` icinde `kgToG`, `m3ToL` ve `kwhToWh` tek `roundThousandths` yardimcisina baglanarak `0.5005` gibi float64 yarim birimlerinin asagi yuvarlanmasi duzeltildi ve `tests/units.test.ts` eklendi.
+3. Talimat geregi komut calistirilmadigi icin typecheck/test henuz kosturulmadi; `npm run check` ile dogrulanmalidir.

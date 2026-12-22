@@ -1,0 +1,5 @@
+SABIT KURAL: Dosya okuma, arama (rg/grep/ls/cat/git diff/git log) ve dogrulama komutlari HER ZAMAN serbesttir. Degistirme siniri asagidaki istemdedir: yalniz orada adi gecen dosyalari degistir. Commit yalniz istem acikca isterse.
+
+V4 son guvenlik turu (guvenlik-denetci yerine). Depo waste-backend, dal a/V2-entegrasyon, taban origin/main. Kapsam: backend/src (auth, oturum/cookie, rol yetkisi, rate-limit, scale cihaz anahtari, waste dogrulama transaction ve puan defteri, admin dashboard, priority), backend/prisma/seed.ts, contracts/openapi.yaml.
+Standart: yalnizca KRITIK veya YUKSEK onem (hesap ele gecirme, yetki atlama, cift puan/cift dogrulama, sir sizintisi loga/yanita, girdi dogrulama eksigi ile 500/DoS, CSRF/origin, oturum sabitleme). Daha once bilinen ve kabul edilen: tek cihaz anahtari her pointId'ye yazar (warning, kayitli). Bunu tekrar acma.
+Cikti: bulgu listesi; her biri error|warning, dosya:satir, saldiri yolu tek cumle, onerilen duzeltme tek cumle. Kod degistirme.

@@ -1,0 +1,112 @@
+  # --- 0.2.0 (V5, ADR-0010; yalniz ekleme) ---
+  /transparency/days:
+    get:
+      summary: "V5 - Gunluk seffaflik ozeti (girissiz). Yalniz toplamlar ve Merkle kokleri; kisisel veri yok."
+      security: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 } }
+      responses:
+        "200": { description: "Tarih azalan", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/TransparencyDay" } } } } }
+  /transparency/days/{date}:
+    get:
+      summary: "V5 - Tek gunun ozeti, koku ve hash zinciri ucu (girissiz)"
+      security: []
+      parameters:
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/TransparencyDay" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /transparency/stats:
+    get:
+      summary: "V5 - Kaynakli kamu istatistikleri (config/public-stats.json; kaynak, tarih, lisans)"
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PublicStat" } } } } }
+  /me/receipts:
+    get:
+      summary: "V5 - Kendi defter olaylarim (makbuz ozeti), cursor sayfali"
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ReceiptPage" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /me/receipts/{eventId}:
+    get:
+      summary: "V5 - Makbuz: olay alanlari + taahhut + Merkle kaniti + gunun koku. Gun kapanmadiysa proof null."
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Receipt" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /me/erase:
+    post:
+      summary: "V5 - Verilerimi sil (KVKK md. 7). Kisisel veri silinir/anonimlesir ve user_key silinir; defterdeki taahhutler kimseye baglanamaz. Oturum kapanir."
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirm], properties: { confirm: { type: string, const: "SIL" } } } } } }
+      responses:
+        "204": { description: Silindi }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /me/loyalty:
+    get:
+      summary: "V5 - Puan bakiyesi, seviye, yakinda dolacak puan (engine hesaplar)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Loyalty" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /orgs:
+    post:
+      summary: "V5 - Kurum olustur; olusturan ORG_ADMIN olur"
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/OrganizationIn" } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Organization" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /orgs/me:
+    get:
+      summary: "V5 - Uyesi oldugum kurumlar"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Membership" } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+  /orgs/{orgId}/invites:
+    post:
+      summary: "V5 - Davet kodu uret (ORG_ADMIN). Kod yalniz bir kez gosterilir, DB'de ozeti tutulur."
+      parameters: [ { name: orgId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { type: object, required: [code, expiresAt], properties: { code: { type: string }, expiresAt: { type: string, format: date-time } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /orgs/join:
+    post:
+      summary: "V5 - Davet koduyla kuruma katil"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string, minLength: 8, maxLength: 64 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Membership" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{orgId}/dashboard:
+    get:
+      summary: "V5 - Kurum paneli (uye); yalniz VERIFIED, toplu; uye siralamasi takma adla"
+      parameters: [ { name: orgId, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OrgDashboard" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /rewards/offers:
+    get:
+      summary: "V5 - Aktif odul teklifleri (kapali devre; nakde cevrilmez, devredilmez)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RewardOffer" } } } } }
+  /rewards/offers/{offerId}/redeem:
+    post:
+      summary: "V5 - Puan harca. Tek transaction: bakiye kontrolu + REDEEM olayi + tek kullanimlik kod. Yetersiz bakiye/stok 409; devre disi tur 422."
+      parameters: [ { name: offerId, in: path, required: true, schema: { type: string } } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [idempotencyKey], properties: { idempotencyKey: { type: string, minLength: 8, maxLength: 64 } } } } } }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Redemption" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /rewards/redemptions:
+    get:
+      summary: "V5 - Harcamalarim"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Redemption" } } } } }

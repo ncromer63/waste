@@ -1,0 +1,25 @@
+[seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts) dosyasi `seed-spec.md` tanimina gore guncellendi; baska hicbir dosyaya dokunulmadi ve talimat geregi komut calistirilmadi.
+
+### Degisiklik ozeti
+
+1. **Guvenlik (N-5)** — [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L11-L147), [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L273-L303)
+   - `process.env.NODE_ENV === 'production'` kontrolu eklendi; veritabanina yazmadan `"Seed uretimde calismaz."` hatasi firlatir (`process.exitCode = 1`).
+   - `const DEMO_PASSWORD = 'Demo1234!';` sabiti duman betigi regex'iyle uyumlu bicimde korundu.
+   - `resolveStaffPassword()` eklendi: `SEED_STAFF_PASSWORD` trim edilip en az 12 karakterse `OPERATOR` ve `ADMIN` icin kullanilir, degilse `DEMO_PASSWORD` kullanilir; `CITIZEN` her zaman `DEMO_PASSWORD` alir.
+   - `prisma.user.upsert` icindeki `update` dalina `passwordHash` eklendi.
+   - `SEED_STAFF_PASSWORD` degeri hicbir kosulda yazdirilmaz; kullanildiginda konsola `gorevli/yonetici parolasi: SEED_STAFF_PASSWORD (yazdirilmadi)` bilgisi basilir.
+
+2. **T-61 demo gecmisi (10 VERIFIED teslim + EARN defteri)** — [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L68-L80), [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L159-L230)
+   - `vatandas@demo.waste` icin `demo-dep-v01`..`demo-dep-v10` sabit kimlikleriyle son 7 gune (09:00-18:00 arasi sabit saatler, `verifiedAt = createdAt + 20 dk`) yayilmis 10 `VERIFIED` teslim `upsert` ile eklendi.
+   - Aktif tum atik turlerine ve iki seed toplama noktasina dagitildi; sabit agirliklar (`2.4, 3.1, 1.8, 4.2, 2.9, 5.0, 1.2, 3.7, 6.5, 2.2` kg) ve `good/normal/good/low/normal...` kalite sirasi kullanildi.
+   - Gercek akisla ayni bicimde `gToKg(kgToG(weight))`, `estimateDeposit(...)` ve `units.ts` (`kgToG`, `m3ToL`, `kwhToWh`) kullanilarak `points`, `co2eAvoidedG`, `methaneL`, `energyWh`, `coefficientVersion`, `weightSource: 'SIMULATED'`, `verifiedById` ve `isDemo: true` yazildi.
+   - Her teslim icin `idempotencyKey: deposit:<id>:earn` anahtariyla `PointTransaction` (`type: 'EARN'`, `createdAt: verifiedAt`) `upsert` edildi.
+
+3. **T-90 toplama onceligi demosu (3 eski PENDING teslim)** — [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L82-L88), [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L232-L271)
+   - `demo-dep-p01` (`point-kafeterya`, `FRUIT_VEG`, 50 kg, simdi - 30 saat), `demo-dep-p02` (`point-kafeterya`, `COFFEE`, 30 kg, simdi - 6 saat) ve `demo-dep-p03` (`point-kampus-yemekhane`, `FRUIT_VEG`, 3 kg, simdi - 50 saat) `status: 'PENDING'`, `isDemo: true`, `weightSource: null` ve hesap alanlari `null` olarak `upsert` edildi.
+   - Istenen tur kodu katsayilarda yoksa ilk aktif atik turune dusulur.
+
+4. **Ozet cikti** — [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/seed/backend/prisma/seed.ts#L304-L306)
+   - Sonda tek satir `Demo ozet: 10 VERIFIED, 3 PENDING, 10 EARN, toplam puan: <toplam>` ciktisi eklendi.
+
+**Denenmeyenler:** Talimat geregi komut calistirilmadigi icin `typecheck`, `db:seed` ve testler calistirilmadi.

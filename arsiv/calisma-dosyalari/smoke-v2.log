@@ -1,0 +1,25 @@
+
+> smoke
+> node scripts/demo-smoke.mjs
+
+WASTE demo duman testi -> http://127.0.0.1:3000/api/v1
+GECTI  health 200 (status=200)
+GECTI  uc rol giris 200 (vatandas=200 gorevli=200 yonetici=200)
+GECTI  anonim /waste-types 401 (status=401)
+GECTI  teslim 201 PENDING (status=201, durum=PENDING)
+GECTI  dogrulama 200 VERIFIED (status=200, kg=2.8, puan=40, co2e=1.667, kWh=2.373, surum=2026-12-19.2)
+GECTI  ikinci dogrulama 409 (status=409)
+GECTI  vatandas /me/summary puan farki (once=657, sonra=697, fark=40, beklenen=40)
+GECTI  /rewards/transactions ilk kayit EARN (status=200, type=EARN, amount=40, beklenen=40)
+GECTI  /admin/dashboard kg farki (once=55.4, sonra=58.2, fark=2.8, beklenen=2.8)
+GECTI  vatandas /admin/dashboard 403 (status=403)
+GECTI  vatandas PENDING sayisi < 20 (PENDING=3 / tavan 20)
+GECTI  tarti anahtarsiz 401 (status=401)
+GECTI  tarti yanlis anahtar 401 (status=401)
+GECTI  tarti gecersiz govde 422 (status=422)
+GECTI  tarti dogru okuma 201 (status=201)
+GECTI  tarti ayni eventId 201 (status=201, weightKg=2.8)
+GECTI  tarti gorevli /scale/latest 200 (status=200, weightKg=2.8, receivedAt=2026-12-19T23:43:22.711Z)
+GECTI  tarti vatandas /scale/latest 403 (status=403)
+GECTI  gorevli /operator/collection-priority (status=200, oge=2)
+19/19 GECTI

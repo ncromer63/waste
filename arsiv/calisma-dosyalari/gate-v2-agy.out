@@ -1,0 +1,41 @@
+OUT: /c/Users/omerncr/.claude/antigravity-out/20261220-004530-2129-review.md
+**[P3] backend/src/modules/waste/service.ts:102-112**
+- **Sorun:** Bekleyen teslim sınırı aynı transaction içinde "say, sonra ekle" şeklinde kontrol ediliyor ama bu, yarışa karşı koruma sağlamıyor.
+- **Senaryo:** Kullanıcının 19 bekleyen teslimi var ve çift tıklamayla iki POST gönderiyor.
+  - **Postgres / READ COMMITTED:** İki istek de 19 sayıyor ve sonuçta 21 bekleyen kayıt oluşuyor.
+  - **SQLite:** İkinci transaction'ın yazmaya yükselmesi SQLITE_BUSY ile düşüyor.
+  - `createDeposit` içinde Prisma hatası (P2034/P2028/P1008) yakalanmadığı için kullanıcı 429 yerine 500 INTERNAL_ERROR alıyor.
+
+**[P3] backend/src/modules/waste/service.ts:180-189**
+- **Sorun:** Catch bloğu yalnız P2002 ve P2034'ü ele alıyor. P2028 (transaction başlatılamadı ya da zaman aşımı) ve SQLite'ın "database is locked" hatası 500 olarak dönüyor.
+- **Senaryo:** P2034'te kayıt hâlâ PENDING ise (iki istek de geri alınmışsa) hata olduğu gibi yeniden fırlatılıyor. Operatör, yeniden denenebilir bir 409 yerine 500 görüyor.
+
+**[P3] backend/src/shared/methodology.ts:16-18**
+- **Sorun:** Metodoloji, katsayı dosyasını ilk istekte tembel olarak yeniden okuyor. Hesaplamada ise `waste/service.ts` modülünün açılışta yüklediği `coefficients` kullanılıyor; iki ayrı okuma var.
+- **Senaryo 1:** Sunucu çalışırken katsayı dosyası güncellenirse `/me/summary` ve `/admin/dashboard` yeni `coefficientVersion`'ı gösteriyor, puanlar ise eski sürümle hesaplanmaya devam ediyor.
+- **Senaryo 2:** Dosya bozulursa önbellek hiç dolmuyor ve bu iki uç yeniden başlatılana kadar her istekte 500 dönüyor. Uygulamanın geri kalanı çalışmaya devam ediyor.
+
+**[P3] backend/src/modules/waste/repository.ts:151**
+- **Sorun:** REJECTED kayıtlar artık `points: 0` döndürüyor, ama `co2eAvoidedKg`, `energyKwh` ve `coefficientVersion` hâlâ `null`. Önceki sözleşmede ("V2'ye kadar null") bu alanlar hep `null`'dı.
+- **Senaryo:** `points: null` varsayan testler, OpenAPI şeması veya React arayüzü kırılıyor; arayüz reddedilen teslim için "0 puan kazandınız" gösterebilir. Doğrulanmadı: diff'te sözleşme ve test değişikliği yok.
+
+**[P3] backend/src/modules/scale/routes.ts:40 ve scale/controller.ts:16**
+- **Sorun 1:** `/scale/latest` yalnız `OPERATOR` rolüne açık. Oysa verify/reject uçları `OPERATOR` ve `ADMIN`'e açık.
+- **Sorun 2:** Kapsam filtresi `operatorIdFor(user)` yerine doğrudan `req.user.id` kullanıyor.
+- **Senaryo:** ADMIN bir teslimi doğrulayabiliyor ama tartı okumasını alamıyor (403). `operatorIdFor` kullanıcı kimliğini başka bir kimliğe eşliyorsa, operatör kendi noktasının okumasında da 404 alıyor. Doğrulanmadı: `operatorIdFor` diff'te görünmüyor.
+
+**[P3] backend/src/modules/scale/service.ts:26-49 (verify akışıyla birlikte)**
+- **Sorun:** Tartı okuması doğrulama işlemine bağlı değil.
+  - `weightSource` istemciden geliyor ve sunucu bunu bir `ScaleReading` kaydıyla karşılaştırmıyor.
+  - `/scale/latest` okumanın ne kadar eski olduğunu kontrol etmiyor.
+  - Tek bir global cihaz anahtarı, aktif olan her `pointId` için okuma yazabiliyor.
+- **Senaryo 1:** Operatör elle girdiği ağırlığı `weightSource: 'SCALE'` olarak işaretleyip puan verdirebiliyor.
+- **Senaryo 2:** Önceki vatandaşın saatler önceki okuması yeni bir teslimde kullanılabiliyor.
+- **Senaryo 3:** Tek bir tartının anahtarı ele geçirilirse bütün noktalar için sahte okuma yazılabiliyor.
+
+## Notlar (bulgu değil, doğrulanamadı)
+- `wasteRouter` ve `postDeposit` dışa aktarımları kaldırıldı. `insertDeposit` imzası değişti (ilk parametre artık `tx`) ve `DepositDecision` içindeki `verifiedWeightG` alanı `verifiedWeightKg` oldu. Bunları kullanan testler, seed betikleri veya başka kod diff'te güncellenmemiş.
+- Yeni uçlar diff'te `contracts/openapi.yaml`'a eklenmemiş: `/me/summary`, `/rewards/transactions`, `/admin/dashboard`, `/scale/*`. Bunlara ek olarak `POST /deposits` için yeni 429 yanıtı ve verify/reject için 409 yanıtları da sözleşmede yok.
+- `AUTH_REGISTER_LIMIT` 20'den 60'a çıkarıldı. Bu bir güvenlik gevşetmesi; bilinçli bir karar olduğunu teyit edin.
+
+P1 düzeyinde bulgu yok. Puanın iki kez verilmesi koşullu `updateMany` ve tekil `idempotencyKey` ile engelleniyor; cihaz anahtarı karşılaştırması zamanlamaya karşı güvenli.

@@ -1,0 +1,46 @@
+V5 (ADR-0010, sözleşme `0.2.0`) kapsamındaki tüm şema, motor, modül, seed ve test dosyaları komut çalıştırılmadan yazıldı/güncellendi.
+
+### Değişen ve Eklenen Dosyalar
+
+**1. Prisma şeması ve SQLite migration**
+- [schema.prisma](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/prisma/schema.prisma): `UserKey`, `LedgerEvent` (kullanıcı kimliği olmadan), `DailyRoot`, `Organization`, `Membership`, `OrgInvite`, `RewardOffer`, `Redemption` eklendi; `PointTransaction`'a `ledgerSeq Int? @unique`, `SPEND` türü ve `depositId String?` (harcama kayıtları için) eklendi.
+- [migration.sql](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/prisma/migrations/20261220050000_v5_ledger_orgs_rewards/migration.sql): Yeni tablolar, indeksler ve `PointTransaction` tablo yeniden tanımı (`RedefineTables`).
+
+**2. Katsayılar ve sadakat motoru (T-115)**
+- [coefficients.json](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/config/coefficients.json): `loyalty` bloğu (`expiryMonths: 12`, `levels: { FIDAN: 0, FILIZ: 25, AGAC: 100, ORMAN: 500 }`, `note`) eklendi.
+- [types.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/engine/types.ts), [coefficients.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/config/coefficients.ts): `LoyaltyCoefficients` tipi ve Zod doğrulaması eklendi.
+- [loyalty.engine.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/engine/loyalty.engine.ts), [index.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/engine/index.ts): Saf `computeLoyalty` fonksiyonu (12 ay dolum, FIFO harcama, 30 günlük `expiringPoints`/`expiringAt`, kg eşiklerine göre seviye).
+
+**3. Şeffaf defter, Merkle, makbuz ve silme (T-110..T-113)**
+- [crypto.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/crypto.ts): Sabit anahtar sıralı `canonical`, `HMAC-SHA256` taahhüt, tek kaynaklı `computeEventHash`, `verifyChain`.
+- [merkle.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/merkle.ts): Saf `merkleRoot`, `merkleProof`, `verifyProof` (`0x00`/`0x01` alan ayrımı, tek düğüm eşleme, tek yaprakta `[]`).
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/schemas.ts), [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/repository.ts), [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/service.ts), [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/controller.ts), [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/ledger/routes.ts):
+  - `appendEvent`, `sealDay`, `sealUnsealedPastDays`
+  - Girişsiz ve rate-limit'li `GET /transparency/days`, `/transparency/days/:date`, `/transparency/summary` (`participantCount < 5` gizlilik eşiği), `/transparency/stats`
+  - `GET /me/receipts` (cursor sayfalı), `GET /me/receipts/:eventId`
+  - `POST /me/erase` (`confirm: "SIL"`, kripto-parçalama + oturum iptali + kişisiz `AuditLog` + 204)
+
+**4. Kurum hesapları (T-114)**
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/orgs/schemas.ts), [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/orgs/repository.ts), [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/orgs/service.ts), [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/orgs/controller.ts), [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/orgs/routes.ts): `POST /orgs`, `GET /orgs/me`, `POST /orgs/:orgId/invites` (10 karakter Crockford Base32, DB'de SHA-256, 7 gün, max 50), `POST /orgs/join`, `GET /orgs/:orgId/dashboard` (yalnız `joinedAt` sonrası doğrulanmış teslimler ve takma adlı sıralama).
+
+**5. Ödül kataloğu, harcama ve doğrulama entegrasyonu (T-116)**
+- [schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/schemas.ts), [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/repository.ts), [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/service.ts), [controller.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/controller.ts), [routes.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/routes.ts): `GET /me/loyalty`, `GET /rewards/offers`, `POST /rewards/offers/:offerId/redeem` (idempotency, koşullu stok azaltımı, `SPEND` + `REDEEM` olayı), `GET /rewards/redemptions`; `/me/summary` mevcut `_sum.amount` üzerinden negatif `SPEND` kayıtlarını düşer.
+- [service.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/waste/service.ts), [repository.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/waste/repository.ts): Doğrulama transaction'ı içinde `appendEvent` çağrısı ve `PointTransaction.ledgerSeq` yazımı.
+- [app.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/app.ts): Ledger, orgs ve rewards router'ları bağlandı.
+- [seed.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/prisma/seed.ts): Seed `VERIFIED` teslimleri idempotent olarak `appendEvent` üretir; 3 `RewardOffer` ve `Growtogether Kampus` kurumu (`ORG_ADMIN`: demo vatandaş) upsert ile eklendi.
+
+**6. Testler**
+- [merkle.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/merkle.test.ts)
+- [loyalty-engine.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/loyalty-engine.test.ts)
+- [ledger.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/ledger.test.ts)
+- [erase.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/erase.test.ts)
+- [orgs.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/orgs.test.ts)
+- [redeem.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/redeem.test.ts)
+- [transparency.test.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/tests/transparency.test.ts)
+
+### Açık Noktalar ve Doğrulanması Gerekenler
+- **Komut çalıştırılmadı:** İstem kuralı gereği `prisma generate`, `prisma migrate deploy`, `npm run typecheck`, `npm run db:seed` ve `npm test` (Vitest) çalıştırılmadı; değişikliklerin derleme ve test geçişi çalıştırılarak doğrulanmalıdır.
+- **`GET /rewards/transactions` şeması:** `SPEND` kayıtları için `PointTransaction` satırlarında `depositId` `null` ve `type: "SPEND"` dönebilmesi adına [rewards/schemas.ts](file:///C:/Users/omerncr/Desktop/WASTE/_wt/v5/backend/src/modules/rewards/schemas.ts) güncellendi; `contracts/openapi.yaml` içindeki eski `PointTransaction` şeması (`0.1.0` bloğu) hâlâ `[EARN, REVERSAL]` ve `depositId: string` tanımlı olduğu için sözleşme değişikliği gerekiyorsa ekip onayıyla güncellenmelidir.
+- **Klasör sahipliği notu:** İstem kapsamında C'nin alanındaki `config/coefficients.json`, `backend/src/engine/loyalty.engine.ts` ve `backend/prisma/seed.ts` dosyalarına da yazıldı; C ile gözden geçirme/eşitleme yapılmalıdır.
+- **`config/public-stats.json` (T-119):** Dosya henüz oluşturulmadığı için `GET /transparency/stats` şu an `[]` döner; T-119 tamamlandığında otomatik okunacaktır.
+BE EXIT 0

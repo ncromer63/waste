@@ -1,0 +1,40 @@
+OK   merkle BE=FE n=1
+OK   merkle BE=FE n=2
+OK   merkle BE=FE n=3
+OK   merkle BE=FE n=4
+OK   merkle BE=FE n=5
+OK   merkle BE=FE n=6
+OK   merkle BE=FE n=7
+OK   summary 200 | {"suppressed":true,"days":0,"eventCount":null,"verifiedKg":null,"co2eAvoidedKg":null,"energyKwh":null,"lastSeq":null,"lastHash":null,"includesDemoData":false,"coefficientVersion":"2026-12-20.1"}
+OK   days 200 | adet 0
+OK   stats TUIK 4 kayit
+OK   girissiz yanitta e-posta yok
+OK   vatandas giris
+OK   loyalty 200 | {"balance":77,"level":"FILIZ","nextLevel":"AGAC","nextLevelKg":100,"verifiedKg":33,"expiringPoints":0,"expiringAt":null,"coefficientVersion":"2026-12-20.1"}
+OK   receipts 200 | ilk evt_81459c908e0003cac65dd28a
+OK   receipt 200
+OK   canonical kisisiz | {"v":1,"eventId":"evt_81459c908e0003cac65dd28a","type":"REDEEM","grams":0,"points":-300,"coefficientVersion":"2026-12-20.1","day":"2026-12-20","nonce":"66d53a35864de7bba9abda802d98a95e"}
+OK   FE verifyReceipt zincir | {"chainOk":true,"inclusionOk":false,"rootMatches":false,"sealed":false,"computedHash":"55ebc03b8adaf8e1cef90dab69378671ce08fefbc170e57eb41f2734164f231f","computedRoot":null}
+OK   baskasinin makbuzu 404 | 404
+OK   offers 3
+OK   tum teklifler etkin (V5 partner kuponu)
+FAIL redeem 201 | {"error":{"code":"INSUFFICIENT_POINTS","message":"Bu odul icin yeterli puan bakiyeniz yok."}}
+FAIL ayni anahtar 200 ayni id
+OK   dogal gaz abone nosuz 422 | 422
+FAIL ayni anahtar farkli teklif 409 | 422
+FAIL bakiye dustu | 77 -> 77
+OK   orgs/me ORG_ADMIN
+OK   davet 201
+OK   kayit | 201
+OK   uye olmayan davet uretemez 403 | 403
+OK   uye olmayan panel 403
+OK   katil 200 | 200
+OK   ikinci katilma 409
+OK   gecersiz kod 404
+OK   panel 200, e-posta yok | {"organization":{"id":"org-growtogether-kampus","name":"Growtogether Kampus","type":"KAMPUS","createdAt":"2026-12-10T04:55:33.807Z"},"memberCount":2,"verifiedKg":0,"co2eAvoidedKg":0,"energyKwh":0,"poi
+OK   erase onaysiz 422
+OK   erase 204
+OK   eski cookie 401
+OK   silinen hesapla giris olmaz | 401
+OK   kurumdan dustu | 2 -> 1
+SONUC: 4 adim basarisiz

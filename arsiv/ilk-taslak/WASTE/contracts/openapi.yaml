@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: WASTE API
+  version: 0.1.0
+  description: >
+    WASTE hackathon API sozlesmesi. v0.1'de donar; degisiklik icin uc kisinin onayi gerekir.
+    Agirlik birimi kg, emisyon birimi kg CO2e. Zaman damgalari ISO 8601 (UTC).
+servers:
+  - url: http://localhost:8000
+paths:
+  /health:
+    get:
+      summary: Saglik kontrolu
+      responses:
+        "200":
+          description: Calisiyor
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, const: ok }
+  /measurements:
+    post:
+      summary: Kutudan olcum gonderir (simulator veya cihaz)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeasurementIn" }
+      responses:
+        "201":
+          description: Kaydedildi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Measurement" }
+        "404": { description: Bilinmeyen bin_id }
+        "422": { description: Gecersiz veri (or. weight_kg <= 0) }
+  /bins:
+    get:
+      summary: Tum kutular ve doluluk durumu
+      responses:
+        "200":
+          description: Kutu listesi
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Bin" }
+  /bins/{bin_id}:
+    get:
+      summary: Tek kutu
+      parameters:
+        - { name: bin_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Kutu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bin" }
+        "404": { description: Bulunamadi }
+  /bins/{bin_id}/pickup:
+    post:
+      summary: Kutu toplandi; doluluk sifirlanir
+      parameters:
+        - { name: bin_id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Guncel kutu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Bin" }
+        "404": { description: Bulunamadi }
+  /stats/summary:
+    get:
+      summary: Bugun ve bu hafta toplamlari
+      responses:
+        "200":
+          description: Ozet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Summary" }
+  /stats/weekly:
+    get:
+      summary: Son 7 gunun gunluk dagilimi
+      responses:
+        "200":
+          description: 7 elemanli liste, eskiden yeniye
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DailyStat" }
+components:
+  schemas:
+    MeasurementIn:
+      type: object
+      required: [bin_id, weight_kg]
+      properties:
+        bin_id: { type: string, examples: [restoran-1] }
+        weight_kg: { type: number, exclusiveMinimum: 0, maximum: 50 }
+        timestamp:
+          type: string
+          format: date-time
+          description: Verilmezse sunucu zamani kullanilir
+    Measurement:
+      type: object
+      required: [id, bin_id, weight_kg, co2e_kg, created_at]
+      properties:
+        id: { type: integer }
+        bin_id: { type: string }
+        weight_kg: { type: number }
+        co2e_kg: { type: number, description: Bu olcumun onledigi emisyon }
+        created_at: { type: string, format: date-time }
+    Bin:
+      type: object
+      required: [id, name, type, capacity_kg, current_kg, fill_percent, needs_pickup]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [ev, restoran, yemekhane] }
+        capacity_kg: { type: number }
+        current_kg: { type: number, description: Son toplamadan beri biriken }
+        fill_percent: { type: number, minimum: 0 }
+        needs_pickup: { type: boolean }
+    Summary:
+      type: object
+      required: [today_kg, today_co2e_kg, week_kg, week_co2e_kg, emission_factor, factor_source]
+      properties:
+        today_kg: { type: number }
+        today_co2e_kg: { type: number }
+        week_kg: { type: number }
+        week_co2e_kg: { type: number }
+        emission_factor: { type: number }
+        factor_source: { type: string }
+    DailyStat:
+      type: object
+      required: [date, kg, co2e_kg]
+      properties:
+        date: { type: string, format: date }
+        kg: { type: number }
+        co2e_kg: { type: number }

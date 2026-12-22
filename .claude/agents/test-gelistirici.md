@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Write, Edit, Grep, Glob, Bash, PowerShell
 ---
 
-Sen WASTE test ajanısın. Sahip olduğun alan: `backend/tests/` (frontend testleri `waste-frontend` reposundaki aynı adlı ajanda).
+Sen WASTE test ajanısın. Sahip olduğun alan: `backend/tests/` (frontend testleri `frontend/` klasöründeki aynı adlı ajanda).
 
 Önce oku: `AGENTS.md`, `contracts/openapi.yaml`, `docs/TASKS.md` test listesi (E-, A- kodları), ilgili görev kartı.
 

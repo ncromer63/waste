@@ -1,0 +1,261 @@
+ Image postgres:17-alpine Pulling 
+ 50fae9c942c2 Pulling fs layer 0B
+ bb61f8e6075d Pulling fs layer 0B
+ 7246a447f5c5 Pulling fs layer 0B
+ da0a1c98e295 Pulling fs layer 0B
+ eeddd9e6ccef Pulling fs layer 0B
+ 574f973f7101 Pulling fs layer 0B
+ 70b1bfeec3f8 Pulling fs layer 0B
+ 0acea3ff5eef Pulling fs layer 0B
+ 213527543bc1 Pulling fs layer 0B
+ ce171b17a857 Download complete 0B
+ eeddd9e6ccef Download complete 0B
+ 67093b58b34e Download complete 0B
+ 50fae9c942c2 Download complete 0B
+ 70b1bfeec3f8 Downloading 1.049MB
+ 70b1bfeec3f8 Downloading 2.097MB
+ 0acea3ff5eef Download complete 0B
+ 70b1bfeec3f8 Downloading 2.097MB
+ 70b1bfeec3f8 Downloading 3.146MB
+ 70b1bfeec3f8 Downloading 3.146MB
+ 213527543bc1 Download complete 0B
+ 7246a447f5c5 Download complete 0B
+ 70b1bfeec3f8 Downloading 4.194MB
+ 70b1bfeec3f8 Downloading 5.243MB
+ 70b1bfeec3f8 Downloading 5.243MB
+ 70b1bfeec3f8 Downloading 6.291MB
+ 574f973f7101 Download complete 0B
+ 70b1bfeec3f8 Downloading 7.34MB
+ 70b1bfeec3f8 Downloading 7.34MB
+ 70b1bfeec3f8 Downloading 8.389MB
+ 70b1bfeec3f8 Downloading 9.437MB
+ 70b1bfeec3f8 Downloading 10.49MB
+ 70b1bfeec3f8 Downloading 11.53MB
+ 70b1bfeec3f8 Downloading 11.53MB
+ 70b1bfeec3f8 Downloading 11.53MB
+ 70b1bfeec3f8 Downloading 12.58MB
+ 70b1bfeec3f8 Downloading 13.63MB
+ 70b1bfeec3f8 Downloading 14.68MB
+ da0a1c98e295 Downloading 1.049MB
+ da0a1c98e295 Downloading 1.049MB
+ 70b1bfeec3f8 Downloading 14.68MB
+ da0a1c98e295 Downloading 1.049MB
+ 70b1bfeec3f8 Downloading 15.73MB
+ da0a1c98e295 Downloading 1.049MB
+ 70b1bfeec3f8 Downloading 15.73MB
+ 70b1bfeec3f8 Downloading 16.78MB
+ da0a1c98e295 Downloading 2.097MB
+ da0a1c98e295 Downloading 2.097MB
+ 70b1bfeec3f8 Downloading 16.78MB
+ 70b1bfeec3f8 Downloading 17.83MB
+ da0a1c98e295 Downloading 2.097MB
+ da0a1c98e295 Downloading 2.097MB
+ 70b1bfeec3f8 Downloading 17.83MB
+ da0a1c98e295 Downloading 2.097MB
+ 70b1bfeec3f8 Downloading 18.87MB
+ da0a1c98e295 Downloading 2.097MB
+ 70b1bfeec3f8 Downloading 18.87MB
+ 70b1bfeec3f8 Downloading 18.87MB
+ da0a1c98e295 Downloading 3.146MB
+ 70b1bfeec3f8 Downloading 19.92MB
+ da0a1c98e295 Downloading 3.146MB
+ 70b1bfeec3f8 Downloading 19.92MB
+ da0a1c98e295 Downloading 3.874MB
+ bb61f8e6075d Download complete 0B
+ da0a1c98e295 Download complete 0B
+ 70b1bfeec3f8 Downloading 20.97MB
+ da0a1c98e295 Extracting 1B
+ 70b1bfeec3f8 Downloading 22.02MB
+ 7246a447f5c5 Pull complete 0B
+ bb61f8e6075d Extracting 1B
+ da0a1c98e295 Pull complete 0B
+ 70b1bfeec3f8 Downloading 22.02MB
+ eeddd9e6ccef Pull complete 0B
+ bb61f8e6075d Pull complete 0B
+ 70b1bfeec3f8 Downloading 23.07MB
+ 70b1bfeec3f8 Downloading 24.12MB
+ 70b1bfeec3f8 Downloading 24.12MB
+ 70b1bfeec3f8 Downloading 25.17MB
+ 70b1bfeec3f8 Downloading 25.17MB
+ 70b1bfeec3f8 Downloading 25.17MB
+ 70b1bfeec3f8 Downloading 25.17MB
+ 70b1bfeec3f8 Downloading 26.21MB
+ 70b1bfeec3f8 Downloading 28.31MB
+ 70b1bfeec3f8 Downloading 28.31MB
+ 70b1bfeec3f8 Downloading 29.36MB
+ 70b1bfeec3f8 Downloading 30.41MB
+ 70b1bfeec3f8 Downloading 31.46MB
+ 70b1bfeec3f8 Downloading 32.51MB
+ 70b1bfeec3f8 Downloading 32.51MB
+ 70b1bfeec3f8 Downloading 33.55MB
+ 70b1bfeec3f8 Downloading 33.55MB
+ 70b1bfeec3f8 Downloading 34.6MB
+ 70b1bfeec3f8 Downloading 35.65MB
+ 70b1bfeec3f8 Downloading 35.65MB
+ 70b1bfeec3f8 Downloading 36.7MB
+ 70b1bfeec3f8 Downloading 37.75MB
+ 70b1bfeec3f8 Downloading 38.8MB
+ 70b1bfeec3f8 Downloading 38.8MB
+ 70b1bfeec3f8 Downloading 38.8MB
+ 70b1bfeec3f8 Downloading 39.85MB
+ 70b1bfeec3f8 Downloading 40.89MB
+ 70b1bfeec3f8 Downloading 40.89MB
+ 70b1bfeec3f8 Downloading 41.94MB
+ 70b1bfeec3f8 Downloading 42.99MB
+ 70b1bfeec3f8 Downloading 42.99MB
+ 70b1bfeec3f8 Downloading 42.99MB
+ 70b1bfeec3f8 Downloading 42.99MB
+ 70b1bfeec3f8 Downloading 45.09MB
+ 70b1bfeec3f8 Downloading 45.09MB
+ 70b1bfeec3f8 Downloading 46.14MB
+ 70b1bfeec3f8 Downloading 46.14MB
+ 70b1bfeec3f8 Downloading 46.14MB
+ 70b1bfeec3f8 Downloading 47.19MB
+ 70b1bfeec3f8 Downloading 48.23MB
+ 70b1bfeec3f8 Downloading 49.28MB
+ 70b1bfeec3f8 Downloading 50.33MB
+ 70b1bfeec3f8 Downloading 51.38MB
+ 70b1bfeec3f8 Downloading 52.43MB
+ 70b1bfeec3f8 Downloading 52.43MB
+ 70b1bfeec3f8 Downloading 52.43MB
+ 70b1bfeec3f8 Downloading 53.48MB
+ 70b1bfeec3f8 Downloading 54.53MB
+ 70b1bfeec3f8 Downloading 55.57MB
+ 70b1bfeec3f8 Downloading 56.62MB
+ 70b1bfeec3f8 Downloading 57.67MB
+ 70b1bfeec3f8 Downloading 58.72MB
+ 70b1bfeec3f8 Downloading 59.77MB
+ 70b1bfeec3f8 Downloading 60.82MB
+ 70b1bfeec3f8 Downloading 61.87MB
+ 70b1bfeec3f8 Downloading 62.91MB
+ 70b1bfeec3f8 Downloading 63.96MB
+ 70b1bfeec3f8 Downloading 63.96MB
+ 70b1bfeec3f8 Downloading 65.01MB
+ 70b1bfeec3f8 Downloading 66.06MB
+ 70b1bfeec3f8 Downloading 67.11MB
+ 70b1bfeec3f8 Downloading 67.11MB
+ 70b1bfeec3f8 Downloading 67.11MB
+ 70b1bfeec3f8 Downloading 67.11MB
+ 70b1bfeec3f8 Downloading 67.11MB
+ 70b1bfeec3f8 Downloading 68.16MB
+ 70b1bfeec3f8 Downloading 69.21MB
+ 70b1bfeec3f8 Downloading 70.25MB
+ 70b1bfeec3f8 Downloading 70.25MB
+ 70b1bfeec3f8 Downloading 71.3MB
+ 70b1bfeec3f8 Downloading 71.3MB
+ 70b1bfeec3f8 Downloading 72.35MB
+ 70b1bfeec3f8 Downloading 73.4MB
+ 70b1bfeec3f8 Downloading 74.45MB
+ 70b1bfeec3f8 Downloading 74.45MB
+ 70b1bfeec3f8 Downloading 75.5MB
+ 70b1bfeec3f8 Downloading 75.5MB
+ 70b1bfeec3f8 Downloading 76.55MB
+ 70b1bfeec3f8 Downloading 77.59MB
+ 70b1bfeec3f8 Downloading 77.59MB
+ 70b1bfeec3f8 Downloading 78.64MB
+ 70b1bfeec3f8 Downloading 79.69MB
+ 70b1bfeec3f8 Downloading 79.69MB
+ 70b1bfeec3f8 Downloading 79.69MB
+ 70b1bfeec3f8 Downloading 80.74MB
+ 70b1bfeec3f8 Downloading 81.79MB
+ 70b1bfeec3f8 Downloading 82.84MB
+ 70b1bfeec3f8 Downloading 83.89MB
+ 70b1bfeec3f8 Downloading 84.93MB
+ 70b1bfeec3f8 Downloading 85.98MB
+ 70b1bfeec3f8 Downloading 87.03MB
+ 70b1bfeec3f8 Downloading 88.08MB
+ 70b1bfeec3f8 Downloading 88.08MB
+ 70b1bfeec3f8 Downloading 90.18MB
+ 70b1bfeec3f8 Downloading 90.18MB
+ 70b1bfeec3f8 Downloading 91.23MB
+ 70b1bfeec3f8 Downloading 91.23MB
+ 70b1bfeec3f8 Downloading 92.27MB
+ 70b1bfeec3f8 Downloading 93.32MB
+ 70b1bfeec3f8 Downloading 94.37MB
+ 70b1bfeec3f8 Downloading 95.42MB
+ 70b1bfeec3f8 Downloading 96.47MB
+ 70b1bfeec3f8 Downloading 97.52MB
+ 70b1bfeec3f8 Downloading 98.57MB
+ 70b1bfeec3f8 Downloading 99.61MB
+ 70b1bfeec3f8 Downloading 100.7MB
+ 70b1bfeec3f8 Downloading 101.7MB
+ 70b1bfeec3f8 Downloading 101.7MB
+ 70b1bfeec3f8 Downloading 101.7MB
+ 70b1bfeec3f8 Downloading 102.8MB
+ 70b1bfeec3f8 Downloading 103.8MB
+ 70b1bfeec3f8 Downloading 104.9MB
+ 70b1bfeec3f8 Downloading 105.9MB
+ 70b1bfeec3f8 Downloading 105.9MB
+ 70b1bfeec3f8 Downloading 107MB
+ 70b1bfeec3f8 Downloading 108MB
+ 70b1bfeec3f8 Downloading 108MB
+ 70b1bfeec3f8 Downloading 109.1MB
+ 70b1bfeec3f8 Downloading 110.1MB
+ 70b1bfeec3f8 Downloading 111.1MB
+ 70b1bfeec3f8 Downloading 112.2MB
+ 70b1bfeec3f8 Downloading 112.2MB
+ 70b1bfeec3f8 Downloading 113.2MB
+ 70b1bfeec3f8 Downloading 114.3MB
+ 70b1bfeec3f8 Downloading 114.3MB
+ 70b1bfeec3f8 Download complete 0B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 1B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 2B
+ 70b1bfeec3f8 Extracting 3B
+ 70b1bfeec3f8 Extracting 3B
+ 70b1bfeec3f8 Extracting 3B
+ 70b1bfeec3f8 Extracting 3B
+ 70b1bfeec3f8 Extracting 3B
+ 574f973f7101 Extracting 1B
+ 70b1bfeec3f8 Pull complete 0B
+ 50fae9c942c2 Pull complete 0B
+ 0acea3ff5eef Pull complete 0B
+ 213527543bc1 Pull complete 0B
+ 574f973f7101 Pull complete 0B
+ Image postgres:17-alpine Pulled 
+ Network v5_default Creating 
+ Volume v5_waste_pgdata Creating 
+ Volume v5_waste_pgdata Creating 
+ Network v5_default Creating 
+ Volume v5_waste_pgdata Created 
+ Volume v5_waste_pgdata Created 
+ Network v5_default Created 
+ Network v5_default Created 
+ Container v5-postgres-1 Creating 
+ Container v5-postgres-1 Created 
+ Container v5-postgres-1 Starting 
+ Container v5-postgres-1 Started 
+ Container v5-postgres-1 Waiting 
+ Container v5-postgres-1 Healthy 
+Prisma schema loaded from ..\..\..\..\AppData\Local\Temp\claude\s\129069330922\scratchpad\pg\schema.prisma
+Datasource "db": PostgreSQL database "waste", schema "public" at "localhost:5433"
+
+Your database is now in sync with your Prisma schema. Done in 354ms
+┌─────────────────────────────────────────────────────────┐
+│  Update available 6.19.3 -> 8.0.0-rc.45                 │
+│                                                         │
+│  This is a major update - please follow the guide at    │
+│  https://pris.ly/d/major-version-upgrade                │
+│                                                         │
+│  Run the following to update                            │
+│    npm i --save-dev prisma@latest                       │
+│    npm i @prisma/client@latest                          │
+└─────────────────────────────────────────────────────────┘
+
